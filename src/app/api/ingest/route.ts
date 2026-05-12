@@ -8,6 +8,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 60
 
 export async function POST(req: NextRequest) {
+  try {
   const body = await req.json() as { text?: string; source?: string; sourceType?: Fragment['sourceType'] }
   const { text, source, sourceType } = body
 
@@ -35,4 +36,9 @@ export async function POST(req: NextRequest) {
   await saveFragments(fragments)
 
   return NextResponse.json({ saved: fragments.length })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    console.error('[ingest]', msg)
+    return NextResponse.json({ error: msg }, { status: 500 })
+  }
 }

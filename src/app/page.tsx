@@ -113,17 +113,18 @@ export default function Home() {
           sourceType: 'text',
         }),
       })
-      const data = await res.json() as { saved?: number; error?: string }
+      let data: { saved?: number; error?: string } = {}
+      try { data = await res.json() } catch { /* non-JSON */ }
       if (res.ok) {
         setIngestStatus({ type: 'success', message: `Aprendi! Criei ${data.saved} fragmento${data.saved !== 1 ? 's' : ''} de conhecimento.` })
         setTeachText('')
         setTeachSource('')
         refreshCount()
       } else {
-        setIngestStatus({ type: 'error', message: data.error ?? 'Erro desconhecido' })
+        setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` })
       }
-    } catch {
-      setIngestStatus({ type: 'error', message: 'Erro de conexao. Verifique sua chave OPENAI_API_KEY.' })
+    } catch (err) {
+      setIngestStatus({ type: 'error', message: `Erro de rede: ${err instanceof Error ? err.message : String(err)}` })
     } finally {
       setIsIngesting(false)
     }
@@ -137,12 +138,13 @@ export default function Home() {
     formData.append('file', file)
     try {
       const res = await fetch('/api/upload', { method: 'POST', body: formData })
-      const data = await res.json() as { saved?: number; fileName?: string; error?: string }
+      let data: { saved?: number; fileName?: string; error?: string } = {}
+      try { data = await res.json() } catch { /* non-JSON */ }
       if (res.ok) {
         setIngestStatus({ type: 'success', message: `"${data.fileName}" processado! ${data.saved} fragmentos criados.` })
         refreshCount()
       } else {
-        setIngestStatus({ type: 'error', message: data.error ?? 'Erro ao processar arquivo' })
+        setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` })
       }
     } catch {
       setIngestStatus({ type: 'error', message: 'Erro ao enviar arquivo.' })

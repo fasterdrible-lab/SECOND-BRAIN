@@ -1,35 +1,88 @@
-import fs from 'fs'
-import path from 'path'
+import mysql from 'mysql2/promise'
 import type { Fragment, KnowledgeBase } from '@/types/knowledge'
 
-// Dados pessoais ficam no OneDrive — nunca no projeto
-const DATA_DIR =
-  process.env.KNOWLEDGE_DATA_DIR ||
-  path.join('C:\\Users\\phpos\\OneDrive\\SECON BRAIN\\.secrets\\data')
-const KB_PATH = path.join(DATA_DIR, 'knowledge.json')
+function getPool() {
+  return mysql.createPool({
+    host:     process.env.MYSQL_HOST     || '177.104.186.227',
+    port:     Number(process.env.MYSQL_PORT || 3306),
+    user:     process.env.MYSQL_USER     || 'fast5342_AV3D',
+    password: process.env.MYSQL_PASSWORD || '',
+    database: process.env.MYSQL_DATABASE || 'fast5342_AV3D',
+    waitForConnections: true,
+    connectionLimit: 5,
+    charset: 'utf8mb4',
+  })
+}
 
-export function readKnowledge(): KnowledgeBase {
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true })
-  if (!fs.existsSync(KB_PATH)) return { fragments: [], lastUpdated: new Date().toISOString() }
+// Pool singleton para reutilizar conexões
+let pool: mysql.Pool | null = null
+function db(): mysql.Pool {
+  if (!pool) pool = getPool()
+  return pool
+}
+
+export async function readKnowledge(): Promise<KnowledgeBase> {
+  const [rows] = await db().query<mysql.RowDataPacket[]>(
+    'SELECT id, text, source, source_type, embedding, created_at, topics FROM sb_fragments ORDER BY created_at ASC'
+  )
+  const fragments: Fragment[] = rows.map((r) => ({
+    id:         r.id as string,
+    text:       r.text as string,
+    source:     (r.source as string | null) ?? '',
+    sourceType: r.source_type as Fragment['sourceType'],
+    embedding:  JSON.parse(r.embedding as string) as number[],
+    createdAt:  (r.created_at as Date).toISOString(),
+    topics:     r.topics ? JSON.parse(r.topics as string) as string[] : [],
+  }))
+  return { fragments, lastUpdated: new Date().toISOString() }
+}
+
+export async function saveFragments(fragments: Fragment[]): Promise<void> {
+  if (fragments.length === 0) return
+  const conn = await db().getConnection()
   try {
-    return JSON.parse(fs.readFileSync(KB_PATH, 'utf-8')) as KnowledgeBase
-  } catch {
-    return { fragments: [], lastUpdated: new Date().toISOString() }
+    await conn.beginTransaction()
+    for (const f of fragments) {
+      await conn.execute(
+        `INSERT INTO sb_fragments (id, text, source, source_type, embedding, created_at, topics)
+         VALUES (?, ?, ?, ?, ?, NOW(), ?)
+         ON DUPLICATE KEY UPDATE text=VALUES(text)`,
+        [
+          f.id,
+          f.text,
+          f.source ?? null,
+          f.sourceType ?? null,
+          JSON.stringify(f.embedding),
+          f.topics ? JSON.stringify(f.topics) : null,
+        ]
+      )
+    }
+    await conn.commit()
+  } catch (err) {
+    await conn.rollback()
+    throw err
+  } finally {
+    conn.release()
   }
 }
 
-export function writeKnowledge(kb: KnowledgeBase): void {
-  if (!fs.existsSync(DATA_DIR)) fs.mkdirSync(DATA_DIR, { recursive: true })
-  fs.writeFileSync(KB_PATH, JSON.stringify(kb, null, 2), 'utf-8')
+export async function clearKnowledge(): Promise<void> {
+  await db().execute('DELETE FROM sb_fragments')
 }
 
-export function saveFragments(fragments: Fragment[]): void {
-  const kb = readKnowledge()
-  kb.fragments.push(...fragments)
-  kb.lastUpdated = new Date().toISOString()
-  writeKnowledge(kb)
-}
-
-export function clearKnowledge(): void {
-  writeKnowledge({ fragments: [], lastUpdated: new Date().toISOString() })
+// Compatibilidade: retorna fragmentos sem embedding para a UI
+export async function readKnowledgeLight(): Promise<KnowledgeBase> {
+  const [rows] = await db().query<mysql.RowDataPacket[]>(
+    'SELECT id, text, source, source_type, created_at, topics FROM sb_fragments ORDER BY created_at DESC'
+  )
+  const fragments = rows.map((r) => ({
+    id:         r.id as string,
+    text:       r.text as string,
+    source:     (r.source as string | null) ?? '',
+    sourceType: r.source_type as Fragment['sourceType'],
+    embedding:  [] as number[],
+    createdAt:  (r.created_at as Date).toISOString(),
+    topics:     r.topics ? JSON.parse(r.topics as string) as string[] : [],
+  }))
+  return { fragments, lastUpdated: new Date().toISOString() }
 }

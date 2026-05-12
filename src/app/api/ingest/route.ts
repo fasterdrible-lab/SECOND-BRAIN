@@ -32,7 +32,7 @@ export async function POST(req: NextRequest) {
     topics: [],
   }))
 
-  saveFragments(fragments)
+  await saveFragments(fragments)
 
   return NextResponse.json({ saved: fragments.length })
 }

@@ -1,12 +1,11 @@
 import { NextResponse } from 'next/server'
-import { readKnowledge, clearKnowledge } from '@/lib/knowledge'
+import { readKnowledgeLight, clearKnowledge } from '@/lib/knowledge'
 
 export const runtime = 'nodejs'
 
 export async function GET() {
-  const kb = readKnowledge()
-  // Remove embeddings para não sobrecarregar a resposta
-  const fragments = kb.fragments.map(({ embedding: _e, ...rest }) => rest)
+  const kb = await readKnowledgeLight()
+  const fragments = kb.fragments
   return NextResponse.json({
     fragments,
     total: fragments.length,
@@ -15,6 +14,6 @@ export async function GET() {
 }
 
 export async function DELETE() {
-  clearKnowledge()
+  await clearKnowledge()
   return NextResponse.json({ ok: true })
 }

@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Pergunta vazia' }, { status: 400 })
   }
 
-  const kb = readKnowledge()
+  const kb = await readKnowledge()
 
   if (kb.fragments.length === 0) {
     return NextResponse.json(

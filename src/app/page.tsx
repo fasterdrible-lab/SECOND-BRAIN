@@ -5,7 +5,7 @@ import { useChat } from 'ai/react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-type Tab = 'aprender' | 'perguntar' | 'fragmentos'
+type Tab = 'aprender' | 'perguntar' | 'fragmentos' | 'config'
 type IngestStatus = { type: 'success' | 'error'; message: string } | null
 
 // Web Speech API type
@@ -206,6 +206,7 @@ export default function Home() {
               { id: 'aprender', icon: '📚', label: 'Aprender' },
               { id: 'perguntar', icon: '🔍', label: 'Perguntar' },
               { id: 'fragmentos', icon: '🧩', label: 'Memoria' },
+              { id: 'config', icon: '⚙️', label: 'Config' },
             ] as { id: Tab; icon: string; label: string }[]
           ).map((t) => (
             <button
@@ -417,6 +418,208 @@ export default function Home() {
                 <p className="text-xs text-gray-600 text-center">Mostrando 50 de {fragments.length} fragmentos.</p>
               )}
             </div>
+          </div>
+        )}
+
+        {/* CONFIG */}
+        {tab === 'config' && (
+          <div className="space-y-8 pb-10">
+
+            {/* SOBRE */}
+            <section className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-10 h-10 bg-violet-600 rounded-xl flex items-center justify-center">
+                  <span className="text-white font-bold">SB</span>
+                </div>
+                <div>
+                  <h2 className="text-xl font-bold text-white">Second Brain</h2>
+                  <p className="text-xs text-gray-500">v1.0 · Personal Knowledge Base</p>
+                </div>
+              </div>
+              <p className="text-gray-400 text-sm leading-relaxed">
+                Uma mente artificial pessoal que aprende o que voce ensina e lembra tudo quando voce perguntar.
+                Voce ensina com texto, voz ou arquivos. Ela fragmenta, vetoriza e conecta semanticamente.
+                Quando voce pergunta, ela busca por significado — nao por palavra-chave — e sintetiza uma resposta citando as fontes.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {['Next.js 16', 'TypeScript', 'OpenAI Embeddings', 'Claude Sonnet', 'Busca Semantica'].map((t) => (
+                  <span key={t} className="text-xs bg-gray-800 text-gray-400 px-3 py-1 rounded-full border border-gray-700">{t}</span>
+                ))}
+              </div>
+              <div className="mt-4 pt-4 border-t border-gray-800 grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span className="text-gray-600">Modo de uso</span>
+                  <p className="text-gray-300 mt-0.5">Local · VPS</p>
+                </div>
+                <div>
+                  <span className="text-gray-600">Fragmentos</span>
+                  <p className="text-gray-300 mt-0.5">{fragmentCount ?? '—'} armazenados</p>
+                </div>
+                <div>
+                  <span className="text-gray-600">Repositorio</span>
+                  <p className="text-gray-300 mt-0.5 break-all">
+                    <a href="https://github.com/fasterdrible-lab/SECOND-BRAIN" target="_blank" rel="noopener noreferrer"
+                      className="text-violet-400 hover:text-violet-300">github.com/fasterdrible-lab/SECOND-BRAIN</a>
+                  </p>
+                </div>
+                <div>
+                  <span className="text-gray-600">Dados seguros em</span>
+                  <p className="text-gray-300 mt-0.5">OneDrive/.secrets/</p>
+                </div>
+              </div>
+            </section>
+
+            {/* MANUAL DO USUARIO */}
+            <section>
+              <h3 className="text-lg font-bold text-white mb-4">📖 Manual do Usuario</h3>
+              <div className="space-y-4">
+
+                <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                  <h4 className="text-violet-400 font-semibold mb-2">📚 Aba Aprender — como ensinar</h4>
+                  <div className="text-gray-400 text-sm space-y-2">
+                    <p><span className="text-gray-200 font-medium">Texto:</span> Cole qualquer texto no campo grande — artigo, anotacao, trecho de livro, ideia. Coloque a fonte (nome do livro, URL, etc.) e clique em Ensinar.</p>
+                    <p><span className="text-gray-200 font-medium">Voz:</span> Clique no microfone 🎤 e fale naturalmente em portugues. O texto aparece automaticamente. Ideal para capturar ideias rapidas.</p>
+                    <p><span className="text-gray-200 font-medium">Arquivo:</span> Arraste ou clique na area pontilhada. Formatos aceitos: .txt, .md, .pdf. O sistema quebra o conteudo em fragmentos automaticamente.</p>
+                    <p className="text-xs text-gray-600 border-t border-gray-800 pt-2 mt-2">💡 Quanto mais voce ensina, mais rica fica a busca. Ensine em pequenas sessoes frequentes.</p>
+                  </div>
+                </div>
+
+                <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                  <h4 className="text-violet-400 font-semibold mb-2">🔍 Aba Perguntar — como consultar</h4>
+                  <div className="text-gray-400 text-sm space-y-2">
+                    <p><span className="text-gray-200 font-medium">Linguagem natural:</span> Escreva ou fale como se estivesse conversando. Nao precisa de palavras exatas — a busca e por significado.</p>
+                    <p><span className="text-gray-200 font-medium">Exemplos de perguntas:</span></p>
+                    <ul className="list-disc list-inside space-y-1 text-gray-500 text-xs ml-2">
+                      <li>"Me conta tudo que voce sabe sobre marketing digital"</li>
+                      <li>"Qual a diferenca entre lideranca e gestao que aprendi?"</li>
+                      <li>"Tem alguma conexao entre psicologia e vendas?"</li>
+                      <li>"O que aprendi sobre produtividade esse mes?"</li>
+                    </ul>
+                    <p><span className="text-gray-200 font-medium">Fontes citadas:</span> O Second Brain sempre indica de onde veio cada informacao na resposta.</p>
+                    <p className="text-xs text-gray-600 border-t border-gray-800 pt-2 mt-2">⚠️ Se a base estiver vazia, va para Aprender primeiro. A qualidade da resposta depende do que foi ensinado.</p>
+                  </div>
+                </div>
+
+                <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                  <h4 className="text-violet-400 font-semibold mb-2">🧩 Aba Memoria — sua base de conhecimento</h4>
+                  <div className="text-gray-400 text-sm space-y-2">
+                    <p>Visualize todos os fragmentos armazenados — cada pedaco de texto que o sistema aprendeu, com fonte e data.</p>
+                    <p><span className="text-gray-200 font-medium">Limpar tudo:</span> Apaga toda a base de conhecimento. Exige confirmacao dupla. Irreversivel.</p>
+                    <p className="text-xs text-gray-600 border-t border-gray-800 pt-2 mt-2">💾 Os dados ficam em: OneDrive/SECON BRAIN/.secrets/data/knowledge.json — com backup automatico pelo OneDrive.</p>
+                  </div>
+                </div>
+
+              </div>
+            </section>
+
+            {/* VPS + BANCO */}
+            <section>
+              <h3 className="text-lg font-bold text-white mb-4">🖥️ Infraestrutura — VPS e Banco de Dados</h3>
+              <div className="bg-gray-900 border border-violet-900/40 rounded-xl p-5 space-y-4">
+                <p className="text-sm text-gray-300">
+                  Voce tem uma <span className="text-violet-400 font-medium">VPS</span> e um <span className="text-violet-400 font-medium">banco de dados</span>. A resposta e: <span className="text-green-400 font-semibold">sim, vale muito a pena migrar</span>.
+                </p>
+
+                <div className="grid grid-cols-1 gap-3 text-sm">
+                  <div className="bg-gray-800/50 rounded-lg p-4">
+                    <p className="text-white font-medium mb-1">Situacao atual (local)</p>
+                    <ul className="text-gray-400 text-xs space-y-1">
+                      <li>• knowledge.json no OneDrive — funciona, mas lento com milhares de fragmentos</li>
+                      <li>• Busca por cosine similarity em memoria RAM — O(n) linear</li>
+                      <li>• Acessivel so na maquina local</li>
+                      <li>• Sem historico de conversas</li>
+                    </ul>
+                  </div>
+                  <div className="bg-violet-900/20 border border-violet-800/30 rounded-lg p-4">
+                    <p className="text-white font-medium mb-1">Com VPS + PostgreSQL + pgvector</p>
+                    <ul className="text-green-400 text-xs space-y-1">
+                      <li>✓ Acesso de qualquer dispositivo (celular, tablet, outro PC)</li>
+                      <li>✓ Busca vetorial indexada — muito mais rapida com milhares de fragmentos</li>
+                      <li>✓ Historico de perguntas e respostas salvo</li>
+                      <li>✓ Backup real do banco, nao depende do OneDrive</li>
+                      <li>✓ Permite usuarios multiplos no futuro</li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-gray-400 text-xs font-medium mb-2">Tabelas necessarias no PostgreSQL:</p>
+                  <pre className="bg-gray-950 text-green-400 text-xs rounded-lg p-4 overflow-x-auto leading-relaxed">{`-- Habilitar extensao vetorial
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- Fragmentos de conhecimento
+CREATE TABLE fragments (
+  id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  text        TEXT NOT NULL,
+  source      TEXT NOT NULL,
+  source_type TEXT NOT NULL,
+  embedding   vector(1536),
+  topics      TEXT[],
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Indice para busca vetorial rapida
+CREATE INDEX ON fragments
+  USING ivfflat (embedding vector_cosine_ops)
+  WITH (lists = 100);
+
+-- Historico de perguntas
+CREATE TABLE query_history (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  question   TEXT NOT NULL,
+  answer     TEXT NOT NULL,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);`}</pre>
+                </div>
+
+                <div>
+                  <p className="text-gray-400 text-xs font-medium mb-2">O que muda no backend:</p>
+                  <ul className="text-gray-400 text-xs space-y-1">
+                    <li>• <code className="text-violet-300">knowledge.ts</code> → substitui por cliente PostgreSQL (<code className="text-violet-300">pg</code> ou Supabase)</li>
+                    <li>• <code className="text-violet-300">search.ts</code> → substitui por query SQL com operador pgvector <code className="text-violet-300">&lt;=&gt;</code></li>
+                    <li>• Deploy: <code className="text-violet-300">npm run build && npm start</code> na VPS com PM2 ou Docker</li>
+                  </ul>
+                </div>
+              </div>
+            </section>
+
+            {/* MELHORIAS */}
+            <section>
+              <h3 className="text-lg font-bold text-white mb-4">🚀 Melhorias Sugeridas</h3>
+              <div className="space-y-3">
+                {[
+                  { priority: 'Alta', color: 'text-red-400', icon: '🔴', items: [
+                    'Migrar para PostgreSQL + pgvector na VPS (busca 100x mais rapida)',
+                    'Salvar historico de perguntas e respostas',
+                    'Autenticacao simples (senha unica) para acesso remoto seguro',
+                  ]},
+                  { priority: 'Media', color: 'text-yellow-400', icon: '🟡', items: [
+                    'Ingestao de URLs — colar link, sistema le e aprende o conteudo',
+                    'Ingestao de YouTube — colar link de video, extrai transcricao',
+                    'Auto-tagging de topicos por LLM ao ingerar cada fragmento',
+                    'PWA — instalar no celular como app nativo',
+                  ]},
+                  { priority: 'Baixa', color: 'text-green-400', icon: '🟢', items: [
+                    'Exportar base de conhecimento como JSON ou Markdown',
+                    'Grafo visual de conexoes entre topicos (react-force-graph)',
+                    'Filtrar perguntas por data, fonte ou topico',
+                    'Transcricao de audio longo (reunioes, podcasts) via Whisper API',
+                  ]},
+                ].map(({ priority, color, icon, items }) => (
+                  <div key={priority} className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+                    <p className={`text-sm font-semibold ${color} mb-2`}>{icon} Prioridade {priority}</p>
+                    <ul className="space-y-1">
+                      {items.map((item) => (
+                        <li key={item} className="text-gray-400 text-xs flex gap-2">
+                          <span className="text-gray-600 shrink-0">—</span>{item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </section>
+
           </div>
         )}
 

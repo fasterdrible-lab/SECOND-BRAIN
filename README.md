@@ -1,200 +1,148 @@
-﻿# Second Brain AI — Chat com suas notas usando Inteligencia Artificial
+﻿# Second Brain 🧠
 
-Uma aplicacao web que conecta suas **notas pessoais do Obsidian** com os melhores modelos de IA: Claude (Anthropic), ChatGPT (OpenAI) e Gemini (Google).
+> Uma mente artificial pessoal que aprende o que você ensina e lembra tudo quando você perguntar.
 
----
-
-## O que esse sistema faz? (para leigos)
-
-Imagine que voce tem um **caderno digital** cheio de anotacoes, ideias, projetos e conhecimentos salvos no Obsidian. Agora imagine poder **conversar com esse caderno** — fazendo perguntas, pedindo resumos, solicitando analises — usando a inteligencia do ChatGPT ou Claude.
-
-**E exatamente isso que esse sistema faz.**
-
-### Exemplos praticos
-
-| Situacao | O que voce pode perguntar |
-|---|---|
-| Anotou uma ideia de projeto meses atras | "Quais projetos de app eu tenho anotados?" |
-| Tem notas de um livro que leu | "Me faca um resumo das ideias do livro X" |
-| Tem projetos em andamento | "Quais sao os proximos passos do meu projeto?" |
-| Quer comparar IAs | Troque entre Claude, GPT e Gemini na mesma conversa |
-
-A IA **le suas notas automaticamente** antes de responder. Voce nao precisa copiar e colar nada.
+**Você ensina. Ela fragmenta. Você pergunta. Ela lembra.**
 
 ---
 
-## Como funciona (resumo simples)
+## O que é
 
-```
-Voce digita uma pergunta
-       |
-       v
-O sistema busca as notas do seu Obsidian que tem a ver com o assunto
-       |
-       v
-Manda a pergunta + as notas para a IA escolhida (Claude, GPT ou Gemini)
-       |
-       v
-A IA responde levando em conta o que esta no seu caderno
-       |
-       v
-A resposta aparece na tela em tempo real (como no ChatGPT)
-```
+O Second Brain não é um buscador de arquivos. É uma base de conhecimento semântica:
 
-O **Vault** e a pasta onde ficam suas notas no Obsidian. Quando voce ativa o botao "Vault" na interface, o sistema inclui automaticamente as notas relevantes na conversa com a IA.
+- Você **ensina** com texto, voz ou arquivos (PDF, TXT, MD)
+- O sistema quebra em fragmentos e gera vetores semânticos (embeddings)
+- Quando você **pergunta**, ele busca por *significado* — não por palavra-chave
+- O Claude sintetiza uma resposta usando todos os fragmentos relevantes, citando as fontes
 
 ---
 
-## Pre-requisitos
+## Requisitos
 
-- [Node.js](https://nodejs.org/) versao 18 ou superior
-- [Git](https://git-scm.com/)
-- [Obsidian](https://obsidian.md/) com um vault criado (opcional)
-- Chave de API de pelo menos **uma** das IAs:
-  - [Anthropic (Claude)](https://console.anthropic.com/) — recomendado para comecar
-  - [OpenAI (ChatGPT)](https://platform.openai.com/api-keys)
-  - [Google (Gemini)](https://aistudio.google.com/apikey)
+- [Node.js 18+](https://nodejs.org)
+- Chave de API da [OpenAI](https://platform.openai.com) (embeddings)
+- Chave de API da [Anthropic](https://console.anthropic.com) (respostas)
+- Google Chrome (para reconhecimento de voz)
 
 ---
 
-## Instalacao passo a passo
+## Instalação
 
-### 1. Clonar o projeto
 ```bash
+# 1. Clonar o repositório
 git clone https://github.com/fasterdrible-lab/SECOND-BRAIN.git
 cd SECOND-BRAIN
-```
 
-### 2. Instalar dependencias
-```bash
+# 2. Instalar dependências
 npm install
-```
 
-### 3. Criar o arquivo de configuracao
-
-**Windows (PowerShell):**
-```powershell
-Copy-Item .env.example .env.local
-notepad .env.local
-```
-
-**Mac/Linux:**
-```bash
+# 3. Criar o arquivo de configuração
 cp .env.example .env.local
-nano .env.local
 ```
 
-Preencha o `.env.local` com suas chaves (so as que tiver):
-```env
-ANTHROPIC_API_KEY=sk-ant-...
+Edite `.env.local` e preencha suas chaves:
+
+```
 OPENAI_API_KEY=sk-...
-GOOGLE_GENERATIVE_AI_API_KEY=AIza...
-
-# Caminho da pasta do seu vault Obsidian
-VAULT_PATH=C:\Users\SEU_NOME\OneDrive\SECON BRAIN
+ANTHROPIC_API_KEY=sk-ant-...
 ```
-
-**Como obter uma chave de API:**
-- **Claude:** Acesse [console.anthropic.com](https://console.anthropic.com), crie uma conta e va em "API Keys"
-- **ChatGPT:** Acesse [platform.openai.com/api-keys](https://platform.openai.com/api-keys) e clique em "Create new secret key"
-- **Gemini:** Acesse [aistudio.google.com/apikey](https://aistudio.google.com/apikey) e clique em "Create API key"
-
-### 4. Configurar o caminho do vault
-
-No `.env.local`, altere `VAULT_PATH` para o caminho da sua pasta Obsidian:
-
-```env
-# Windows com OneDrive:
-VAULT_PATH=C:\Users\SEU_USUARIO\OneDrive\SECON BRAIN
-
-# Windows sem OneDrive:
-VAULT_PATH=C:\Users\SEU_USUARIO\Documents\Second-Brain
-
-# Mac:
-VAULT_PATH=/Users/SEU_USUARIO/Documents/Second-Brain
-```
-
-### 5. Rodar o projeto
 
 ```bash
+# 4. Iniciar
 npm run dev
 ```
 
-Acesse no navegador: **http://localhost:3000**
+Acesse **http://localhost:3000**
 
 ---
 
-## Como usar a interface
+## Como usar
 
-**Barra superior**
-- Seletor de IA: escolha entre Claude, ChatGPT ou Gemini
-- Seletor de modelo: cada IA tem modelos mais rapidos ou mais inteligentes
-- Checkbox "Vault": quando marcado, a IA le suas notas antes de responder
+### 📚 Aba Aprender — ensinar algo novo
 
-**Area de mensagens**
-- Suas mensagens aparecem em roxo (lado direito)
-- As respostas da IA aparecem em cinza (lado esquerdo), com formatacao de codigo e markdown
+**Por texto:**
+1. Cole um texto, trecho de livro, anotação ou ideia no campo grande
+2. (Opcional) Preencha a fonte: nome do livro, URL, título do artigo
+3. Clique em **"Ensinar ao Second Brain"**
 
-**Campo de texto**
-- Digite sua pergunta e pressione Enviar
-- Quando o Vault esta ativo, aparece um aviso confirmando que suas notas serao consultadas
+**Por voz:**
+1. Clique no ícone 🎤 ao lado do campo de texto
+2. Fale naturalmente em português
+3. O texto aparece automaticamente — revise e clique em Ensinar
+
+**Por arquivo:**
+1. Arraste um arquivo `.pdf`, `.txt` ou `.md` para a área pontilhada
+2. Ou clique na área e selecione o arquivo
+3. O sistema processa e extrai os fragmentos automaticamente
 
 ---
 
-## Estrutura de pastas
+### 🔍 Aba Perguntar — consultar o conhecimento
+
+Escreva ou fale sua pergunta em linguagem natural:
+
+> "Me conta tudo que você sabe sobre marketing digital"  
+> "Qual a diferença entre liderança e gestão?"  
+> "Tem alguma conexão entre psicologia e vendas?"  
+> "O que aprendi sobre produtividade?"
+
+O Second Brain busca os fragmentos mais relevantes e sintetiza uma resposta citando as fontes.
+
+> ⚠️ A base precisa ter conteúdo ensinado antes. Comece pela aba Aprender.
+
+---
+
+### 🧩 Aba Memória — ver o que foi aprendido
+
+- Lista todos os fragmentos armazenados com fonte e data
+- Botão **"Limpar tudo"** apaga toda a base (requer confirmação dupla)
+
+---
+
+### ⚙️ Aba Config — configurações e sobre
+
+- Manual do usuário completo
+- Informações sobre infraestrutura (VPS, banco de dados)
+- Melhorias planejadas e sugestões de evolução
+
+---
+
+## Onde ficam seus dados
 
 ```
-SECOND-BRAIN/
-├── src/
-│   ├── app/
-│   │   ├── page.tsx              # Interface do chat (tela principal)
-│   │   ├── layout.tsx            # Estrutura base da pagina
-│   │   └── api/
-│   │       ├── chat/route.ts     # Rota que processa as mensagens e chama a IA
-│   │       └── vault/route.ts    # Rota que lista os arquivos do vault
-│   └── lib/
-│       ├── providers.ts          # Lista de IAs e modelos disponiveis
-│       └── vault.ts              # Logica de leitura das notas Obsidian
-├── .env.example                  # Modelo do arquivo de configuracao
-├── DEVELOPMENT.md                # Manual tecnico para desenvolvedores
-└── README.md                     # Este arquivo
+OneDrive\SECON BRAIN\.secrets\
+├── .env.local        # Chaves de API
+└── data\
+    └── knowledge.json  # Toda a sua base de conhecimento
+```
+
+Os dados ficam **fora do projeto** e são sincronizados automaticamente pelo OneDrive. Nunca são enviados ao GitHub.
+
+---
+
+## Estrutura do projeto
+
+```
+C:\second-brain-app\
+├── src/app/          # Interface (4 abas)
+├── src/app/api/      # Backend (ingest, query, upload, fragments)
+├── src/lib/          # Lógica de embeddings, busca e armazenamento
+├── src/types/        # TypeScript interfaces
+└── .env.example      # Template de configuração
 ```
 
 ---
 
 ## Perguntas frequentes
 
-**A IA tem acesso a internet?**
-Nao. Ela so tem acesso ao conteudo que voce digitou na conversa e as suas notas do vault.
+**A voz funciona em qualquer navegador?**  
+Não. Use o **Google Chrome**. O reconhecimento de voz usa a Web Speech API, disponível apenas no Chrome.
 
-**Minhas notas sao enviadas para servidores externos?**
-Sim, apenas os trechos relevantes para a sua pergunta sao enviados a API da IA escolhida. Estao sujeitos as politicas de privacidade de cada empresa (Anthropic, OpenAI, Google).
+**O que é um fragmento?**  
+Um pedaço de texto (≈300–400 palavras) gerado automaticamente ao ensinar. O sistema quebra textos longos em fragmentos menores para ter buscas mais precisas.
 
-**Posso usar sem o Obsidian?**
-Sim. Desmarque o checkbox "Vault" e a IA funciona como um chat normal.
+**Meus dados vão para algum servidor externo?**  
+O texto é enviado para a API da OpenAI para gerar os embeddings e para a API da Anthropic para sintetizar respostas. Os fragmentos ficam armazenados localmente no seu OneDrive.
 
-**O que acontece se eu nao preencher uma chave de API?**
-O provider correspondente retorna erro ao ser selecionado. Os outros continuam funcionando normalmente.
-
-**As conversas ficam salvas?**
-Nao, por enquanto as conversas sao perdidas ao recarregar a pagina.
-
----
-
-## Roadmap
-
-- [ ] Historico de conversas persistente
-- [ ] Selecao manual de nota especifica para contexto
-- [ ] Busca semantica por embeddings (mais precisa)
-- [ ] Salvar respostas da IA como notas no Obsidian
-- [ ] Autenticacao para uso em rede local
-
----
-
-## Manual tecnico
-
-Para informacoes detalhadas sobre desenvolvimento, adicao de providers e troubleshooting, veja [DEVELOPMENT.md](./DEVELOPMENT.md).
-
----
-
-Feito com Next.js, Vercel AI SDK e Obsidian.
+**Posso usar só com OpenAI (sem Anthropic)?**  
+Não na versão atual — a síntese de respostas usa Claude. Mas é fácil adaptar para usar GPT-4o.

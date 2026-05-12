@@ -70,6 +70,10 @@ export async function clearKnowledge(): Promise<void> {
   await db().execute('DELETE FROM sb_fragments')
 }
 
+export async function deleteFragment(id: string): Promise<void> {
+  await db().execute('DELETE FROM sb_fragments WHERE id = ?', [id])
+}
+
 // Compatibilidade: retorna fragmentos sem embedding para a UI
 export async function readKnowledgeLight(): Promise<KnowledgeBase> {
   const [rows] = await db().query<mysql.RowDataPacket[]>(

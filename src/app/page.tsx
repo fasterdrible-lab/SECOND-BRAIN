@@ -158,6 +158,7 @@ export default function Home() {
   const [fragments, setFragments] = useState<{ id: string; text: string; source: string; sourceType: string; createdAt: string }[]>([])
   const [loadingFragments, setLoadingFragments] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
 
   const loadFragments = useCallback(async () => {
     setLoadingFragments(true)
@@ -180,6 +181,17 @@ export default function Home() {
     setFragments([])
     setFragmentCount(0)
     setConfirmClear(false)
+  }
+
+  const handleDeleteFragment = async (id: string) => {
+    setDeletingId(id)
+    try {
+      await fetch(`/api/fragments/${id}`, { method: 'DELETE' })
+      setFragments((prev) => prev.filter((f) => f.id !== id))
+      setFragmentCount((prev) => (prev !== null ? prev - 1 : null))
+    } finally {
+      setDeletingId(null)
+    }
   }
 
   return (
@@ -267,6 +279,14 @@ export default function Home() {
               className="w-full py-3 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all"
             >
               {isIngesting ? 'Aprendendo...' : '🧠 Ensinar ao Second Brain'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => { setTeachText(''); setTeachSource(''); setIngestStatus(null) }}
+              className="w-full py-2.5 bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-200 text-sm font-medium rounded-xl border border-gray-700 transition-all"
+            >
+              🔄 Limpar tela
             </button>
 
             <div className="flex items-center gap-3">
@@ -409,10 +429,19 @@ export default function Home() {
               {fragments.slice(0, 50).map((f) => (
                 <div key={f.id} className="bg-gray-900 border border-gray-800 rounded-xl px-4 py-3 space-y-1">
                   <p className="text-gray-300 text-sm leading-relaxed line-clamp-3">{f.text}</p>
-                  <div className="flex gap-3 text-xs text-gray-600">
-                    <span>📌 {f.source}</span>
-                    <span>{new Date(f.createdAt).toLocaleDateString('pt-BR')}</span>
-                    <span className="capitalize">{f.sourceType}</span>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex gap-3 text-xs text-gray-600">
+                      <span>📌 {f.source}</span>
+                      <span>{new Date(f.createdAt).toLocaleDateString('pt-BR')}</span>
+                      <span className="capitalize">{f.sourceType}</span>
+                    </div>
+                    <button
+                      onClick={() => handleDeleteFragment(f.id)}
+                      disabled={deletingId === f.id}
+                      className="shrink-0 text-xs px-2.5 py-1 rounded-lg border border-gray-700 text-gray-600 hover:border-red-700 hover:text-red-400 disabled:opacity-40 transition-all"
+                    >
+                      {deletingId === f.id ? '...' : '🗑️'}
+                    </button>
                   </div>
                 </div>
               ))}

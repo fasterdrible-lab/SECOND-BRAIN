@@ -10,6 +10,10 @@ PWD  = 'B7f3j1b7@#'
 
 OPENAI_KEY    = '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'
 ANTHROPIC_KEY = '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'
+MYSQL_HOST    = '177.104.186.227'
+MYSQL_USER    = 'fast5342_AV3D'
+MYSQL_PASS    = 'B7f3j1b7@#'
+MYSQL_DB      = 'fast5342_AV3D'
 
 SRC = r'C:\second-brain-app'
 
@@ -67,10 +71,12 @@ echo "[2] .env.local..."
 cat > /srv/second-brain/.env.local << 'ENV'
 OPENAI_API_KEY={OPENAI_KEY}
 ANTHROPIC_API_KEY={ANTHROPIC_KEY}
-KNOWLEDGE_DATA_DIR=/srv/second-brain/data
+MYSQL_HOST={MYSQL_HOST}
+MYSQL_PORT=3306
+MYSQL_USER={MYSQL_USER}
+MYSQL_PASSWORD={MYSQL_PASS}
+MYSQL_DATABASE={MYSQL_DB}
 ENV
-mkdir -p /srv/second-brain/data
-chmod 700 /srv/second-brain/data
 
 echo "[3] npm install..."
 cd /srv/second-brain && npm install
@@ -79,8 +85,19 @@ echo "[4] npm build..."
 npm run build
 
 echo "[5] PM2..."
+cat > /srv/second-brain/ecosystem.config.js << 'ECOS'
+module.exports = {{
+  apps: [{{
+    name: 'second-brain',
+    cwd: '/srv/second-brain',
+    script: 'node_modules/.bin/next',
+    args: 'start -p 3001',
+    env: {{ NODE_ENV: 'production', PORT: '3001' }}
+  }}]
+}}
+ECOS
 pm2 delete second-brain 2>/dev/null || true
-pm2 start npm --name second-brain -- start
+pm2 start /srv/second-brain/ecosystem.config.js
 pm2 save
 
 echo "[6] Nginx..."
@@ -91,7 +108,7 @@ server {{
     add_header X-Frame-Options "SAMEORIGIN" always;
     add_header X-Content-Type-Options "nosniff" always;
     location / {{
-        proxy_pass http://127.0.0.1:3000;
+        proxy_pass http://127.0.0.1:3001;
         proxy_http_version 1.1;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection upgrade;

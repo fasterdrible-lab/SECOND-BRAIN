@@ -1,14 +1,252 @@
-﻿# Second Brain — Manual do Desenvolvedor
+﻿# Second Brain — Guia de Desenvolvimento
 
-## Stack
+## Stack atual
 
 | Camada | Tecnologia |
 |---|---|
-| Frontend | Next.js 16 + TypeScript + Tailwind CSS 4 |
-| AI Embeddings | OpenAI `text-embedding-3-small` (1536 dim) |
-| AI Síntese | Anthropic Claude Sonnet |
-| Storage atual | JSON local no OneDrive |
-| Storage recomendado | PostgreSQL + pgvector na VPS |
+| Framework | Next.js 16.2.6 (App Router, TypeScript) |
+| Embeddings | OpenAI `text-embedding-3-small` (1536 dims) |
+| Síntese | Anthropic `claude-sonnet-4-5` via AI SDK 4 |
+| Banco de dados | MariaDB 10.11 via `mysql2` pool |
+| Auth | Middleware Edge + cookie httpOnly SHA-256 |
+| Deploy Vercel | https://second-brain-three-navy.vercel.app |
+| Deploy VPS | Ubuntu 24.04, PM2, Nginx — http://204.168.180.25 |
+| PWA | Service Worker manual + Web App Manifest |
+
+> **ATENÇÃO:** não atualizar `ai` para v5+ — a v5 removeu `useChat` de `ai/react`. Fixado em `^4.3.19`.
+
+---
+
+## Instalação local
+
+```bash
+git clone https://github.com/fasterdrible-lab/SECOND-BRAIN.git
+cd SECOND-BRAIN
+npm install
+cp .env.example .env.local
+# Preencher .env.local com as variáveis abaixo
+npm run dev   # http://localhost:3000
+```
+
+---
+
+## Variáveis de ambiente
+
+| Variável | Obrigatória | Uso |
+|---|---|---|
+| `OPENAI_API_KEY` | Sim | Embeddings (`text-embedding-3-small`) |
+| `ANTHROPIC_API_KEY` | Sim | Respostas (`claude-sonnet-4-5`) |
+| `MYSQL_HOST` | Sim | Host do banco MariaDB |
+| `MYSQL_PORT` | Não | Porta (padrão 3306) |
+| `MYSQL_USER` | Sim | Usuário do banco |
+| `MYSQL_PASSWORD` | Sim | Senha do banco |
+| `MYSQL_DATABASE` | Sim | Nome do banco |
+| `AUTH_PASSWORD` | Não | Senha de acesso ao app (se vazio = aberto) |
+| `AUTH_SECRET` | Não | String secreta para geração do token de sessão |
+
+O `.env.local` no projeto é um symlink para `OneDrive\SECON BRAIN\.secrets\.env.local`. Nunca commitar — já está no `.gitignore`.
+
+---
+
+## Estrutura de arquivos
+
+```
+src/
+├── app/
+│   ├── page.tsx                     # UI principal — 5 abas
+│   ├── login/page.tsx               # Página de login
+│   ├── layout.tsx
+│   ├── globals.css
+│   └── api/
+│       ├── ingest/route.ts          # POST — texto → fragmentos + embeddings
+│       ├── upload/route.ts          # POST — arquivo (PDF/TXT/MD) → fragmentos
+│       ├── query/route.ts           # POST — busca semântica + Claude (streaming)
+│       ├── fragments/
+│       │   ├── route.ts             # GET (lista leve) / DELETE (limpar tudo)
+│       │   └── [id]/route.ts        # DELETE fragmento individual
+│       ├── history/
+│       │   ├── route.ts             # GET (lista) / DELETE (limpar tudo)
+│       │   └── [id]/route.ts        # DELETE conversa individual
+│       └── auth/
+│           ├── login/route.ts       # POST — verifica senha, seta cookie 30 dias
+│           └── logout/route.ts      # POST — limpa cookie de sessão
+├── lib/
+│   ├── knowledge.ts                 # CRUD de fragmentos no MySQL
+│   ├── history.ts                   # CRUD de histórico no MySQL
+│   ├── embeddings.ts                # embedText() / embedTexts() via OpenAI
+│   └── search.ts                    # cosineSimilarity, rankFragments
+├── middleware.ts                    # Auth (Edge Runtime)
+└── types/
+    ├── knowledge.ts                 # Fragment, KnowledgeBase
+    └── pdf-parse.d.ts
+
+public/
+├── manifest.json                    # PWA
+├── sw.js                            # Service Worker
+└── icons/
+
+scripts/
+└── vps_upload.py                    # Deploy SFTP via paramiko
+```
+
+---
+
+## Banco de dados
+
+### `sb_fragments`
+```sql
+CREATE TABLE sb_fragments (
+  id          VARCHAR(36)  PRIMARY KEY,
+  text        LONGTEXT     NOT NULL,
+  source      VARCHAR(500),
+  source_type VARCHAR(50),
+  embedding   LONGTEXT     NOT NULL,  -- JSON array 1536 floats
+  created_at  DATETIME     DEFAULT NOW(),
+  topics      TEXT                    -- JSON array de strings
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+### `sb_conversations` (criada automaticamente por `history.ts`)
+```sql
+CREATE TABLE sb_conversations (
+  id          VARCHAR(36)  PRIMARY KEY,
+  question    LONGTEXT     NOT NULL,
+  answer      LONGTEXT     NOT NULL,
+  created_at  DATETIME     DEFAULT NOW()
+) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+---
+
+## Autenticação
+
+Fluxo:
+
+1. Middleware (`src/middleware.ts`) roda no Edge Runtime em todas as requisições
+2. Se `AUTH_PASSWORD` não está definida → acesso aberto
+3. Se não tem cookie `sb_session` válido → redireciona para `/login` (páginas) ou retorna 401 (API)
+4. Token de sessão = `SHA-256(AUTH_SECRET + ":sb-v1")` como hex
+5. Cookie `sb_session` — httpOnly, sameSite strict, validade 30 dias
+6. `/api/auth/login` (Node.js runtime) compara senhas com hash SHA-256 byte-a-byte (timing-safe)
+
+---
+
+## Histórico de Q&A
+
+- Cada pergunta respondida em `/api/query` é salva automaticamente via `saveConversation(question, answer)`
+- A chamada é assíncrona e não bloqueia o stream: `result.text.then(ans => saveConversation(q, ans)).catch(() => {})`
+- Acessível na aba **Histórico** — lista, delete individual, limpar tudo
+
+---
+
+## Deploy VPS
+
+### Estrutura no servidor
+```
+/srv/second-brain/     # Código do app
+/srv/second-brain/.env.local  # Variáveis geradas pelo script de deploy
+```
+
+### Processo de deploy
+```bash
+python scripts/vps_upload.py
+```
+O script (`scripts/vps_upload.py`):
+1. Cria tarball local excluindo `node_modules`, `.next`, `.git`, `scripts`
+2. Envia via SFTP para `/tmp/second-brain.tar.gz`
+3. Executa remotamente via SSH:
+   - Extrai em `/srv/second-brain/`
+   - Escreve `.env.local` com todas as variáveis
+   - `npm install && npm run build`
+   - Reinicia PM2 (`second-brain` na porta 3001)
+4. Verifica status HTTP ao final
+
+### Nginx (já configurado)
+```nginx
+# /etc/nginx/sites-enabled/second-brain
+server {
+    listen 80;
+    location / {
+        proxy_pass http://localhost:3001;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}
+```
+
+### PM2
+```bash
+# Verificar status
+ssh root@204.168.180.25 "pm2 status"
+
+# Ver logs
+ssh root@204.168.180.25 "pm2 logs second-brain --lines 50"
+
+# Reiniciar manualmente
+ssh root@204.168.180.25 "pm2 restart second-brain"
+```
+
+---
+
+## Deploy Vercel
+
+Push para `main` aciona redeploy automático.
+
+Env vars necessárias no painel Vercel → Settings → Environment Variables:
+- `OPENAI_API_KEY`
+- `ANTHROPIC_API_KEY`
+- `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`
+- `AUTH_PASSWORD`
+- `AUTH_SECRET`
+
+---
+
+## Histórico de implementação
+
+### Fase 1 — MVP (inicial)
+- Interface com 4 abas: Aprender, Perguntar, Memória, Config
+- Armazenamento em `knowledge.json` no OneDrive
+- Embeddings OpenAI + busca coseno em memória
+- Síntese de respostas via Claude com streaming
+- Upload de arquivos (PDF, TXT, MD) com `pdf-parse`
+- Reconhecimento de voz (Web Speech API, Chrome)
+- Deploy VPS com PM2 + Nginx
+
+### Fase 2 — MySQL
+- Substituído `knowledge.json` por MariaDB (`sb_fragments`)
+- `src/lib/knowledge.ts` reescrito com pool `mysql2`
+- Todas as rotas de API atualizadas para async/await
+- Script `vps_upload.py` criado para deploy via SFTP
+
+### Fase 3 — Melhorias de UI
+- Botão "Limpar tudo" na aba Aprender (limpa o campo de texto)
+- Delete individual de fragmento na aba Memória (`/api/fragments/[id]`)
+- Rota `readKnowledgeLight()` — lista fragmentos sem embeddings para a UI
+
+### Fase 4 — PWA
+- `public/manifest.json` com ícones e configuração de instalação
+- `public/sw.js` — Service Worker com cache de assets
+- `next.config.ts` simplificado (removido next-pwa incompatível com Next.js 16)
+
+### Fase 5 — Histórico + Autenticação (atual)
+- `src/lib/history.ts` — CRUD de conversas no MySQL com `ensureTable()`
+- `src/middleware.ts` — proteção por senha via Edge Runtime
+- `src/app/login/page.tsx` — página de login no tema escuro
+- `/api/auth/login` e `/api/auth/logout` — gerenciamento de cookie de sessão
+- `/api/history` e `/api/history/[id]` — rotas de histórico
+- `page.tsx` — nova aba Histórico, botão de logout no header
+- `query/route.ts` — salva Q&A após cada resposta
+
+---
+
+## Próximos passos planejados
+
+- **PostgreSQL + pgvector**: migrar de MariaDB para busca vetorial nativa
+  - Substitui busca coseno em memória por `ORDER BY embedding <=> $1`
+  - Requer: instalar pgvector no VPS, migrar dados, atualizar `knowledge.ts` e `search.ts`
+- **Múltiplos usuários**: cada usuário com sua própria base de fragmentos
+- **Importação de URLs**: processar páginas web diretamente
+
 
 ---
 

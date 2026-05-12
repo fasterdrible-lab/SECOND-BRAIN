@@ -6,143 +6,185 @@
 
 ---
 
-## O que é
+## Stack
 
-O Second Brain não é um buscador de arquivos. É uma base de conhecimento semântica:
-
-- Você **ensina** com texto, voz ou arquivos (PDF, TXT, MD)
-- O sistema quebra em fragmentos e gera vetores semânticos (embeddings)
-- Quando você **pergunta**, ele busca por *significado* — não por palavra-chave
-- O Claude sintetiza uma resposta usando todos os fragmentos relevantes, citando as fontes
-
----
-
-## Requisitos
-
-- [Node.js 18+](https://nodejs.org)
-- Chave de API da [OpenAI](https://platform.openai.com) (embeddings)
-- Chave de API da [Anthropic](https://console.anthropic.com) (respostas)
-- Google Chrome (para reconhecimento de voz)
+| Camada | Tecnologia |
+|---|---|
+| Framework | Next.js 16.2.6 (App Router, TypeScript) |
+| Embeddings | OpenAI `text-embedding-3-small` (1536 dims) |
+| Síntese | Anthropic `claude-sonnet-4-5` via AI SDK 4 |
+| Banco de dados | MariaDB 10.11 (mysql2 pool) |
+| Deploy web | Vercel — https://second-brain-three-navy.vercel.app |
+| Deploy VPS | Ubuntu 24.04 / PM2 / Nginx — http://204.168.180.25 |
+| PWA | Service Worker manual + Web App Manifest |
 
 ---
 
-## Instalação
+## Instalação local
 
 ```bash
-# 1. Clonar o repositório
 git clone https://github.com/fasterdrible-lab/SECOND-BRAIN.git
 cd SECOND-BRAIN
-
-# 2. Instalar dependências
 npm install
-
-# 3. Criar o arquivo de configuração
 cp .env.example .env.local
 ```
 
-Edite `.env.local` e preencha suas chaves:
-
-```
-OPENAI_API_KEY=sk-...
-ANTHROPIC_API_KEY=sk-ant-...
-```
+Edite `.env.local` com suas chaves e credenciais (veja seção Variáveis de Ambiente abaixo).
 
 ```bash
-# 4. Iniciar
-npm run dev
+npm run dev   # http://localhost:3000
 ```
 
-Acesse **http://localhost:3000**
-
 ---
 
-## Como usar
+## Variáveis de ambiente
 
-### 📚 Aba Aprender — ensinar algo novo
+```env
+# Embeddings semânticos (OpenAI)
+OPENAI_API_KEY=sk-...
 
-**Por texto:**
-1. Cole um texto, trecho de livro, anotação ou ideia no campo grande
-2. (Opcional) Preencha a fonte: nome do livro, URL, título do artigo
-3. Clique em **"Ensinar ao Second Brain"**
+# Síntese de respostas (Anthropic)
+ANTHROPIC_API_KEY=sk-ant-...
 
-**Por voz:**
-1. Clique no ícone 🎤 ao lado do campo de texto
-2. Fale naturalmente em português
-3. O texto aparece automaticamente — revise e clique em Ensinar
+# MySQL / MariaDB — armazenamento de fragmentos e histórico
+MYSQL_HOST=177.104.186.227
+MYSQL_PORT=3306
+MYSQL_USER=fast5342_AV3D
+MYSQL_PASSWORD=
+MYSQL_DATABASE=fast5342_AV3D
 
-**Por arquivo:**
-1. Arraste um arquivo `.pdf`, `.txt` ou `.md` para a área pontilhada
-2. Ou clique na área e selecione o arquivo
-3. O sistema processa e extrai os fragmentos automaticamente
-
----
-
-### 🔍 Aba Perguntar — consultar o conhecimento
-
-Escreva ou fale sua pergunta em linguagem natural:
-
-> "Me conta tudo que você sabe sobre marketing digital"  
-> "Qual a diferença entre liderança e gestão?"  
-> "Tem alguma conexão entre psicologia e vendas?"  
-> "O que aprendi sobre produtividade?"
-
-O Second Brain busca os fragmentos mais relevantes e sintetiza uma resposta citando as fontes.
-
-> ⚠️ A base precisa ter conteúdo ensinado antes. Comece pela aba Aprender.
-
----
-
-### 🧩 Aba Memória — ver o que foi aprendido
-
-- Lista todos os fragmentos armazenados com fonte e data
-- Botão **"Limpar tudo"** apaga toda a base (requer confirmação dupla)
-
----
-
-### ⚙️ Aba Config — configurações e sobre
-
-- Manual do usuário completo
-- Informações sobre infraestrutura (VPS, banco de dados)
-- Melhorias planejadas e sugestões de evolução
-
----
-
-## Onde ficam seus dados
-
-```
-OneDrive\SECON BRAIN\.secrets\
-├── .env.local        # Chaves de API
-└── data\
-    └── knowledge.json  # Toda a sua base de conhecimento
+# Autenticação — se não definido, acesso aberto
+AUTH_PASSWORD=sua-senha-aqui
+AUTH_SECRET=uma-string-longa-e-aleatoria-min-32-chars
 ```
 
-Os dados ficam **fora do projeto** e são sincronizados automaticamente pelo OneDrive. Nunca são enviados ao GitHub.
+O `.env.local` fica em `OneDrive\SECON BRAIN\.secrets\.env.local` (fora do git, sincronizado pelo OneDrive).
 
 ---
 
 ## Estrutura do projeto
 
 ```
-C:\second-brain-app\
-├── src/app/          # Interface (4 abas)
-├── src/app/api/      # Backend (ingest, query, upload, fragments)
-├── src/lib/          # Lógica de embeddings, busca e armazenamento
-├── src/types/        # TypeScript interfaces
-└── .env.example      # Template de configuração
+src/
+├── app/
+│   ├── page.tsx                     # UI principal (5 abas)
+│   ├── login/page.tsx               # Página de login
+│   ├── api/
+│   │   ├── ingest/route.ts          # POST — processa texto/arquivo → fragmentos
+│   │   ├── query/route.ts           # POST — busca semântica + Claude (streaming)
+│   │   ├── upload/route.ts          # POST — upload de PDF/TXT/MD
+│   │   ├── fragments/route.ts       # GET (lista) / DELETE (limpar tudo)
+│   │   ├── fragments/[id]/route.ts  # DELETE fragmento individual
+│   │   ├── history/route.ts         # GET (lista) / DELETE (limpar tudo)
+│   │   ├── history/[id]/route.ts    # DELETE conversa individual
+│   │   ├── auth/login/route.ts      # POST — verifica senha, seta cookie
+│   │   └── auth/logout/route.ts     # POST — limpa cookie de sessão
+│   └── globals.css
+├── lib/
+│   ├── knowledge.ts                 # CRUD de fragmentos no MySQL
+│   ├── history.ts                   # CRUD de histórico no MySQL
+│   ├── embeddings.ts                # embedText() / embedTexts() via OpenAI
+│   └── search.ts                    # cosineSimilarity, rankFragments
+├── middleware.ts                    # Auth middleware (Edge Runtime)
+└── types/knowledge.ts               # Interfaces Fragment, KnowledgeBase
+
+public/
+├── manifest.json                    # PWA manifest
+├── sw.js                            # Service Worker (cache offline)
+└── icons/                           # Ícones PWA (192x192, 512x512)
+
+scripts/
+└── vps_upload.py                    # Deploy via SFTP + paramiko
 ```
+
+---
+
+## Banco de dados
+
+Duas tabelas criadas no MariaDB `fast5342_AV3D`:
+
+### `sb_fragments` — base de conhecimento
+```sql
+CREATE TABLE sb_fragments (
+  id          VARCHAR(36)  PRIMARY KEY,
+  text        LONGTEXT     NOT NULL,
+  source      VARCHAR(500),
+  source_type VARCHAR(50),
+  embedding   LONGTEXT     NOT NULL,  -- JSON array 1536 floats
+  created_at  DATETIME     DEFAULT NOW(),
+  topics      TEXT                    -- JSON array de strings
+) CHARACTER SET utf8mb4;
+```
+
+### `sb_conversations` — histórico de Q&A
+```sql
+CREATE TABLE sb_conversations (
+  id          VARCHAR(36)  PRIMARY KEY,
+  question    LONGTEXT     NOT NULL,
+  answer      LONGTEXT     NOT NULL,
+  created_at  DATETIME     DEFAULT NOW()
+) CHARACTER SET utf8mb4;
+```
+
+A tabela `sb_conversations` é criada automaticamente em `history.ts` na primeira chamada (`ensureTable()`).
+
+---
+
+## Autenticação
+
+Proteção por senha única via cookie httpOnly:
+
+- **Middleware** (`src/middleware.ts`) — Edge Runtime, verifica cookie `sb_session` em todas as rotas exceto `/login` e `/api/auth/`
+- **Token** = SHA-256(`AUTH_SECRET:sb-v1`) como hex — determinístico, sem estado no banco
+- **Login** (`/api/auth/login`) — compara senhas com hash SHA-256, validade 30 dias
+- **Logout** (`/api/auth/logout`) — limpa o cookie
+- Se `AUTH_PASSWORD` não estiver definida, o acesso é aberto (sem login)
+
+---
+
+## Abas da interface
+
+| Aba | Função |
+|---|---|
+| 📚 Aprender | Ensinar por texto, voz ou arquivo (PDF/TXT/MD) |
+| 🔍 Perguntar | Busca semântica + resposta Claude em streaming |
+| 🕓 Histórico | Lista de perguntas e respostas anteriores, com delete individual e limpeza total |
+| 🧩 Memória | Lista todos os fragmentos armazenados, com delete individual e limpeza total |
+| ⚙️ Config | Manual do usuário e informações da infraestrutura |
+
+---
+
+## Deploy
+
+### Vercel (automático via GitHub)
+Push para `main` aciona redeploy automático.  
+Env vars necessárias no painel Vercel: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `MYSQL_*`, `AUTH_PASSWORD`, `AUTH_SECRET`.
+
+### VPS manual
+```bash
+python scripts/vps_upload.py
+```
+O script:
+1. Cria tarball do projeto (excluindo `node_modules`, `.next`, `.git`)
+2. Envia via SFTP para `/tmp/second-brain.tar.gz`
+3. Extrai em `/srv/second-brain/`
+4. Escreve `.env.local` com todas as variáveis
+5. Executa `npm install && npm run build`
+6. Reinicia via PM2 na porta 3001
+7. Nginx faz proxy `204.168.180.25:80` → `localhost:3001`
 
 ---
 
 ## Perguntas frequentes
 
 **A voz funciona em qualquer navegador?**  
-Não. Use o **Google Chrome**. O reconhecimento de voz usa a Web Speech API, disponível apenas no Chrome.
+Não — use o Google Chrome. Usa a Web Speech API, disponível apenas no Chrome.
 
 **O que é um fragmento?**  
-Um pedaço de texto (≈300–400 palavras) gerado automaticamente ao ensinar. O sistema quebra textos longos em fragmentos menores para ter buscas mais precisas.
+Pedaço de ≈300–400 palavras gerado ao ensinar. Textos longos são quebrados automaticamente para buscas mais precisas.
 
-**Meus dados vão para algum servidor externo?**  
-O texto é enviado para a API da OpenAI para gerar os embeddings e para a API da Anthropic para sintetizar respostas. Os fragmentos ficam armazenados localmente no seu OneDrive.
+**Meus dados saem do meu controle?**  
+Texto vai para OpenAI (embeddings) e Anthropic (respostas). Fragmentos e histórico ficam no MySQL do seu próprio servidor.
 
-**Posso usar só com OpenAI (sem Anthropic)?**  
-Não na versão atual — a síntese de respostas usa Claude. Mas é fácil adaptar para usar GPT-4o.
+**Posso desativar a autenticação?**  
+Sim — basta não definir `AUTH_PASSWORD` no `.env.local`.

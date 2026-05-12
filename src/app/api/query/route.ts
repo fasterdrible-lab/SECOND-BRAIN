@@ -5,6 +5,7 @@ import { streamText } from 'ai'
 import { embedText } from '@/lib/embeddings'
 import { semanticSearch } from '@/lib/search'
 import { readKnowledge } from '@/lib/knowledge'
+import { saveConversation } from '@/lib/history'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -63,6 +64,9 @@ Responda em português, de forma clara e organizada. Use markdown para estrutura
       },
     ],
   })
+
+  // Salvar histórico de forma assíncrona sem bloquear o stream
+  result.text.then((answer) => saveConversation(question, answer)).catch(() => {})
 
   return result.toDataStreamResponse()
 }

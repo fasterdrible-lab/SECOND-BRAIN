@@ -5,7 +5,7 @@ import { useChat } from 'ai/react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-type Tab = 'aprender' | 'perguntar' | 'fragmentos' | 'config'
+type Tab = 'aprender' | 'perguntar' | 'historico' | 'fragmentos' | 'config'
 type IngestStatus = { type: 'success' | 'error'; message: string } | null
 
 // Web Speech API type
@@ -154,6 +154,51 @@ export default function Home() {
     }
   }
 
+  // History tab
+  type Conversation = { id: string; question: string; answer: string; createdAt: string }
+  const [conversations, setConversations] = useState<Conversation[]>([])
+  const [loadingHistory, setLoadingHistory] = useState(false)
+  const [confirmClearHistory, setConfirmClearHistory] = useState(false)
+  const [deletingConvId, setDeletingConvId] = useState<string | null>(null)
+  const [expandedConvId, setExpandedConvId] = useState<string | null>(null)
+
+  const loadHistory = useCallback(async () => {
+    setLoadingHistory(true)
+    try {
+      const res = await fetch('/api/history')
+      const data = await res.json() as { conversations: Conversation[] }
+      setConversations(data.conversations ?? [])
+    } finally {
+      setLoadingHistory(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (tab === 'historico') loadHistory()
+  }, [tab, loadHistory])
+
+  const handleClearHistory = async () => {
+    if (!confirmClearHistory) { setConfirmClearHistory(true); return }
+    await fetch('/api/history', { method: 'DELETE' })
+    setConversations([])
+    setConfirmClearHistory(false)
+  }
+
+  const handleDeleteConversation = async (id: string) => {
+    setDeletingConvId(id)
+    try {
+      await fetch(`/api/history/${id}`, { method: 'DELETE' })
+      setConversations((prev) => prev.filter((c) => c.id !== id))
+    } finally {
+      setDeletingConvId(null)
+    }
+  }
+
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' })
+    window.location.href = '/login'
+  }
+
   // Fragments tab
   const [fragments, setFragments] = useState<{ id: string; text: string; source: string; sourceType: string; createdAt: string }[]>([])
   const [loadingFragments, setLoadingFragments] = useState(false)
@@ -210,6 +255,13 @@ export default function Home() {
               {fragmentCount} fragmento{fragmentCount !== 1 ? 's' : ''} de conhecimento
             </span>
           )}
+          <button
+            onClick={handleLogout}
+            className="text-xs text-gray-600 hover:text-gray-400 ml-2 px-2 py-1 rounded-lg hover:bg-gray-900 transition-all"
+            title="Sair"
+          >
+            🔒 Sair
+          </button>
         </div>
       </header>
 
@@ -219,6 +271,7 @@ export default function Home() {
             [
               { id: 'aprender', icon: '📚', label: 'Aprender' },
               { id: 'perguntar', icon: '🔍', label: 'Perguntar' },
+              { id: 'historico', icon: '📜', label: 'Histórico' },
               { id: 'fragmentos', icon: '🧩', label: 'Memoria' },
               { id: 'config', icon: '⚙️', label: 'Config' },
             ] as { id: Tab; icon: string; label: string }[]
@@ -395,6 +448,71 @@ export default function Home() {
                 Perguntar
               </button>
             </form>
+          </div>
+        )}
+
+        {/* HISTORICO */}
+        {tab === 'historico' && (
+          <div className="space-y-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-2xl font-bold text-white">Histórico de Perguntas</h2>
+                <p className="text-gray-400 text-sm mt-1">
+                  {conversations.length > 0 ? `${conversations.length} conversa${conversations.length !== 1 ? 's' : ''} salva${conversations.length !== 1 ? 's' : ''}.` : 'Nenhuma conversa ainda.'}
+                </p>
+              </div>
+              <div className="flex gap-2 shrink-0">
+                <button onClick={loadHistory} className="text-xs px-3 py-2 rounded-lg border border-gray-700 text-gray-500 hover:text-gray-300 hover:border-gray-600 transition-all">
+                  🔄
+                </button>
+                {conversations.length > 0 && (
+                  <button onClick={handleClearHistory}
+                    className={`text-xs px-4 py-2 rounded-lg border transition-all ${confirmClearHistory ? 'bg-red-600 border-red-500 text-white' : 'border-gray-700 text-gray-500 hover:border-red-700 hover:text-red-400'}`}>
+                    {confirmClearHistory ? 'Confirmar' : 'Limpar tudo'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {loadingHistory && <p className="text-gray-500 text-sm">Carregando histórico...</p>}
+
+            {!loadingHistory && conversations.length === 0 && (
+              <div className="text-center py-16 text-gray-600">
+                <div className="text-5xl mb-4">📜</div>
+                <p>Nenhuma pergunta ainda. Vá para Perguntar!</p>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              {conversations.map((c) => (
+                <div key={c.id} className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <button
+                      onClick={() => setExpandedConvId(expandedConvId === c.id ? null : c.id)}
+                      className="flex-1 text-left"
+                    >
+                      <p className="text-violet-300 font-medium text-sm leading-snug">{c.question}</p>
+                      <p className="text-xs text-gray-600 mt-1">{new Date(c.createdAt).toLocaleString('pt-BR')}</p>
+                    </button>
+                    <button
+                      onClick={() => handleDeleteConversation(c.id)}
+                      disabled={deletingConvId === c.id}
+                      className="shrink-0 text-xs px-2.5 py-1 rounded-lg border border-gray-700 text-gray-600 hover:border-red-700 hover:text-red-400 disabled:opacity-40 transition-all"
+                    >
+                      {deletingConvId === c.id ? '...' : '🗑️'}
+                    </button>
+                  </div>
+                  {expandedConvId === c.id && (
+                    <div className="mt-3 pt-3 border-t border-gray-800 prose prose-invert prose-sm max-w-none text-gray-300">
+                      <ReactMarkdown remarkPlugins={[remarkGfm]}>{c.answer}</ReactMarkdown>
+                    </div>
+                  )}
+                  {expandedConvId !== c.id && (
+                    <p className="mt-2 text-gray-600 text-xs line-clamp-2">{c.answer}</p>
+                  )}
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

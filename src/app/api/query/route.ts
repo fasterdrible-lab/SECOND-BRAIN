@@ -1,0 +1,68 @@
+import { NextRequest } from 'next/server'
+import { NextResponse } from 'next/server'
+import { anthropic } from '@ai-sdk/anthropic'
+import { streamText } from 'ai'
+import { embedText } from '@/lib/embeddings'
+import { semanticSearch } from '@/lib/search'
+import { readKnowledge } from '@/lib/knowledge'
+
+export const runtime = 'nodejs'
+export const maxDuration = 60
+
+type ClientMessage = { role: string; content: string }
+
+export async function POST(req: NextRequest) {
+  const { messages } = await req.json() as { messages: ClientMessage[] }
+  const question = messages?.filter((m) => m.role === 'user').at(-1)?.content ?? ''
+
+  if (!question.trim()) {
+    return NextResponse.json({ error: 'Pergunta vazia' }, { status: 400 })
+  }
+
+  const kb = readKnowledge()
+
+  if (kb.fragments.length === 0) {
+    return NextResponse.json(
+      { error: 'Base de conhecimento vazia. Vá para a aba **Aprender** e ensine algo primeiro!' },
+      { status: 422 },
+    )
+  }
+
+  const queryEmbedding = await embedText(question)
+  const relevant = semanticSearch(queryEmbedding, kb.fragments, 6)
+
+  if (relevant.length === 0) {
+    return NextResponse.json(
+      { error: 'Não encontrei nada relacionado a essa pergunta na base de conhecimento.' },
+      { status: 404 },
+    )
+  }
+
+  const context = relevant
+    .map(
+      (f, i) =>
+        `[${i + 1}] Fonte: "${f.source}" (${new Date(f.createdAt).toLocaleDateString('pt-BR')})\n${f.text}`,
+    )
+    .join('\n\n---\n\n')
+
+  const result = streamText({
+    model: anthropic('claude-sonnet-4-5'),
+    system: `Você é o Second Brain do usuário — uma mente artificial pessoal que guarda e conecta conhecimento.
+
+Você tem acesso a fragmentos do que o usuário ensinou. Sua função é:
+1. Sintetizar o que você sabe sobre o assunto perguntado
+2. Conectar conceitos relacionados quando relevante
+3. Citar as fontes entre colchetes, ex: [fonte: livro X]
+4. Ser honesto quando os fragmentos forem insuficientes
+
+Responda em português, de forma clara e organizada. Use markdown para estruturar quando necessário.`,
+    messages: [
+      {
+        role: 'user',
+        content: `Pergunta: ${question}\n\nFragmentos relevantes da base de conhecimento:\n\n${context}`,
+      },
+    ],
+  })
+
+  return result.toDataStreamResponse()
+}

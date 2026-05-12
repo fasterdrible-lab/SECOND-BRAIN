@@ -1,0 +1,38 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { chunkText } from '@/lib/chunker'
+import { embedTexts } from '@/lib/embeddings'
+import { saveFragments } from '@/lib/knowledge'
+import type { Fragment } from '@/types/knowledge'
+
+export const runtime = 'nodejs'
+export const maxDuration = 60
+
+export async function POST(req: NextRequest) {
+  const body = await req.json() as { text?: string; source?: string; sourceType?: Fragment['sourceType'] }
+  const { text, source, sourceType } = body
+
+  if (!text?.trim()) {
+    return NextResponse.json({ error: 'Texto vazio' }, { status: 400 })
+  }
+
+  const chunks = chunkText(text)
+  if (chunks.length === 0) {
+    return NextResponse.json({ error: 'Texto muito curto para aprender' }, { status: 400 })
+  }
+
+  const embeddings = await embedTexts(chunks)
+
+  const fragments: Fragment[] = chunks.map((chunk, i) => ({
+    id: crypto.randomUUID(),
+    text: chunk,
+    source: source || 'anotação manual',
+    sourceType: sourceType || 'text',
+    embedding: embeddings[i],
+    createdAt: new Date().toISOString(),
+    topics: [],
+  }))
+
+  saveFragments(fragments)
+
+  return NextResponse.json({ saved: fragments.length })
+}

@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Second Brain",
-  description: "Chat com múltiplas IAs usando seu vault Obsidian",
+  description: "Sua mente artificial pessoal — ensine, pergunte, lembre.",
 };
 
 export default function RootLayout({

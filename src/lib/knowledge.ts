@@ -2,7 +2,10 @@ import fs from 'fs'
 import path from 'path'
 import type { Fragment, KnowledgeBase } from '@/types/knowledge'
 
-const DATA_DIR = path.join(process.cwd(), 'data')
+// Dados pessoais ficam no OneDrive — nunca no projeto
+const DATA_DIR =
+  process.env.KNOWLEDGE_DATA_DIR ||
+  path.join('C:\\Users\\phpos\\OneDrive\\SECON BRAIN\\.secrets\\data')
 const KB_PATH = path.join(DATA_DIR, 'knowledge.json')
 
 export function readKnowledge(): KnowledgeBase {

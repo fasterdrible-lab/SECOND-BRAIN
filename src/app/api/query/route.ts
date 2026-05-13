@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
+import { after } from 'next/server'
 import { anthropic } from '@ai-sdk/anthropic'
 import { streamText } from 'ai'
 import { embedText } from '@/lib/embeddings'
@@ -64,7 +65,7 @@ Responda em português, de forma clara e organizada. Use markdown para estrutura
       },
     ],
     onFinish: ({ text }) => {
-      saveConversation(question, text).catch(() => {})
+      after(saveConversation(question, text).catch(() => {}))
     },
   })
 

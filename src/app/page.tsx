@@ -42,6 +42,8 @@ export default function Home() {
   const [isUploading, setIsUploading] = useState(false)
   const [urlInput, setUrlInput] = useState('')
   const [isIngestingUrl, setIsIngestingUrl] = useState(false)
+  const [youtubeInput, setYoutubeInput] = useState('')
+  const [isIngestingYoutube, setIsIngestingYoutube] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Fragment stats
@@ -187,6 +189,34 @@ export default function Home() {
     }
   }
 
+  // Ingest YouTube
+  const handleIngestYoutube = async () => {
+    if (!youtubeInput.trim() || isIngestingYoutube) return
+    setIsIngestingYoutube(true)
+    setIngestStatus(null)
+    try {
+      const res = await fetch('/api/ingest/youtube', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: youtubeInput.trim() }),
+      })
+      let data: { saved?: number; videoId?: string; topics?: string[]; error?: string } = {}
+      try { data = await res.json() } catch { /* non-JSON */ }
+      if (res.ok) {
+        const tagLine = data.topics?.length ? ` Tópicos: ${data.topics.join(', ')}.` : ''
+        setIngestStatus({ type: 'success', message: `Transcrição do vídeo processada! ${data.saved} fragmentos criados.${tagLine}` })
+        setYoutubeInput('')
+        refreshCount()
+      } else {
+        setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` })
+      }
+    } catch (err) {
+      setIngestStatus({ type: 'error', message: `Erro de rede: ${err instanceof Error ? err.message : String(err)}` })
+    } finally {
+      setIsIngestingYoutube(false)
+    }
+  }
+
   // History tab
   type Conversation = { id: string; question: string; answer: string; createdAt: string }
   const [conversations, setConversations] = useState<Conversation[]>([])
@@ -329,7 +359,7 @@ export default function Home() {
           <div className="space-y-5">
             <div>
               <h2 className="text-2xl font-bold text-white">Ensine algo novo</h2>
-              <p className="text-gray-400 text-sm mt-1">Cole texto, fale por voz, cole um link ou faca upload de um arquivo.</p>
+              <p className="text-gray-400 text-sm mt-1">Cole texto, fale por voz, cole um link, video do YouTube ou faca upload de um arquivo.</p>
             </div>
 
             <div className="relative">
@@ -397,6 +427,31 @@ export default function Home() {
                 className="px-5 py-3 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shrink-0"
               >
                 {isIngestingUrl ? '⟳' : '🌐'}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="flex-1 border-t border-gray-800" />
+              <span className="text-xs text-gray-600">ou cole um link do YouTube</span>
+              <div className="flex-1 border-t border-gray-800" />
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="url"
+                value={youtubeInput}
+                onChange={(e) => setYoutubeInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') handleIngestYoutube() }}
+                placeholder="https://youtube.com/watch?v=..."
+                className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-gray-100 placeholder-gray-600 focus:outline-none focus:border-red-500 transition-colors"
+                disabled={isIngestingYoutube}
+              />
+              <button
+                onClick={handleIngestYoutube}
+                disabled={isIngestingYoutube || !youtubeInput.trim()}
+                className="px-5 py-3 bg-red-700 hover:bg-red-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shrink-0"
+              >
+                {isIngestingYoutube ? '⟳' : '▶️'}
               </button>
             </div>
 

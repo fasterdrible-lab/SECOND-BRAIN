@@ -13,7 +13,7 @@ export async function generateTopics(text: string): Promise<string[]> {
       prompt: `Extraia de 3 a 5 tópicos principais deste texto. Retorne SOMENTE uma lista JSON de strings em português, sem explicações, sem markdown, sem código. Exemplo: ["machine learning","redes neurais","gradiente"]\n\nTexto:\n${text.slice(0, 800)}`,
       maxTokens: 100,
     })
-    const match = raw.match(/\[.*?\]/s)
+    const match = raw.match(/\[[\s\S]*?\]/)
     if (!match) return []
     const parsed = JSON.parse(match[0]) as unknown
     if (!Array.isArray(parsed)) return []

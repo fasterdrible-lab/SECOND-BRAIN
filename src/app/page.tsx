@@ -40,6 +40,8 @@ export default function Home() {
   const [ingestStatus, setIngestStatus] = useState<IngestStatus>(null)
   const [isListeningTeach, setIsListeningTeach] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
+  const [urlInput, setUrlInput] = useState('')
+  const [isIngestingUrl, setIsIngestingUrl] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Fragment stats
@@ -114,10 +116,11 @@ export default function Home() {
           sourceType: 'text',
         }),
       })
-      let data: { saved?: number; error?: string } = {}
+      let data: { saved?: number; topics?: string[]; error?: string } = {}
       try { data = await res.json() } catch { /* non-JSON */ }
       if (res.ok) {
-        setIngestStatus({ type: 'success', message: `Aprendi! Criei ${data.saved} fragmento${data.saved !== 1 ? 's' : ''} de conhecimento.` })
+        const tagLine = data.topics?.length ? ` Tópicos: ${data.topics.join(', ')}.` : ''
+        setIngestStatus({ type: 'success', message: `Aprendi! Criei ${data.saved} fragmento${data.saved !== 1 ? 's' : ''} de conhecimento.${tagLine}` })
         setTeachText('')
         setTeachSource('')
         refreshCount()
@@ -139,10 +142,11 @@ export default function Home() {
     formData.append('file', file)
     try {
       const res = await fetch('/api/upload', { method: 'POST', body: formData })
-      let data: { saved?: number; fileName?: string; error?: string } = {}
+      let data: { saved?: number; fileName?: string; topics?: string[]; error?: string } = {}
       try { data = await res.json() } catch { /* non-JSON */ }
       if (res.ok) {
-        setIngestStatus({ type: 'success', message: `"${data.fileName}" processado! ${data.saved} fragmentos criados.` })
+        const tagLine = data.topics?.length ? ` Tópicos: ${data.topics.join(', ')}.` : ''
+        setIngestStatus({ type: 'success', message: `"${data.fileName}" processado! ${data.saved} fragmentos criados.${tagLine}` })
         refreshCount()
       } else {
         setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` })
@@ -152,6 +156,34 @@ export default function Home() {
     } finally {
       setIsUploading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  // Ingest URL
+  const handleIngestUrl = async () => {
+    if (!urlInput.trim() || isIngestingUrl) return
+    setIsIngestingUrl(true)
+    setIngestStatus(null)
+    try {
+      const res = await fetch('/api/ingest/url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: urlInput.trim() }),
+      })
+      let data: { saved?: number; title?: string; topics?: string[]; error?: string } = {}
+      try { data = await res.json() } catch { /* non-JSON */ }
+      if (res.ok) {
+        const tagLine = data.topics?.length ? ` Tópicos: ${data.topics.join(', ')}.` : ''
+        setIngestStatus({ type: 'success', message: `"${data.title}" processado! ${data.saved} fragmentos criados.${tagLine}` })
+        setUrlInput('')
+        refreshCount()
+      } else {
+        setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` })
+      }
+    } catch (err) {
+      setIngestStatus({ type: 'error', message: `Erro de rede: ${err instanceof Error ? err.message : String(err)}` })
+    } finally {
+      setIsIngestingUrl(false)
     }
   }
 
@@ -297,7 +329,7 @@ export default function Home() {
           <div className="space-y-5">
             <div>
               <h2 className="text-2xl font-bold text-white">Ensine algo novo</h2>
-              <p className="text-gray-400 text-sm mt-1">Cole texto, fale por voz ou faca upload de um arquivo.</p>
+              <p className="text-gray-400 text-sm mt-1">Cole texto, fale por voz, cole um link ou faca upload de um arquivo.</p>
             </div>
 
             <div className="relative">
@@ -342,6 +374,31 @@ export default function Home() {
             >
               🔄 Limpar tela
             </button>
+
+            <div className="flex items-center gap-3">
+              <div className="flex-1 border-t border-gray-800" />
+              <span className="text-xs text-gray-600">ou cole um link</span>
+              <div className="flex-1 border-t border-gray-800" />
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="url"
+                value={urlInput}
+                onChange={(e) => setUrlInput(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') handleIngestUrl() }}
+                placeholder="https://exemplo.com/artigo"
+                className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-gray-100 placeholder-gray-600 focus:outline-none focus:border-violet-500 transition-colors"
+                disabled={isIngestingUrl}
+              />
+              <button
+                onClick={handleIngestUrl}
+                disabled={isIngestingUrl || !urlInput.trim()}
+                className="px-5 py-3 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shrink-0"
+              >
+                {isIngestingUrl ? '⟳' : '🌐'}
+              </button>
+            </div>
 
             <div className="flex items-center gap-3">
               <div className="flex-1 border-t border-gray-800" />
@@ -537,12 +594,30 @@ export default function Home() {
                   {fragmentCount !== null ? `${fragmentCount} fragmentos armazenados.` : 'Carregando...'}
                 </p>
               </div>
-              <button onClick={handleClear}
-                className={`shrink-0 text-xs px-4 py-2 rounded-lg border transition-all ${
-                  confirmClear ? 'bg-red-600 border-red-500 text-white' : 'border-gray-700 text-gray-500 hover:border-red-700 hover:text-red-400'
-                }`}>
-                {confirmClear ? 'Confirmar limpeza' : 'Limpar tudo'}
-              </button>
+              <div className="flex gap-2 shrink-0">
+                <a
+                  href="/api/vault/export?format=json"
+                  download
+                  className="text-xs px-3 py-2 rounded-lg border border-gray-700 text-gray-500 hover:border-violet-600 hover:text-violet-400 transition-all"
+                  title="Exportar como JSON"
+                >
+                  ⬇️ JSON
+                </a>
+                <a
+                  href="/api/vault/export?format=markdown"
+                  download
+                  className="text-xs px-3 py-2 rounded-lg border border-gray-700 text-gray-500 hover:border-violet-600 hover:text-violet-400 transition-all"
+                  title="Exportar como Markdown"
+                >
+                  ⬇️ MD
+                </a>
+                <button onClick={handleClear}
+                  className={`text-xs px-4 py-2 rounded-lg border transition-all ${
+                    confirmClear ? 'bg-red-600 border-red-500 text-white' : 'border-gray-700 text-gray-500 hover:border-red-700 hover:text-red-400'
+                  }`}>
+                  {confirmClear ? 'Confirmar limpeza' : 'Limpar tudo'}
+                </button>
+              </div>
             </div>
 
             {loadingFragments && <p className="text-gray-500 text-sm">Carregando fragmentos...</p>}

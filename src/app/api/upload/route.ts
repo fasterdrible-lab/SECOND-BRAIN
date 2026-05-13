@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { chunkText } from '@/lib/chunker'
 import { embedTexts } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
+import { generateTopics } from '@/lib/tagger'
 import type { Fragment } from '@/types/knowledge'
 
 export const runtime = 'nodejs'
@@ -47,7 +48,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Arquivo sem conteúdo suficiente' }, { status: 400 })
   }
 
-  const embeddings = await embedTexts(chunks)
+  const [embeddings, topics] = await Promise.all([
+    embedTexts(chunks),
+    generateTopics(chunks[0]),
+  ])
 
   const fragments: Fragment[] = chunks.map((chunk, i) => ({
     id: crypto.randomUUID(),
@@ -56,10 +60,10 @@ export async function POST(req: NextRequest) {
     sourceType: 'file',
     embedding: embeddings[i],
     createdAt: new Date().toISOString(),
-    topics: [],
+    topics,
   }))
 
   await saveFragments(fragments)
 
-  return NextResponse.json({ saved: fragments.length, fileName })
+  return NextResponse.json({ saved: fragments.length, fileName, topics })
 }

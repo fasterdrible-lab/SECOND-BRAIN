@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { chunkText } from '@/lib/chunker'
 import { embedTexts } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
+import { generateTopics } from '@/lib/tagger'
 import type { Fragment } from '@/types/knowledge'
 
 export const runtime = 'nodejs'
@@ -21,7 +22,10 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Texto muito curto para aprender' }, { status: 400 })
   }
 
-  const embeddings = await embedTexts(chunks)
+  const [embeddings, topics] = await Promise.all([
+    embedTexts(chunks),
+    generateTopics(chunks[0]),
+  ])
 
   const fragments: Fragment[] = chunks.map((chunk, i) => ({
     id: crypto.randomUUID(),
@@ -30,12 +34,12 @@ export async function POST(req: NextRequest) {
     sourceType: sourceType || 'text',
     embedding: embeddings[i],
     createdAt: new Date().toISOString(),
-    topics: [],
+    topics,
   }))
 
   await saveFragments(fragments)
 
-  return NextResponse.json({ saved: fragments.length })
+  return NextResponse.json({ saved: fragments.length, topics })
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
     console.error('[ingest]', msg)

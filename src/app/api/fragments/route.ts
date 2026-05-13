@@ -1,10 +1,11 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { readKnowledgeLight, clearKnowledge } from '@/lib/knowledge'
 
 export const runtime = 'nodejs'
 
-export async function GET() {
-  const kb = await readKnowledgeLight()
+export async function GET(req: NextRequest) {
+  const userId = req.headers.get('x-user-id') ?? ''
+  const kb = await readKnowledgeLight(userId)
   const fragments = kb.fragments
   return NextResponse.json({
     fragments,
@@ -13,7 +14,8 @@ export async function GET() {
   })
 }
 
-export async function DELETE() {
-  await clearKnowledge()
+export async function DELETE(req: NextRequest) {
+  const userId = req.headers.get('x-user-id') ?? ''
+  await clearKnowledge(userId)
   return NextResponse.json({ ok: true })
 }

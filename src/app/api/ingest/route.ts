@@ -10,6 +10,7 @@ export const maxDuration = 60
 
 export async function POST(req: NextRequest) {
   try {
+  const userId = req.headers.get('x-user-id') ?? ''
   const body = await req.json() as { text?: string; source?: string; sourceType?: Fragment['sourceType'] }
   const { text, source, sourceType } = body
 
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
     topics,
   }))
 
-  await saveFragments(fragments)
+  await saveFragments(fragments, userId)
 
   return NextResponse.json({ saved: fragments.length, topics })
   } catch (err) {

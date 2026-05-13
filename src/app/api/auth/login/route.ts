@@ -1,53 +1,44 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createHash } from 'crypto'
+import { getUserByEmail, verifyPassword, signJWT } from '@/lib/auth'
 
 export const runtime = 'nodejs'
 
-async function computeToken(): Promise<string> {
-  const secret = process.env.AUTH_SECRET ?? 'insecure-default'
-  const data = new TextEncoder().encode(`${secret}:sb-v1`)
-  const buf = await crypto.subtle.digest('SHA-256', data)
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-function hashPassword(pwd: string): Buffer {
-  return createHash('sha256').update(pwd).digest()
-}
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export async function POST(req: NextRequest) {
-  const { password } = await req.json() as { password?: string }
-  const expected = process.env.AUTH_PASSWORD ?? ''
+  try {
+    const body = await req.json() as { email?: string; password?: string }
+    const { email, password } = body
 
-  if (!expected) {
-    // Auth not configured — set cookie anyway (open access)
-    const token = await computeToken()
-    const res = NextResponse.json({ ok: true })
-    res.cookies.set('sb_session', token, { httpOnly: true, sameSite: 'strict', path: '/', maxAge: 60 * 60 * 24 * 30 })
+    if (!email?.trim() || !EMAIL_RE.test(email.trim())) {
+      return NextResponse.json({ error: 'E-mail inválido' }, { status: 400 })
+    }
+    if (!password) {
+      return NextResponse.json({ error: 'Senha obrigatória' }, { status: 400 })
+    }
+
+    const user = await getUserByEmail(email.trim())
+    if (!user) {
+      return NextResponse.json({ error: 'E-mail ou senha incorretos' }, { status: 401 })
+    }
+
+    const valid = await verifyPassword(password, user.passwordHash)
+    if (!valid) {
+      return NextResponse.json({ error: 'E-mail ou senha incorretos' }, { status: 401 })
+    }
+
+    const token = await signJWT({ sub: user.id, email: user.email, name: user.name, plan: user.plan })
+
+    const res = NextResponse.json({ ok: true, user: { id: user.id, name: user.name, email: user.email, plan: user.plan } })
+    res.cookies.set('sb_session', token, {
+      httpOnly: true,
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 30,
+    })
     return res
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    return NextResponse.json({ error: msg }, { status: 500 })
   }
-
-  if (!password) {
-    return NextResponse.json({ error: 'Senha obrigatória' }, { status: 400 })
-  }
-
-  const inputHash = hashPassword(password)
-  const expectedHash = hashPassword(expected)
-
-  const valid =
-    inputHash.length === expectedHash.length &&
-    inputHash.every((b, i) => b === expectedHash[i])
-
-  if (!valid) {
-    return NextResponse.json({ error: 'Senha incorreta' }, { status: 401 })
-  }
-
-  const token = await computeToken()
-  const res = NextResponse.json({ ok: true })
-  res.cookies.set('sb_session', token, {
-    httpOnly: true,
-    sameSite: 'strict',
-    path: '/',
-    maxAge: 60 * 60 * 24 * 30,
-  })
-  return res
 }

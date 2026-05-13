@@ -14,16 +14,31 @@ function getPool() {
   })
 }
 
-// Pool singleton para reutilizar conexões
 let pool: mysql.Pool | null = null
 function db(): mysql.Pool {
   if (!pool) pool = getPool()
   return pool
 }
 
-export async function readKnowledge(): Promise<KnowledgeBase> {
+// Adds user_id column if it doesn't exist yet (idempotent migration)
+async function ensureUserIdColumn(): Promise<void> {
+  try {
+    await db().execute('ALTER TABLE sb_fragments ADD COLUMN user_id VARCHAR(36) NULL')
+  } catch { /* column already exists */ }
+}
+
+let migrated = false
+async function withMigration(): Promise<void> {
+  if (migrated) return
+  await ensureUserIdColumn()
+  migrated = true
+}
+
+export async function readKnowledge(userId: string): Promise<KnowledgeBase> {
+  await withMigration()
   const [rows] = await db().query<mysql.RowDataPacket[]>(
-    'SELECT id, text, source, source_type, embedding, created_at, topics FROM sb_fragments ORDER BY created_at ASC'
+    'SELECT id, text, source, source_type, embedding, created_at, topics FROM sb_fragments WHERE user_id = ? ORDER BY created_at ASC',
+    [userId]
   )
   const fragments: Fragment[] = rows.map((r) => ({
     id:         r.id as string,
@@ -37,15 +52,16 @@ export async function readKnowledge(): Promise<KnowledgeBase> {
   return { fragments, lastUpdated: new Date().toISOString() }
 }
 
-export async function saveFragments(fragments: Fragment[]): Promise<void> {
+export async function saveFragments(fragments: Fragment[], userId: string): Promise<void> {
   if (fragments.length === 0) return
+  await withMigration()
   const conn = await db().getConnection()
   try {
     await conn.beginTransaction()
     for (const f of fragments) {
       await conn.execute(
-        `INSERT INTO sb_fragments (id, text, source, source_type, embedding, created_at, topics)
-         VALUES (?, ?, ?, ?, ?, NOW(), ?)
+        `INSERT INTO sb_fragments (id, text, source, source_type, embedding, created_at, topics, user_id)
+         VALUES (?, ?, ?, ?, ?, NOW(), ?, ?)
          ON DUPLICATE KEY UPDATE text=VALUES(text)`,
         [
           f.id,
@@ -54,6 +70,7 @@ export async function saveFragments(fragments: Fragment[]): Promise<void> {
           f.sourceType ?? null,
           JSON.stringify(f.embedding),
           f.topics ? JSON.stringify(f.topics) : null,
+          userId,
         ]
       )
     }
@@ -66,18 +83,29 @@ export async function saveFragments(fragments: Fragment[]): Promise<void> {
   }
 }
 
-export async function clearKnowledge(): Promise<void> {
-  await db().execute('DELETE FROM sb_fragments')
+export async function clearKnowledge(userId: string): Promise<void> {
+  await withMigration()
+  await db().execute('DELETE FROM sb_fragments WHERE user_id = ?', [userId])
 }
 
-export async function deleteFragment(id: string): Promise<void> {
-  await db().execute('DELETE FROM sb_fragments WHERE id = ?', [id])
+export async function deleteFragment(id: string, userId: string): Promise<void> {
+  await withMigration()
+  await db().execute('DELETE FROM sb_fragments WHERE id = ? AND user_id = ?', [id, userId])
 }
 
-// Compatibilidade: retorna fragmentos sem embedding para a UI
-export async function readKnowledgeLight(): Promise<KnowledgeBase> {
+export async function countFragments(userId: string): Promise<number> {
+  await withMigration()
   const [rows] = await db().query<mysql.RowDataPacket[]>(
-    'SELECT id, text, source, source_type, created_at, topics FROM sb_fragments ORDER BY created_at DESC'
+    'SELECT COUNT(*) as c FROM sb_fragments WHERE user_id = ?', [userId]
+  )
+  return Number((rows[0] as { c: number }).c)
+}
+
+export async function readKnowledgeLight(userId: string): Promise<KnowledgeBase> {
+  await withMigration()
+  const [rows] = await db().query<mysql.RowDataPacket[]>(
+    'SELECT id, text, source, source_type, created_at, topics FROM sb_fragments WHERE user_id = ? ORDER BY created_at DESC',
+    [userId]
   )
   const fragments = rows.map((r) => ({
     id:         r.id as string,

@@ -14,6 +14,7 @@ export const maxDuration = 60
 type ClientMessage = { role: string; content: string }
 
 export async function POST(req: NextRequest) {
+  const userId = req.headers.get('x-user-id') ?? ''
   const { messages } = await req.json() as { messages: ClientMessage[] }
   const question = messages?.filter((m) => m.role === 'user').at(-1)?.content ?? ''
 
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Pergunta vazia' }, { status: 400 })
   }
 
-  const kb = await readKnowledge()
+  const kb = await readKnowledge(userId)
 
   if (kb.fragments.length === 0) {
     return NextResponse.json(
@@ -65,7 +66,7 @@ Responda em português, de forma clara e organizada. Use markdown para estrutura
       },
     ],
     onFinish: ({ text }) => {
-      after(saveConversation(question, text).catch(() => {}))
+      after(saveConversation(question, text, userId).catch(() => {}))
     },
   })
 

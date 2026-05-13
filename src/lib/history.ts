@@ -28,6 +28,17 @@ async function ensureTable(): Promise<void> {
       created_at DATETIME     DEFAULT NOW()
     ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
   `)
+  // Idempotent migration: add user_id if missing
+  try {
+    await db().execute('ALTER TABLE sb_conversations ADD COLUMN user_id VARCHAR(36) NULL')
+  } catch { /* already exists */ }
+}
+
+let tableReady = false
+async function withTable(): Promise<void> {
+  if (tableReady) return
+  await ensureTable()
+  tableReady = true
 }
 
 export interface Conversation {
@@ -37,19 +48,19 @@ export interface Conversation {
   createdAt: string
 }
 
-export async function saveConversation(question: string, answer: string): Promise<void> {
-  await ensureTable()
+export async function saveConversation(question: string, answer: string, userId: string): Promise<void> {
+  await withTable()
   await db().execute(
-    'INSERT INTO sb_conversations (id, question, answer, created_at) VALUES (?, ?, ?, NOW())',
-    [crypto.randomUUID(), question, answer]
+    'INSERT INTO sb_conversations (id, question, answer, created_at, user_id) VALUES (?, ?, ?, NOW(), ?)',
+    [crypto.randomUUID(), question, answer, userId]
   )
 }
 
-export async function readHistory(limit = 100): Promise<Conversation[]> {
-  await ensureTable()
+export async function readHistory(userId: string, limit = 100): Promise<Conversation[]> {
+  await withTable()
   const [rows] = await db().query<mysql.RowDataPacket[]>(
-    'SELECT id, question, answer, created_at FROM sb_conversations ORDER BY created_at DESC LIMIT ?',
-    [limit]
+    'SELECT id, question, answer, created_at FROM sb_conversations WHERE user_id = ? ORDER BY created_at DESC LIMIT ?',
+    [userId, limit]
   )
   return rows.map((r) => ({
     id:        r.id as string,
@@ -59,12 +70,12 @@ export async function readHistory(limit = 100): Promise<Conversation[]> {
   }))
 }
 
-export async function deleteConversation(id: string): Promise<void> {
-  await ensureTable()
-  await db().execute('DELETE FROM sb_conversations WHERE id = ?', [id])
+export async function deleteConversation(id: string, userId: string): Promise<void> {
+  await withTable()
+  await db().execute('DELETE FROM sb_conversations WHERE id = ? AND user_id = ?', [id, userId])
 }
 
-export async function clearHistory(): Promise<void> {
-  await ensureTable()
-  await db().execute('DELETE FROM sb_conversations')
+export async function clearHistory(userId: string): Promise<void> {
+  await withTable()
+  await db().execute('DELETE FROM sb_conversations WHERE user_id = ?', [userId])
 }

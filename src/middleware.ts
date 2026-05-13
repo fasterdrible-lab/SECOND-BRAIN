@@ -1,30 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { verifyJWT } from '@/lib/auth'
 
-async function computeToken(): Promise<string> {
-  const secret = process.env.AUTH_SECRET ?? 'insecure-default'
-  const data = new TextEncoder().encode(`${secret}:sb-v1`)
-  const buf = await crypto.subtle.digest('SHA-256', data)
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('')
-}
-
-const PUBLIC = ['/login', '/api/auth/', '/_next/', '/icons/', '/favicon', '/manifest.json', '/sw.js']
+const PUBLIC = ['/login', '/register', '/api/auth/', '/_next/', '/icons/', '/favicon', '/manifest.json', '/sw.js']
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl
 
-  // Auth not configured → open access
-  if (!process.env.AUTH_PASSWORD) return NextResponse.next()
-
-  // Public paths
+  // Public paths — no auth needed
   if (PUBLIC.some((p) => pathname.startsWith(p))) return NextResponse.next()
 
-  const cookie = req.cookies.get('sb_session')?.value
-  if (!cookie) return deny(req)
+  const token = req.cookies.get('sb_session')?.value
+  if (!token) return deny(req)
 
-  const expected = await computeToken()
-  if (cookie !== expected) return deny(req)
+  const payload = await verifyJWT(token)
+  if (!payload) return deny(req)
 
-  return NextResponse.next()
+  // Inject userId into request header so route handlers can read it
+  const headers = new Headers(req.headers)
+  headers.set('x-user-id', payload.sub)
+  headers.set('x-user-plan', payload.plan)
+
+  return NextResponse.next({ request: { headers } })
 }
 
 function deny(req: NextRequest) {

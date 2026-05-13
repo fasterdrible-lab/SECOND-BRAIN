@@ -9,6 +9,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 60
 
 export async function POST(req: NextRequest) {
+  const userId = req.headers.get('x-user-id') ?? ''
   const formData = await req.formData()
   const file = formData.get('file') as File | null
 
@@ -63,7 +64,7 @@ export async function POST(req: NextRequest) {
     topics,
   }))
 
-  await saveFragments(fragments)
+  await saveFragments(fragments, userId)
 
   return NextResponse.json({ saved: fragments.length, fileName, topics })
 }

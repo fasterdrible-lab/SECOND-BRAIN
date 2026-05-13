@@ -4,12 +4,13 @@ import { deleteConversation } from '@/lib/history'
 export const runtime = 'nodejs'
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const userId = req.headers.get('x-user-id') ?? ''
     const { id } = await params
-    await deleteConversation(id)
+    await deleteConversation(id, userId)
     return NextResponse.json({ ok: true })
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)

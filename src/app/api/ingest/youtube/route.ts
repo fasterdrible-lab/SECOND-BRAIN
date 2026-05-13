@@ -23,6 +23,7 @@ function extractVideoId(input: string): string | null {
 
 export async function POST(req: NextRequest) {
   try {
+    const userId = req.headers.get('x-user-id') ?? ''
     const body = await req.json() as { url?: string }
     const { url } = body
 
@@ -73,7 +74,7 @@ export async function POST(req: NextRequest) {
       topics,
     }))
 
-    await saveFragments(fragments)
+    await saveFragments(fragments, userId)
 
     return NextResponse.json({ saved: fragments.length, videoId, topics })
   } catch (err) {

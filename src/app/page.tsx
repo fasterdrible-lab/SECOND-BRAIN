@@ -64,6 +64,81 @@ export default function Home() {
 
   useEffect(() => { refreshCount() }, [refreshCount])
 
+  // Current user profile
+  type CurrentUser = { id: string; name: string; email: string; plan: string; createdAt: string }
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
+  const [profileName, setProfileName] = useState('')
+  const [profileSaving, setProfileSaving] = useState(false)
+  const [profileMsg, setProfileMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [showPasswordForm, setShowPasswordForm] = useState(false)
+  const [currentPw, setCurrentPw] = useState('')
+  const [newPw, setNewPw] = useState('')
+  const [confirmPw, setConfirmPw] = useState('')
+  const [pwMsg, setPwMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [pwSaving, setPwSaving] = useState(false)
+
+  const loadCurrentUser = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/me')
+      if (!res.ok) return
+      const data = await res.json() as { user: CurrentUser }
+      setCurrentUser(data.user)
+      setProfileName(data.user.name)
+    } catch { /* nao bloqueia */ }
+  }, [])
+
+  useEffect(() => { loadCurrentUser() }, [loadCurrentUser])
+
+  const handleSaveName = async () => {
+    if (!profileName.trim() || profileSaving) return
+    setProfileSaving(true)
+    setProfileMsg(null)
+    try {
+      const res = await fetch('/api/auth/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: profileName.trim() }),
+      })
+      const data = await res.json() as { error?: string }
+      if (res.ok) {
+        setCurrentUser((u) => u ? { ...u, name: profileName.trim() } : u)
+        setProfileMsg({ type: 'success', text: 'Nome atualizado com sucesso!' })
+      } else {
+        setProfileMsg({ type: 'error', text: data.error ?? 'Erro ao salvar' })
+      }
+    } catch {
+      setProfileMsg({ type: 'error', text: 'Erro de rede' })
+    } finally {
+      setProfileSaving(false)
+    }
+  }
+
+  const handleChangePassword = async () => {
+    if (newPw.length < 8) { setPwMsg({ type: 'error', text: 'Nova senha deve ter ao menos 8 caracteres' }); return }
+    if (newPw !== confirmPw) { setPwMsg({ type: 'error', text: 'As senhas não coincidem' }); return }
+    setPwSaving(true)
+    setPwMsg(null)
+    try {
+      const res = await fetch('/api/auth/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword: currentPw, newPassword: newPw }),
+      })
+      const data = await res.json() as { error?: string }
+      if (res.ok) {
+        setPwMsg({ type: 'success', text: 'Senha alterada com sucesso!' })
+        setCurrentPw(''); setNewPw(''); setConfirmPw('')
+        setShowPasswordForm(false)
+      } else {
+        setPwMsg({ type: 'error', text: data.error ?? 'Erro ao alterar senha' })
+      }
+    } catch {
+      setPwMsg({ type: 'error', text: 'Erro de rede' })
+    } finally {
+      setPwSaving(false)
+    }
+  }
+
   // Query mode
   const [isListeningQuery, setIsListeningQuery] = useState(false)
   const [queryError, setQueryError] = useState<string | null>(null)
@@ -816,6 +891,118 @@ export default function Home() {
         {/* CONFIG */}
         {tab === 'config' && (
           <div className="space-y-8 pb-10">
+
+            {/* PERFIL */}
+            {currentUser && (
+              <section className="bg-gray-900 border border-gray-800 rounded-2xl p-6 space-y-5">
+                <div className="flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-2xl bg-violet-600 flex items-center justify-center shrink-0">
+                    <span className="text-white text-2xl font-bold uppercase">{currentUser.name.charAt(0)}</span>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-white font-semibold text-lg truncate">{currentUser.name}</p>
+                    <p className="text-gray-400 text-sm truncate">{currentUser.email}</p>
+                    <div className="flex items-center gap-2 mt-1">
+                      {currentUser.plan === 'pro' ? (
+                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white">PRO</span>
+                      ) : (
+                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-gray-700 text-gray-300">FREE</span>
+                      )}
+                      <span className="text-xs text-gray-500">
+                        {currentUser.plan === 'free'
+                          ? `${fragmentCount ?? 0} / 500 fragmentos`
+                          : `${fragmentCount ?? 0} fragmentos (ilimitado)`}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {currentUser.plan === 'free' && fragmentCount !== null && (
+                  <div className="w-full bg-gray-800 rounded-full h-1.5">
+                    <div
+                      className="bg-violet-500 h-1.5 rounded-full transition-all"
+                      style={{ width: `${Math.min((fragmentCount / 500) * 100, 100)}%` }}
+                    />
+                  </div>
+                )}
+
+                <div className="border-t border-gray-800 pt-4 space-y-3">
+                  <div>
+                    <label className="block text-xs font-medium text-gray-400 mb-1.5">Nome de exibição</label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={profileName}
+                        onChange={e => setProfileName(e.target.value)}
+                        className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-violet-500"
+                      />
+                      <button
+                        onClick={handleSaveName}
+                        disabled={profileSaving || profileName === currentUser.name || !profileName.trim()}
+                        className="px-4 py-2 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
+                      >
+                        {profileSaving ? '...' : 'Salvar'}
+                      </button>
+                    </div>
+                    {profileMsg && (
+                      <p className={`text-xs mt-1.5 ${profileMsg.type === 'success' ? 'text-green-400' : 'text-red-400'}`}>{profileMsg.text}</p>
+                    )}
+                  </div>
+
+                  <button
+                    onClick={() => { setShowPasswordForm(v => !v); setPwMsg(null) }}
+                    className="text-sm text-violet-400 hover:text-violet-300 font-medium"
+                  >
+                    {showPasswordForm ? '▲ Fechar' : '🔑 Alterar senha'}
+                  </button>
+
+                  {showPasswordForm && (
+                    <div className="space-y-2.5 pt-1">
+                      <input
+                        type="password"
+                        placeholder="Senha atual"
+                        value={currentPw}
+                        onChange={e => setCurrentPw(e.target.value)}
+                        className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-violet-500"
+                      />
+                      <input
+                        type="password"
+                        placeholder="Nova senha (mín. 8 caracteres)"
+                        value={newPw}
+                        onChange={e => setNewPw(e.target.value)}
+                        className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-violet-500"
+                      />
+                      <input
+                        type="password"
+                        placeholder="Confirmar nova senha"
+                        value={confirmPw}
+                        onChange={e => setConfirmPw(e.target.value)}
+                        className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-violet-500"
+                      />
+                      {pwMsg && (
+                        <p className={`text-xs ${pwMsg.type === 'success' ? 'text-green-400' : 'text-red-400'}`}>{pwMsg.text}</p>
+                      )}
+                      <button
+                        onClick={handleChangePassword}
+                        disabled={pwSaving || !currentPw || !newPw || !confirmPw}
+                        className="w-full py-2 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-colors"
+                      >
+                        {pwSaving ? 'Salvando...' : 'Alterar senha'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <div className="border-t border-gray-800 pt-4">
+                  <button
+                    onClick={handleLogout}
+                    className="w-full py-2.5 bg-gray-800 hover:bg-red-900/30 border border-gray-700 hover:border-red-700 text-gray-400 hover:text-red-400 text-sm font-medium rounded-xl transition-all"
+                  >
+                    🔒 Sair da conta
+                  </button>
+                </div>
+              </section>
+            )}
 
             {/* SOBRE */}
             <section className="bg-gray-900 border border-gray-800 rounded-2xl p-6">

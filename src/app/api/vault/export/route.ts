@@ -4,10 +4,11 @@ import { readKnowledgeLight } from '@/lib/knowledge'
 export const runtime = 'nodejs'
 
 export async function GET(req: NextRequest) {
+  const userId = req.headers.get('x-user-id') ?? ''
   const { searchParams } = req.nextUrl
   const format = searchParams.get('format') ?? 'json'
 
-  const kb = await readKnowledgeLight()
+  const kb = await readKnowledgeLight(userId)
   const { fragments } = kb
   const now = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')
 

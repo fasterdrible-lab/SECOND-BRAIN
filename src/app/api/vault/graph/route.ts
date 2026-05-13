@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import mysql from 'mysql2/promise'
 
 function getPool() {
@@ -20,10 +20,12 @@ function db(): mysql.Pool {
   return pool
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
+    const userId = req.headers.get('x-user-id') ?? ''
     const [rows] = await db().query<mysql.RowDataPacket[]>(
-      'SELECT topics FROM sb_fragments WHERE topics IS NOT NULL'
+      'SELECT topics FROM sb_fragments WHERE topics IS NOT NULL AND user_id = ?',
+      [userId]
     )
 
     // Contagem de cada tópico

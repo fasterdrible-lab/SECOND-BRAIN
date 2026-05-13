@@ -2,8 +2,10 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 
 export default function LoginPage() {
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -17,7 +19,7 @@ export default function LoginPage() {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ email, password }),
       })
       const data = await res.json() as { ok?: boolean; error?: string }
       if (res.ok) {
@@ -41,16 +43,26 @@ export default function LoginPage() {
             <span className="text-white text-xl font-bold">SB</span>
           </div>
           <h1 className="text-2xl font-bold text-white">Second Brain</h1>
-          <p className="text-gray-500 text-sm mt-1">Digite sua senha para acessar</p>
+          <p className="text-gray-500 text-sm mt-1">Acesse sua conta</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="seu@email.com"
+            autoFocus
+            required
+            className="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-gray-100 placeholder-gray-600 focus:outline-none focus:border-violet-500 transition-colors"
+          />
+
           <input
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Senha"
-            autoFocus
+            required
             className="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-gray-100 placeholder-gray-600 focus:outline-none focus:border-violet-500 transition-colors"
           />
 
@@ -60,11 +72,18 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            disabled={loading || !password}
+            disabled={loading || !email || !password}
             className="w-full py-3 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all"
           >
             {loading ? 'Entrando...' : 'Entrar'}
           </button>
+
+          <p className="text-center text-sm text-gray-400">
+            Não tem uma conta?{' '}
+            <Link href="/register" className="text-violet-400 hover:text-violet-300 font-medium">
+              Cadastrar
+            </Link>
+          </p>
         </form>
       </div>
     </div>

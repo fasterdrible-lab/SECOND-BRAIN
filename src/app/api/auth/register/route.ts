@@ -1,0 +1,44 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createUser, signJWT, countUsers } from '@/lib/auth'
+
+export const runtime = 'nodejs'
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json() as { name?: string; email?: string; password?: string }
+    const { name, email, password } = body
+
+    if (!name?.trim() || name.trim().length < 2) {
+      return NextResponse.json({ error: 'Nome deve ter pelo menos 2 caracteres' }, { status: 400 })
+    }
+    if (!email?.trim() || !EMAIL_RE.test(email.trim())) {
+      return NextResponse.json({ error: 'E-mail inválido' }, { status: 400 })
+    }
+    if (!password || password.length < 8) {
+      return NextResponse.json({ error: 'Senha deve ter pelo menos 8 caracteres' }, { status: 400 })
+    }
+
+    const isFirstUser = (await countUsers()) === 0
+
+    const user = await createUser(name.trim(), email.trim(), password)
+
+    // First user gets pro plan automatically
+    const plan = isFirstUser ? 'pro' : user.plan
+
+    const token = await signJWT({ sub: user.id, email: user.email, name: user.name, plan })
+
+    const res = NextResponse.json({ ok: true, user: { id: user.id, name: user.name, email: user.email, plan } })
+    res.cookies.set('sb_session', token, {
+      httpOnly: true,
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 30,
+    })
+    return res
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    return NextResponse.json({ error: msg }, { status: 400 })
+  }
+}

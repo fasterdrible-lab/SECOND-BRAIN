@@ -40,6 +40,8 @@ export default function Home() {
   const [ingestStatus, setIngestStatus] = useState<IngestStatus>(null)
   const [isListeningTeach, setIsListeningTeach] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
+  const [isUploadingAudio, setIsUploadingAudio] = useState(false)
+  const audioInputRef = useRef<HTMLInputElement>(null)
   const [urlInput, setUrlInput] = useState('')
   const [isIngestingUrl, setIsIngestingUrl] = useState(false)
   const [youtubeInput, setYoutubeInput] = useState('')
@@ -158,6 +160,30 @@ export default function Home() {
     } finally {
       setIsUploading(false)
       if (fileInputRef.current) fileInputRef.current.value = ''
+    }
+  }
+
+  // Upload audio → Whisper
+  const handleAudioUpload = async (file: File) => {
+    setIsUploadingAudio(true)
+    setIngestStatus(null)
+    const formData = new FormData()
+    formData.append('file', file)
+    try {
+      const res = await fetch('/api/ingest/audio', { method: 'POST', body: formData })
+      let data: { saved?: number; fileName?: string; topics?: string[]; chars?: number; error?: string } = {}
+      try { data = await res.json() } catch { /* non-JSON */ }
+      if (res.ok) {
+        const tagLine = data.topics?.length ? ` Tópicos: ${data.topics.join(', ')}.` : ''
+        setIngestStatus({ type: 'success', message: `"${data.fileName}" transcrito! ${data.chars?.toLocaleString('pt-BR')} caracteres → ${data.saved} fragmentos.${tagLine}` })
+        refreshCount()
+      } else {
+        setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` })
+      }
+    } catch {
+      setIngestStatus({ type: 'error', message: 'Erro ao enviar áudio.' })
+    } finally {
+      setIsUploadingAudio(false)
     }
   }
 
@@ -486,19 +512,34 @@ export default function Home() {
               <div className="flex-1 border-t border-gray-800" />
             </div>
 
-            <div
-              className={`border-2 border-dashed rounded-xl p-8 text-center cursor-pointer transition-colors ${
-                isUploading ? 'border-violet-500 bg-violet-900/10' : 'border-gray-700 hover:border-violet-500'
-              }`}
-              onClick={() => fileInputRef.current?.click()}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) handleFileUpload(f) }}
-            >
-              <div className="text-4xl mb-2">{isUploading ? '⟳' : '📄'}</div>
-              <p className="text-gray-400 text-sm">{isUploading ? 'Processando arquivo...' : 'Arraste ou clique para selecionar'}</p>
-              <p className="text-gray-600 text-xs mt-1">.txt · .md · .pdf</p>
-              <input ref={fileInputRef} type="file" accept=".txt,.md,.pdf" className="hidden"
-                onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(f) }} />
+            <div className="grid grid-cols-2 gap-3">
+              <div
+                className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${
+                  isUploading ? 'border-violet-500 bg-violet-900/10' : 'border-gray-700 hover:border-violet-500'
+                }`}
+                onClick={() => fileInputRef.current?.click()}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) handleFileUpload(f) }}
+              >
+                <div className="text-3xl mb-1.5">{isUploading ? '⟳' : '📄'}</div>
+                <p className="text-gray-400 text-sm">{isUploading ? 'Processando...' : 'Texto / PDF'}</p>
+                <p className="text-gray-600 text-xs mt-1">.txt · .md · .pdf</p>
+                <input ref={fileInputRef} type="file" accept=".txt,.md,.pdf" className="hidden"
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(f) }} />
+              </div>
+
+              <div
+                className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${
+                  isUploadingAudio ? 'border-orange-500 bg-orange-900/10' : 'border-gray-700 hover:border-orange-500'
+                }`}
+                onClick={() => audioInputRef.current?.click()}
+              >
+                <div className="text-3xl mb-1.5">{isUploadingAudio ? '⟳' : '🎙️'}</div>
+                <p className="text-gray-400 text-sm">{isUploadingAudio ? 'Transcrevendo...' : 'Áudio / Vídeo'}</p>
+                <p className="text-gray-600 text-xs mt-1">.mp3 · .m4a · .wav · .mp4</p>
+                <input ref={audioInputRef} type="file" accept=".mp3,.mp4,.m4a,.wav,.webm,.ogg,.flac" className="hidden"
+                  onChange={(e) => { const f = e.target.files?.[0]; if (f) handleAudioUpload(f); if (audioInputRef.current) audioInputRef.current.value = '' }} />
+              </div>
             </div>
 
             {ingestStatus && (

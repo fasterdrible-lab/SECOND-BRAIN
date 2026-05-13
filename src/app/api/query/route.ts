@@ -68,5 +68,5 @@ Responda em português, de forma clara e organizada. Use markdown para estrutura
     },
   })
 
-  return result.toDataStreamResponse()
+  return result.toTextStreamResponse()
 }

@@ -1,7 +1,8 @@
 ﻿'use client'
 
 import { useState, useRef, useCallback, useEffect } from 'react'
-import { useChat } from 'ai/react'
+import { useChat } from '@ai-sdk/react'
+import { TextStreamChatTransport } from 'ai'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
@@ -60,18 +61,30 @@ export default function Home() {
   const [queryError, setQueryError] = useState<string | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  const { messages, input, handleInputChange, handleSubmit, isLoading, setInput, setMessages } = useChat({
-    api: '/api/query',
-    onError: (err) => {
+  const { messages, sendMessage, setMessages, status, error } = useChat({
+    transport: new TextStreamChatTransport({ api: '/api/query' }),
+  })
+  const [input, setInput] = useState('')
+  const isLoading = status === 'streaming' || status === 'submitted'
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => setInput(e.target.value)
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!input.trim() || isLoading) return
+    setQueryError(null)
+    sendMessage({ text: input })
+    setInput('')
+  }
+
+  useEffect(() => {
+    if (error) {
       try {
-        const parsed = JSON.parse(err.message) as { error?: string }
+        const parsed = JSON.parse(error.message) as { error?: string }
         setQueryError(parsed.error ?? 'Erro ao consultar o Second Brain.')
       } catch {
-        setQueryError('Erro ao consultar o Second Brain.')
+        setQueryError(error.message || 'Erro ao consultar o Second Brain.')
       }
-    },
-    onFinish: () => setQueryError(null),
-  })
+    }
+  }, [error])
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -408,21 +421,24 @@ export default function Home() {
                 </div>
               )}
 
-              {messages.map((m) => (
-                <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] px-5 py-4 rounded-2xl text-sm ${
-                    m.role === 'user' ? 'bg-violet-600 text-white' : 'bg-gray-900 border border-gray-800 text-gray-100'
-                  }`}>
-                    {m.role === 'user' ? (
-                      <p>{m.content}</p>
-                    ) : (
-                      <div className="prose prose-invert prose-sm max-w-none">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
-                      </div>
-                    )}
+              {messages.map((m) => {
+                const text = m.parts.filter((p): p is { type: 'text'; text: string } => p.type === 'text').map(p => p.text).join('')
+                return (
+                  <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                    <div className={`max-w-[85%] px-5 py-4 rounded-2xl text-sm ${
+                      m.role === 'user' ? 'bg-violet-600 text-white' : 'bg-gray-900 border border-gray-800 text-gray-100'
+                    }`}>
+                      {m.role === 'user' ? (
+                        <p>{text}</p>
+                      ) : (
+                        <div className="prose prose-invert prose-sm max-w-none">
+                          <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                )
+              })}
 
               {isLoading && (
                 <div className="flex justify-start">

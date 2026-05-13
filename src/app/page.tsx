@@ -1,6 +1,6 @@
 ﻿'use client'
 
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { useChat } from '@ai-sdk/react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -224,6 +224,31 @@ export default function Home() {
   const [confirmClearHistory, setConfirmClearHistory] = useState(false)
   const [deletingConvId, setDeletingConvId] = useState<string | null>(null)
   const [expandedConvId, setExpandedConvId] = useState<string | null>(null)
+  const [historySearch, setHistorySearch] = useState('')
+  const [historyDateFilter, setHistoryDateFilter] = useState<'all' | 'today' | 'week' | 'month'>('all')
+
+  const filteredConversations = useMemo(() => {
+    const now = new Date()
+    return conversations.filter((c) => {
+      if (historySearch.trim()) {
+        const q = historySearch.toLowerCase()
+        if (!c.question.toLowerCase().includes(q) && !c.answer.toLowerCase().includes(q)) return false
+      }
+      if (historyDateFilter !== 'all') {
+        const d = new Date(c.createdAt)
+        if (historyDateFilter === 'today') {
+          if (d.toDateString() !== now.toDateString()) return false
+        } else if (historyDateFilter === 'week') {
+          const weekAgo = new Date(now); weekAgo.setDate(now.getDate() - 7)
+          if (d < weekAgo) return false
+        } else if (historyDateFilter === 'month') {
+          const monthAgo = new Date(now); monthAgo.setMonth(now.getMonth() - 1)
+          if (d < monthAgo) return false
+        }
+      }
+      return true
+    })
+  }, [conversations, historySearch, historyDateFilter])
 
   const loadHistory = useCallback(async () => {
     setLoadingHistory(true)
@@ -581,7 +606,9 @@ export default function Home() {
               <div>
                 <h2 className="text-2xl font-bold text-white">Histórico de Perguntas</h2>
                 <p className="text-gray-400 text-sm mt-1">
-                  {conversations.length > 0 ? `${conversations.length} conversa${conversations.length !== 1 ? 's' : ''} salva${conversations.length !== 1 ? 's' : ''}.` : 'Nenhuma conversa ainda.'}
+                  {filteredConversations.length !== conversations.length
+                    ? `${filteredConversations.length} de ${conversations.length} conversa${conversations.length !== 1 ? 's' : ''}.`
+                    : conversations.length > 0 ? `${conversations.length} conversa${conversations.length !== 1 ? 's' : ''} salva${conversations.length !== 1 ? 's' : ''}.` : 'Nenhuma conversa ainda.'}
                 </p>
               </div>
               <div className="flex gap-2 shrink-0">
@@ -597,6 +624,29 @@ export default function Home() {
               </div>
             </div>
 
+            {conversations.length > 0 && (
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={historySearch}
+                  onChange={(e) => setHistorySearch(e.target.value)}
+                  placeholder="Buscar por palavra-chave..."
+                  className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:border-violet-500 transition-colors"
+                />
+                <div className="flex gap-1 bg-gray-900 border border-gray-700 rounded-xl p-1">
+                  {(['all', 'today', 'week', 'month'] as const).map((f) => (
+                    <button
+                      key={f}
+                      onClick={() => setHistoryDateFilter(f)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${historyDateFilter === f ? 'bg-violet-600 text-white' : 'text-gray-500 hover:text-gray-300'}`}
+                    >
+                      {f === 'all' ? 'Tudo' : f === 'today' ? 'Hoje' : f === 'week' ? '7 dias' : '30 dias'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {loadingHistory && <p className="text-gray-500 text-sm">Carregando histórico...</p>}
 
             {!loadingHistory && conversations.length === 0 && (
@@ -606,8 +656,15 @@ export default function Home() {
               </div>
             )}
 
+            {!loadingHistory && conversations.length > 0 && filteredConversations.length === 0 && (
+              <div className="text-center py-10 text-gray-600">
+                <p>Nenhuma conversa encontrada com esses filtros.</p>
+                <button onClick={() => { setHistorySearch(''); setHistoryDateFilter('all') }} className="mt-2 text-xs text-violet-400 hover:text-violet-300">Limpar filtros</button>
+              </div>
+            )}
+
             <div className="space-y-3">
-              {conversations.map((c) => (
+              {filteredConversations.map((c) => (
                 <div key={c.id} className="bg-gray-900 border border-gray-800 rounded-xl p-4">
                   <div className="flex items-start justify-between gap-3">
                     <button

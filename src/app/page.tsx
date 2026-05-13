@@ -1,11 +1,14 @@
 ﻿'use client'
 
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
+import dynamic from 'next/dynamic'
 import { useChat } from '@ai-sdk/react'
+
+const TopicGraph = dynamic(() => import('./components/TopicGraph'), { ssr: false })
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
-type Tab = 'aprender' | 'perguntar' | 'historico' | 'fragmentos' | 'config'
+type Tab = 'aprender' | 'perguntar' | 'historico' | 'fragmentos' | 'grafo' | 'config'
 type IngestStatus = { type: 'success' | 'error'; message: string } | null
 
 // Web Speech API type
@@ -387,6 +390,7 @@ export default function Home() {
               { id: 'perguntar', icon: '🔍', label: 'Perguntar' },
               { id: 'historico', icon: '📜', label: 'Histórico' },
               { id: 'fragmentos', icon: '🧩', label: 'Memoria' },
+              { id: 'grafo', icon: '🕸️', label: 'Grafo' },
               { id: 'config', icon: '⚙️', label: 'Config' },
             ] as { id: Tab; icon: string; label: string }[]
           ).map((t) => (
@@ -1015,6 +1019,26 @@ CREATE TABLE query_history (
               </div>
             </section>
 
+          </div>
+        )}
+
+        {/* GRAFO */}
+        {tab === 'grafo' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-xl font-bold text-white">🕸️ Grafo de Tópicos</h2>
+                <p className="text-xs text-gray-500 mt-1">Cada nó é um tópico. As arestas ligam tópicos que aparecem juntos nos mesmos fragmentos.</p>
+              </div>
+            </div>
+            <div className="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
+              <TopicGraph />
+            </div>
+            <div className="flex gap-4 text-xs text-gray-600">
+              <span>● Tamanho do nó = número de fragmentos</span>
+              <span>● Espessura da aresta = força da co-ocorrência</span>
+              <span>● Partículas = conexão ativa</span>
+            </div>
           </div>
         )}
 

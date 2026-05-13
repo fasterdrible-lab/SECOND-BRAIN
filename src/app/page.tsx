@@ -60,7 +60,7 @@ export default function Home() {
   const [queryError, setQueryError] = useState<string | null>(null)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  const { messages, input, handleInputChange, handleSubmit, isLoading, setInput } = useChat({
+  const { messages, input, handleInputChange, handleSubmit, isLoading, setInput, setMessages } = useChat({
     api: '/api/query',
     onError: (err) => {
       try {
@@ -378,9 +378,19 @@ export default function Home() {
         {/* PERGUNTAR */}
         {tab === 'perguntar' && (
           <div className="flex flex-col flex-1 gap-5">
-            <div>
-              <h2 className="text-2xl font-bold text-white">Pergunte ao seu Second Brain</h2>
-              <p className="text-gray-400 text-sm mt-1">Ele busca tudo que aprendeu e sintetiza uma resposta com as fontes.</p>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-2xl font-bold text-white">Pergunte ao seu Second Brain</h2>
+                <p className="text-gray-400 text-sm mt-1">Ele busca tudo que aprendeu e sintetiza uma resposta com as fontes.</p>
+              </div>
+              {messages.length > 0 && (
+                <button
+                  onClick={() => setMessages([])}
+                  className="shrink-0 text-xs px-4 py-2 rounded-lg border border-gray-700 text-gray-500 hover:border-red-700 hover:text-red-400 transition-all"
+                >
+                  🔄 Limpar conversa
+                </button>
+              )}
             </div>
 
             <div className="flex-1 space-y-4 overflow-y-auto min-h-0 pb-2">
@@ -582,7 +592,7 @@ export default function Home() {
                 </div>
                 <div>
                   <h2 className="text-xl font-bold text-white">Second Brain</h2>
-                  <p className="text-xs text-gray-500">v1.0 · Personal Knowledge Base</p>
+                  <p className="text-xs text-gray-500">v0.1.0 · Personal Knowledge Base</p>
                 </div>
               </div>
               <p className="text-gray-400 text-sm leading-relaxed">
@@ -591,14 +601,14 @@ export default function Home() {
                 Quando voce pergunta, ela busca por significado — nao por palavra-chave — e sintetiza uma resposta citando as fontes.
               </p>
               <div className="mt-4 flex flex-wrap gap-2">
-                {['Next.js 16', 'TypeScript', 'OpenAI Embeddings', 'Claude Sonnet', 'Busca Semantica'].map((t) => (
+                {['Next.js 16', 'TypeScript', 'OpenAI Embeddings', 'Claude Sonnet', 'MariaDB', 'Busca Semantica'].map((t) => (
                   <span key={t} className="text-xs bg-gray-800 text-gray-400 px-3 py-1 rounded-full border border-gray-700">{t}</span>
                 ))}
               </div>
               <div className="mt-4 pt-4 border-t border-gray-800 grid grid-cols-2 gap-3 text-xs">
                 <div>
-                  <span className="text-gray-600">Modo de uso</span>
-                  <p className="text-gray-300 mt-0.5">Local · VPS</p>
+                  <span className="text-gray-600">Versao</span>
+                  <p className="text-gray-300 mt-0.5">0.1.0</p>
                 </div>
                 <div>
                   <span className="text-gray-600">Fragmentos</span>
@@ -612,9 +622,16 @@ export default function Home() {
                   </p>
                 </div>
                 <div>
-                  <span className="text-gray-600">Dados seguros em</span>
-                  <p className="text-gray-300 mt-0.5">OneDrive/.secrets/</p>
+                  <span className="text-gray-600">Infraestrutura</span>
+                  <p className="text-gray-300 mt-0.5">VPS · MariaDB · Vercel</p>
                 </div>
+              </div>
+              <div className="mt-4 pt-4 border-t border-gray-800">
+                <p className="text-xs text-gray-600 text-center">
+                  Copyright &copy; 2026{' '}
+                  <span className="text-gray-500 font-medium">HEXAGON TECNOLOGIA</span>.
+                  {' '}Todos os direitos reservados.
+                </p>
               </div>
             </section>
 

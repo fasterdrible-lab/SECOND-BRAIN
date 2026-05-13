@@ -63,10 +63,10 @@ Responda em português, de forma clara e organizada. Use markdown para estrutura
         content: `Pergunta: ${question}\n\nFragmentos relevantes da base de conhecimento:\n\n${context}`,
       },
     ],
+    onFinish: ({ text }) => {
+      saveConversation(question, text).catch(() => {})
+    },
   })
-
-  // Salvar histórico de forma assíncrona sem bloquear o stream
-  result.text.then((answer) => saveConversation(question, answer)).catch(() => {})
 
   return result.toDataStreamResponse()
 }

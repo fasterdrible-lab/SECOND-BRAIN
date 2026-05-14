@@ -1,11 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
 export default function RegisterPage() {
-  const router = useRouter()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -33,8 +31,7 @@ export default function RegisterPage() {
       if (!res.ok) {
         setError(data.error ?? 'Erro ao criar conta')
       } else {
-        router.push('/')
-        router.refresh()
+        window.location.href = '/'
       }
     } catch {
       setError('Erro de rede. Tente novamente.')

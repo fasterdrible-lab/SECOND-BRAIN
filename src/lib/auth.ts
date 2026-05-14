@@ -103,7 +103,7 @@ function fromB64url(str: string): string {
 }
 
 async function getHmacKey(): Promise<CryptoKey> {
-  const secret = process.env.JWT_SECRET ?? 'fallback-jwt-secret-change-in-production'
+  const secret = process.env.JWT_SECRET ?? 'second-brain-insecure-default'
   return crypto.subtle.importKey(
     'raw', new TextEncoder().encode(secret),
     { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']

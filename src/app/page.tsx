@@ -65,7 +65,8 @@ export default function Home() {
   useEffect(() => { refreshCount() }, [refreshCount])
 
   // Current user profile
-  type CurrentUser = { id: string; name: string; email: string; plan: string; createdAt: string }
+  type CurrentUser = { id: string; name: string; email: string; plan: string; role: string; status: string; createdAt: string }
+  type ManagedUser = CurrentUser
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
   const [profileName, setProfileName] = useState('')
   const [profileSaving, setProfileSaving] = useState(false)
@@ -76,6 +77,10 @@ export default function Home() {
   const [confirmPw, setConfirmPw] = useState('')
   const [pwMsg, setPwMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [pwSaving, setPwSaving] = useState(false)
+  const [managedUsers, setManagedUsers] = useState<ManagedUser[]>([])
+  const [usersLoading, setUsersLoading] = useState(false)
+  const [usersMsg, setUsersMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [userActionId, setUserActionId] = useState<string | null>(null)
 
   const loadCurrentUser = useCallback(async () => {
     try {
@@ -137,6 +142,64 @@ export default function Home() {
     } finally {
       setPwSaving(false)
     }
+  }
+
+  const loadManagedUsers = useCallback(async () => {
+    if (currentUser?.role !== 'admin') return
+    setUsersLoading(true)
+    setUsersMsg(null)
+    try {
+      const res = await fetch('/api/admin/users')
+      const data = await res.json() as { users?: ManagedUser[]; error?: string }
+      if (res.ok) {
+        setManagedUsers(data.users ?? [])
+      } else {
+        setUsersMsg({ type: 'error', text: data.error ?? 'Erro ao carregar usuarios' })
+      }
+    } catch {
+      setUsersMsg({ type: 'error', text: 'Erro de rede ao carregar usuarios' })
+    } finally {
+      setUsersLoading(false)
+    }
+  }, [currentUser?.role])
+
+  useEffect(() => {
+    if (tab === 'config' && currentUser?.role === 'admin') {
+      loadManagedUsers()
+    }
+  }, [tab, currentUser?.role, loadManagedUsers])
+
+  const updateManagedUser = async (userId: string, body: Record<string, string>, successText: string) => {
+    setUserActionId(userId)
+    setUsersMsg(null)
+    try {
+      const res = await fetch(`/api/admin/users/${userId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const data = await res.json() as { error?: string }
+      if (res.ok) {
+        setUsersMsg({ type: 'success', text: successText })
+        await loadManagedUsers()
+      } else {
+        setUsersMsg({ type: 'error', text: data.error ?? 'Nao foi possivel atualizar usuario' })
+      }
+    } catch {
+      setUsersMsg({ type: 'error', text: 'Erro de rede ao atualizar usuario' })
+    } finally {
+      setUserActionId(null)
+    }
+  }
+
+  const resetManagedUserPassword = async (user: ManagedUser) => {
+    const password = window.prompt(`Nova senha para ${user.name} (minimo 8 caracteres):`)
+    if (password === null) return
+    if (password.length < 8) {
+      setUsersMsg({ type: 'error', text: 'A nova senha deve ter pelo menos 8 caracteres' })
+      return
+    }
+    await updateManagedUser(user.id, { password }, 'Senha redefinida com sucesso.')
   }
 
   // Query mode
@@ -1000,6 +1063,125 @@ export default function Home() {
                   >
                     🔒 Sair da conta
                   </button>
+                </div>
+              </section>
+            )}
+
+            {currentUser?.role === 'admin' && (
+              <section className="bg-gray-900 border border-gray-800 rounded-2xl p-6 space-y-5">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-xl font-bold text-white">Gerenciamento de usuarios</h2>
+                    <p className="text-sm text-gray-500 mt-1">Permita novos usuarios, ajuste perfil e redefina senha.</p>
+                  </div>
+                  <button
+                    onClick={loadManagedUsers}
+                    disabled={usersLoading}
+                    className="px-3 py-2 rounded-lg border border-gray-700 text-sm text-gray-300 hover:border-violet-500 hover:text-white disabled:opacity-40"
+                  >
+                    {usersLoading ? 'Atualizando...' : 'Atualizar'}
+                  </button>
+                </div>
+
+                {usersMsg && (
+                  <p className={`text-sm ${usersMsg.type === 'success' ? 'text-green-400' : 'text-red-400'}`}>{usersMsg.text}</p>
+                )}
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-gray-800 text-left text-xs uppercase tracking-wide text-gray-500">
+                        <th className="py-3 pr-4">Nome</th>
+                        <th className="py-3 pr-4">Email</th>
+                        <th className="py-3 pr-4">Perfil</th>
+                        <th className="py-3 pr-4">Plano</th>
+                        <th className="py-3 pr-4">Status</th>
+                        <th className="py-3 pr-4">Acoes</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {managedUsers.map((user) => (
+                        <tr key={user.id} className="border-b border-gray-800/70 text-gray-300">
+                          <td className="py-3 pr-4 font-medium text-white">{user.name}</td>
+                          <td className="py-3 pr-4 text-gray-400">{user.email}</td>
+                          <td className="py-3 pr-4">
+                            <select
+                              value={user.role}
+                              onChange={(e) => updateManagedUser(user.id, { role: e.target.value }, 'Perfil atualizado.')}
+                              disabled={userActionId === user.id || user.id === currentUser.id}
+                              className="bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-gray-200 disabled:opacity-50"
+                            >
+                              <option value="admin">Admin</option>
+                              <option value="user">Usuario</option>
+                            </select>
+                          </td>
+                          <td className="py-3 pr-4">
+                            <select
+                              value={user.plan}
+                              onChange={(e) => updateManagedUser(user.id, { plan: e.target.value }, 'Plano atualizado.')}
+                              disabled={userActionId === user.id}
+                              className="bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-gray-200 disabled:opacity-50"
+                            >
+                              <option value="free">Free</option>
+                              <option value="pro">Pro</option>
+                            </select>
+                          </td>
+                          <td className="py-3 pr-4">
+                            <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                              user.status === 'active'
+                                ? 'bg-green-500/15 text-green-300'
+                                : user.status === 'pending'
+                                  ? 'bg-yellow-500/15 text-yellow-300'
+                                  : 'bg-red-500/15 text-red-300'
+                            }`}>
+                              {user.status === 'active' ? 'Ativo' : user.status === 'pending' ? 'Aguardando' : 'Desativado'}
+                            </span>
+                          </td>
+                          <td className="py-3 pr-4">
+                            <div className="flex flex-wrap gap-2">
+                              {user.status === 'pending' && (
+                                <button
+                                  onClick={() => updateManagedUser(user.id, { status: 'active' }, 'Usuario permitido com sucesso.')}
+                                  disabled={userActionId === user.id}
+                                  className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-40"
+                                >
+                                  Permitir usuario
+                                </button>
+                              )}
+                              {user.status !== 'disabled' && user.id !== currentUser.id && (
+                                <button
+                                  onClick={() => updateManagedUser(user.id, { status: 'disabled' }, 'Usuario desativado.')}
+                                  disabled={userActionId === user.id}
+                                  className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:border-red-700 hover:text-red-300 disabled:opacity-40"
+                                >
+                                  Desativar
+                                </button>
+                              )}
+                              {user.status === 'disabled' && (
+                                <button
+                                  onClick={() => updateManagedUser(user.id, { status: 'active' }, 'Usuario reativado.')}
+                                  disabled={userActionId === user.id}
+                                  className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:border-green-700 hover:text-green-300 disabled:opacity-40"
+                                >
+                                  Reativar
+                                </button>
+                              )}
+                              <button
+                                onClick={() => resetManagedUserPassword(user)}
+                                disabled={userActionId === user.id}
+                                className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:border-violet-500 hover:text-white disabled:opacity-40"
+                              >
+                                Redefinir senha
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {!usersLoading && managedUsers.length === 0 && (
+                    <p className="py-8 text-center text-sm text-gray-500">Nenhum usuario encontrado.</p>
+                  )}
                 </div>
               </section>
             )}

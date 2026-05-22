@@ -22,14 +22,26 @@ export async function POST(req: NextRequest) {
 
     const isFirstUser = (await countUsers()) === 0
 
-    const user = await createUser(name.trim(), email.trim(), password)
+    const user = await createUser(name.trim(), email.trim(), password, {
+      role: isFirstUser ? 'admin' : 'user',
+      status: isFirstUser ? 'active' : 'pending',
+      plan: isFirstUser ? 'pro' : 'free',
+    })
 
-    // First user gets pro plan automatically
-    const plan = isFirstUser ? 'pro' : user.plan
+    if (!isFirstUser) {
+      return NextResponse.json({
+        ok: true,
+        pending: true,
+        message: 'Cadastro enviado. Aguarde um administrador permitir seu usuario.',
+      })
+    }
 
-    const token = await signJWT({ sub: user.id, email: user.email, name: user.name, plan })
+    const token = await signJWT({ sub: user.id, email: user.email, name: user.name, plan: user.plan, role: user.role })
 
-    const res = NextResponse.json({ ok: true, user: { id: user.id, name: user.name, email: user.email, plan } })
+    const res = NextResponse.json({
+      ok: true,
+      user: { id: user.id, name: user.name, email: user.email, plan: user.plan, role: user.role, status: user.status },
+    })
     res.cookies.set('sb_session', token, {
       httpOnly: true,
       sameSite: 'strict',

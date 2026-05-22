@@ -9,11 +9,15 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false)
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
+    setSuccess('')
 
     if (!name.trim()) { setError('Nome obrigatório'); return }
     if (!email.trim()) { setError('E-mail obrigatório'); return }
@@ -27,9 +31,14 @@ export default function RegisterPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, email, password }),
       })
-      const data = await res.json()
+      const data = await res.json() as { error?: string; message?: string; pending?: boolean }
       if (!res.ok) {
         setError(data.error ?? 'Erro ao criar conta')
+      } else if (data.pending) {
+        setSuccess(data.message ?? 'Cadastro enviado. Aguarde liberacao do administrador.')
+        setName('')
+        setPassword('')
+        setConfirm('')
       } else {
         window.location.href = '/'
       }
@@ -57,6 +66,11 @@ export default function RegisterPage() {
           {error && (
             <div className="bg-red-900/40 border border-red-700 text-red-300 text-sm rounded-lg px-4 py-3">
               {error}
+            </div>
+          )}
+          {success && (
+            <div className="bg-green-900/30 border border-green-700 text-green-300 text-sm rounded-lg px-4 py-3">
+              {success}
             </div>
           )}
 
@@ -87,27 +101,45 @@ export default function RegisterPage() {
 
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-1.5">Senha</label>
-            <input
-              type="password"
-              value={password}
-              onChange={e => setPassword(e.target.value)}
-              placeholder="Mínimo 8 caracteres"
-              required
-              minLength={8}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={e => setPassword(e.target.value)}
+                placeholder="Minimo 8 caracteres"
+                required
+                minLength={8}
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 pr-24 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md border border-gray-700 px-3 py-1 text-xs font-semibold text-gray-300 hover:text-white"
+              >
+                {showPassword ? 'Ocultar' : 'Mostrar'}
+              </button>
+            </div>
           </div>
 
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-1.5">Confirmar senha</label>
-            <input
-              type="password"
-              value={confirm}
-              onChange={e => setConfirm(e.target.value)}
-              placeholder="Repita a senha"
-              required
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-            />
+            <div className="relative">
+              <input
+                type={showConfirm ? 'text' : 'password'}
+                value={confirm}
+                onChange={e => setConfirm(e.target.value)}
+                placeholder="Repita a senha"
+                required
+                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 pr-24 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirm((value) => !value)}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md border border-gray-700 px-3 py-1 text-xs font-semibold text-gray-300 hover:text-white"
+              >
+                {showConfirm ? 'Ocultar' : 'Mostrar'}
+              </button>
+            </div>
           </div>
 
           <button

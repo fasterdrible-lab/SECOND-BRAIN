@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 const PUBLIC = ['/login', '/register', '/api/auth/', '/_next/', '/icons/', '/favicon', '/manifest.json', '/sw.js']
 
 // Inline JWT verification — does NOT import mysql2, safe for Edge runtime
-async function verifyJWTEdge(token: string): Promise<{ sub: string; email: string; name: string; plan: string } | null> {
+async function verifyJWTEdge(token: string): Promise<{ sub: string; email: string; name: string; plan: string; role?: string } | null> {
   try {
     const secret = process.env.JWT_SECRET ?? 'second-brain-insecure-default'
     const [headerB64, payloadB64, sigB64] = token.split('.')
@@ -21,7 +21,7 @@ async function verifyJWTEdge(token: string): Promise<{ sub: string; email: strin
     const payload = JSON.parse(atob(payloadB64.replace(/-/g, '+').replace(/_/g, '/'))) as Record<string, unknown>
     if (typeof payload.exp === 'number' && payload.exp < Math.floor(Date.now() / 1000)) return null
 
-    return payload as { sub: string; email: string; name: string; plan: string }
+    return payload as { sub: string; email: string; name: string; plan: string; role?: string }
   } catch {
     return null
   }
@@ -43,6 +43,7 @@ export async function middleware(req: NextRequest) {
   const headers = new Headers(req.headers)
   headers.set('x-user-id', payload.sub)
   headers.set('x-user-plan', payload.plan)
+  headers.set('x-user-role', payload.role ?? 'user')
 
   return NextResponse.next({ request: { headers } })
 }

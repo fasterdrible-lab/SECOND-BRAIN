@@ -29,9 +29,25 @@ async function ensureTable(): Promise<void> {
       email         VARCHAR(255)  NOT NULL UNIQUE,
       password_hash VARCHAR(255)  NOT NULL,
       plan          VARCHAR(20)   NOT NULL DEFAULT 'free',
+      role          VARCHAR(20)   NOT NULL DEFAULT 'user',
+      status        VARCHAR(20)   NOT NULL DEFAULT 'pending',
       created_at    DATETIME      DEFAULT NOW()
     ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
   `)
+  await ensureUserColumns()
+}
+
+async function ensureUserColumns(): Promise<void> {
+  const [rows] = await db().query<mysql.RowDataPacket[]>('SHOW COLUMNS FROM sb_users')
+  const columns = new Set(rows.map((row) => String(row.Field)))
+
+  if (!columns.has('role')) {
+    await db().execute("ALTER TABLE sb_users ADD COLUMN role VARCHAR(20) NOT NULL DEFAULT 'user'")
+  }
+
+  if (!columns.has('status')) {
+    await db().execute("ALTER TABLE sb_users ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'active'")
+  }
 }
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -41,6 +57,8 @@ export interface User {
   name: string
   email: string
   plan: 'free' | 'pro'
+  role: 'admin' | 'user'
+  status: 'pending' | 'active' | 'disabled'
   createdAt: string
 }
 
@@ -49,6 +67,7 @@ export interface JWTPayload {
   email: string
   name: string
   plan: string
+  role: string
   iat: number
   exp: number
 }
@@ -141,24 +160,32 @@ export async function verifyJWT(token: string): Promise<JWTPayload | null> {
 
 // ─── User DB Operations ───────────────────────────────────────────────────────
 
-export async function createUser(name: string, email: string, password: string): Promise<User> {
+export async function createUser(
+  name: string,
+  email: string,
+  password: string,
+  options: { role?: User['role']; status?: User['status']; plan?: User['plan'] } = {},
+): Promise<User> {
   await ensureTable()
   const existing = await getUserByEmail(email)
   if (existing) throw new Error('E-mail já cadastrado')
 
   const id   = crypto.randomUUID()
   const hash = await hashPassword(password)
+  const role = options.role ?? 'user'
+  const status = options.status ?? 'pending'
+  const plan = options.plan ?? 'free'
   await db().execute(
-    'INSERT INTO sb_users (id, name, email, password_hash, plan, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
-    [id, name, email.toLowerCase().trim(), hash, 'free']
+    'INSERT INTO sb_users (id, name, email, password_hash, plan, role, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW())',
+    [id, name, email.toLowerCase().trim(), hash, plan, role, status]
   )
-  return { id, name, email: email.toLowerCase().trim(), plan: 'free', createdAt: new Date().toISOString() }
+  return { id, name, email: email.toLowerCase().trim(), plan, role, status, createdAt: new Date().toISOString() }
 }
 
 export async function getUserByEmail(email: string): Promise<(User & { passwordHash: string }) | null> {
   await ensureTable()
   const [rows] = await db().query<mysql.RowDataPacket[]>(
-    'SELECT id, name, email, password_hash, plan, created_at FROM sb_users WHERE email = ? LIMIT 1',
+    'SELECT id, name, email, password_hash, plan, role, status, created_at FROM sb_users WHERE email = ? LIMIT 1',
     [email.toLowerCase().trim()]
   )
   if (rows.length === 0) return null
@@ -168,6 +195,8 @@ export async function getUserByEmail(email: string): Promise<(User & { passwordH
     name: r.name as string,
     email: r.email as string,
     plan: r.plan as 'free' | 'pro',
+    role: (r.role ?? 'user') as 'admin' | 'user',
+    status: (r.status ?? 'active') as 'pending' | 'active' | 'disabled',
     createdAt: (r.created_at as Date).toISOString(),
     passwordHash: r.password_hash as string,
   }
@@ -176,7 +205,7 @@ export async function getUserByEmail(email: string): Promise<(User & { passwordH
 export async function getUserById(id: string): Promise<User | null> {
   await ensureTable()
   const [rows] = await db().query<mysql.RowDataPacket[]>(
-    'SELECT id, name, email, plan, created_at FROM sb_users WHERE id = ? LIMIT 1',
+    'SELECT id, name, email, plan, role, status, created_at FROM sb_users WHERE id = ? LIMIT 1',
     [id]
   )
   if (rows.length === 0) return null
@@ -186,6 +215,8 @@ export async function getUserById(id: string): Promise<User | null> {
     name: r.name as string,
     email: r.email as string,
     plan: r.plan as 'free' | 'pro',
+    role: (r.role ?? 'user') as 'admin' | 'user',
+    status: (r.status ?? 'active') as 'pending' | 'active' | 'disabled',
     createdAt: (r.created_at as Date).toISOString(),
   }
 }
@@ -197,6 +228,48 @@ export async function updateUserName(id: string, name: string): Promise<void> {
 export async function updateUserPassword(id: string, newPassword: string): Promise<void> {
   const hash = await hashPassword(newPassword)
   await db().execute('UPDATE sb_users SET password_hash = ? WHERE id = ?', [hash, id])
+}
+
+export async function updateUserAccess(
+  id: string,
+  updates: { role?: User['role']; status?: User['status']; plan?: User['plan'] },
+): Promise<void> {
+  await ensureTable()
+  const fields: string[] = []
+  const values: string[] = []
+
+  if (updates.role) {
+    fields.push('role = ?')
+    values.push(updates.role)
+  }
+  if (updates.status) {
+    fields.push('status = ?')
+    values.push(updates.status)
+  }
+  if (updates.plan) {
+    fields.push('plan = ?')
+    values.push(updates.plan)
+  }
+
+  if (fields.length === 0) return
+  await db().execute(`UPDATE sb_users SET ${fields.join(', ')} WHERE id = ?`, [...values, id])
+}
+
+export async function listUsers(): Promise<User[]> {
+  await ensureTable()
+  const [rows] = await db().query<mysql.RowDataPacket[]>(
+    'SELECT id, name, email, plan, role, status, created_at FROM sb_users ORDER BY created_at DESC'
+  )
+
+  return rows.map((r) => ({
+    id: r.id as string,
+    name: r.name as string,
+    email: r.email as string,
+    plan: r.plan as 'free' | 'pro',
+    role: (r.role ?? 'user') as 'admin' | 'user',
+    status: (r.status ?? 'active') as 'pending' | 'active' | 'disabled',
+    createdAt: (r.created_at as Date).toISOString(),
+  }))
 }
 
 export async function countUsers(): Promise<number> {

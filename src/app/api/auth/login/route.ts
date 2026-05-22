@@ -27,9 +27,19 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'E-mail ou senha incorretos' }, { status: 401 })
     }
 
-    const token = await signJWT({ sub: user.id, email: user.email, name: user.name, plan: user.plan })
+    if (user.status === 'pending') {
+      return NextResponse.json({ error: 'Cadastro aguardando liberacao do administrador' }, { status: 403 })
+    }
+    if (user.status === 'disabled') {
+      return NextResponse.json({ error: 'Usuario desativado. Fale com o administrador.' }, { status: 403 })
+    }
 
-    const res = NextResponse.json({ ok: true, user: { id: user.id, name: user.name, email: user.email, plan: user.plan } })
+    const token = await signJWT({ sub: user.id, email: user.email, name: user.name, plan: user.plan, role: user.role })
+
+    const res = NextResponse.json({
+      ok: true,
+      user: { id: user.id, name: user.name, email: user.email, plan: user.plan, role: user.role, status: user.status },
+    })
     res.cookies.set('sb_session', token, {
       httpOnly: true,
       sameSite: 'strict',

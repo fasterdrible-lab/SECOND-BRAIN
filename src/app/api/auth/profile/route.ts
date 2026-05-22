@@ -50,7 +50,7 @@ export async function PATCH(req: NextRequest) {
   const updated = await getUserById(payload.sub)
   if (!updated) return NextResponse.json({ error: 'Erro ao atualizar' }, { status: 500 })
 
-  const newToken = await signJWT({ sub: updated.id, email: updated.email, name: updated.name, plan: updated.plan })
+  const newToken = await signJWT({ sub: updated.id, email: updated.email, name: updated.name, plan: updated.plan, role: updated.role })
 
   const res = NextResponse.json({ ok: true, user: updated })
   res.cookies.set('sb_session', newToken, {

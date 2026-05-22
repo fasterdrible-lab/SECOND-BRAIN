@@ -277,3 +277,36 @@ export async function countUsers(): Promise<number> {
   const [rows] = await db().query<mysql.RowDataPacket[]>('SELECT COUNT(*) as c FROM sb_users')
   return Number((rows[0] as { c: number }).c)
 }
+
+export async function countActiveAdmins(): Promise<number> {
+  await ensureTable()
+  const [rows] = await db().query<mysql.RowDataPacket[]>(
+    "SELECT COUNT(*) as c FROM sb_users WHERE role = 'admin' AND status = 'active'"
+  )
+  return Number((rows[0] as { c: number }).c)
+}
+
+export async function deleteUser(id: string): Promise<void> {
+  await ensureTable()
+  const conn = await db().getConnection()
+  try {
+    await conn.beginTransaction()
+    const [conversationTables] = await conn.query<mysql.RowDataPacket[]>('SHOW TABLES LIKE ?', ['sb_conversations'])
+    if (conversationTables.length > 0) {
+      await conn.execute('DELETE FROM sb_conversations WHERE user_id = ?', [id])
+    }
+
+    const [fragmentTables] = await conn.query<mysql.RowDataPacket[]>('SHOW TABLES LIKE ?', ['sb_fragments'])
+    if (fragmentTables.length > 0) {
+      await conn.execute('DELETE FROM sb_fragments WHERE user_id = ?', [id])
+    }
+
+    await conn.execute('DELETE FROM sb_users WHERE id = ?', [id])
+    await conn.commit()
+  } catch (err) {
+    await conn.rollback()
+    throw err
+  } finally {
+    conn.release()
+  }
+}

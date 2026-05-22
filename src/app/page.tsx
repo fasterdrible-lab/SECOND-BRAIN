@@ -81,6 +81,7 @@ export default function Home() {
   const [usersLoading, setUsersLoading] = useState(false)
   const [usersMsg, setUsersMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [userActionId, setUserActionId] = useState<string | null>(null)
+  const [usersSectionOpen, setUsersSectionOpen] = useState(false)
 
   const loadCurrentUser = useCallback(async () => {
     try {
@@ -164,10 +165,10 @@ export default function Home() {
   }, [currentUser?.role])
 
   useEffect(() => {
-    if (tab === 'config' && currentUser?.role === 'admin') {
+    if (tab === 'config' && currentUser?.role === 'admin' && usersSectionOpen) {
       loadManagedUsers()
     }
-  }, [tab, currentUser?.role, loadManagedUsers])
+  }, [tab, currentUser?.role, usersSectionOpen, loadManagedUsers])
 
   const updateManagedUser = async (userId: string, body: Record<string, string>, successText: string) => {
     setUserActionId(userId)
@@ -200,6 +201,31 @@ export default function Home() {
       return
     }
     await updateManagedUser(user.id, { password }, 'Senha redefinida com sucesso.')
+  }
+
+  const deleteManagedUser = async (user: ManagedUser) => {
+    const confirmed = window.confirm(`Excluir permanentemente o usuario ${user.name}? Essa acao apaga historico e fragmentos vinculados.`)
+    if (!confirmed) return
+
+    setUserActionId(user.id)
+    setUsersMsg(null)
+    try {
+      const res = await fetch(`/api/admin/users/${user.id}`, {
+        method: 'DELETE',
+        headers: { 'x-user-id': currentUser?.id ?? '' },
+      })
+      const data = await res.json() as { error?: string }
+      if (res.ok) {
+        setUsersMsg({ type: 'success', text: 'Usuario excluido com sucesso.' })
+        await loadManagedUsers()
+      } else {
+        setUsersMsg({ type: 'error', text: data.error ?? 'Nao foi possivel excluir usuario' })
+      }
+    } catch {
+      setUsersMsg({ type: 'error', text: 'Erro de rede ao excluir usuario' })
+    } finally {
+      setUserActionId(null)
+    }
   }
 
   // Query mode
@@ -1067,135 +1093,158 @@ export default function Home() {
               </section>
             )}
 
-            <section className="bg-gray-900 border border-gray-800 rounded-2xl p-6 space-y-5">
-              <div className="flex items-center justify-between gap-3">
+            <section className="bg-gray-900 border border-gray-800 rounded-2xl p-6 space-y-4">
+              <button
+                type="button"
+                onClick={() => setUsersSectionOpen((open) => !open)}
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-gray-800 bg-gray-950 px-4 py-3 text-left transition-colors hover:border-violet-500/60"
+                aria-expanded={usersSectionOpen}
+              >
                 <div>
                   <h2 className="text-xl font-bold text-white">Gerenciamento de usuarios</h2>
                   <p className="text-sm text-gray-500 mt-1">
                     {currentUser?.role === 'admin'
-                      ? 'Permita novos usuarios, ajuste perfil e redefina senha.'
-                      : 'Somente administradores podem permitir usuarios e alterar permissões.'}
+                      ? 'Abra para permitir usuarios, ajustar perfil e redefinir senhas.'
+                      : 'Somente administradores podem acessar os controles de liberação e permissões.'}
                   </p>
                 </div>
-                {currentUser?.role === 'admin' && (
-                  <button
-                    onClick={loadManagedUsers}
-                    disabled={usersLoading}
-                    className="px-3 py-2 rounded-lg border border-gray-700 text-sm text-gray-300 hover:border-violet-500 hover:text-white disabled:opacity-40"
-                  >
-                    {usersLoading ? 'Atualizando...' : 'Atualizar'}
-                  </button>
-                )}
-              </div>
+                <span className="text-2xl text-gray-400">{usersSectionOpen ? '▾' : '▸'}</span>
+              </button>
 
-              {currentUser?.role !== 'admin' ? (
-                <div className="rounded-xl border border-gray-800 bg-gray-950 px-4 py-4 text-sm text-gray-400">
-                  Sua conta atual não tem permissão de administração. Entre com um usuário `admin` para ver os controles de
-                  liberação, perfil e senha dos demais usuários.
-                </div>
-              ) : (
-                <>
-                  {usersMsg && (
-                    <p className={`text-sm ${usersMsg.type === 'success' ? 'text-green-400' : 'text-red-400'}`}>{usersMsg.text}</p>
+              {usersSectionOpen && (
+                <div className="space-y-5">
+                  {currentUser?.role !== 'admin' ? (
+                    <div className="rounded-xl border border-gray-800 bg-gray-950 px-4 py-4 text-sm text-gray-400">
+                      Sua conta atual não tem permissão de administração. Entre com um usuário `admin` para ver os controles de
+                      liberação, perfil e senha dos demais usuários.
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-sm text-gray-500">
+                          Permita novos usuarios, ajuste perfil e redefina senha sem deixar a pagina longa.
+                        </p>
+                        <button
+                          onClick={loadManagedUsers}
+                          disabled={usersLoading}
+                          className="px-3 py-2 rounded-lg border border-gray-700 text-sm text-gray-300 hover:border-violet-500 hover:text-white disabled:opacity-40"
+                        >
+                          {usersLoading ? 'Atualizando...' : 'Atualizar'}
+                        </button>
+                      </div>
+
+                      {usersMsg && (
+                        <p className={`text-sm ${usersMsg.type === 'success' ? 'text-green-400' : 'text-red-400'}`}>{usersMsg.text}</p>
+                      )}
+
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-sm">
+                          <thead>
+                            <tr className="border-b border-gray-800 text-left text-xs uppercase tracking-wide text-gray-500">
+                              <th className="py-3 pr-4">Nome</th>
+                              <th className="py-3 pr-4">Email</th>
+                              <th className="py-3 pr-4">Perfil</th>
+                              <th className="py-3 pr-4">Plano</th>
+                              <th className="py-3 pr-4">Status</th>
+                              <th className="py-3 pr-4">Acoes</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {managedUsers.map((user) => (
+                              <tr key={user.id} className="border-b border-gray-800/70 text-gray-300">
+                                <td className="py-3 pr-4 font-medium text-white">{user.name}</td>
+                                <td className="py-3 pr-4 text-gray-400">{user.email}</td>
+                                <td className="py-3 pr-4">
+                                  <select
+                                    value={user.role}
+                                    onChange={(e) => updateManagedUser(user.id, { role: e.target.value }, 'Perfil atualizado.')}
+                                    disabled={userActionId === user.id || user.id === currentUser?.id}
+                                    className="bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-gray-200 disabled:opacity-50"
+                                  >
+                                    <option value="admin">Admin</option>
+                                    <option value="user">Usuario</option>
+                                  </select>
+                                </td>
+                                <td className="py-3 pr-4">
+                                  <select
+                                    value={user.plan}
+                                    onChange={(e) => updateManagedUser(user.id, { plan: e.target.value }, 'Plano atualizado.')}
+                                    disabled={userActionId === user.id}
+                                    className="bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-gray-200 disabled:opacity-50"
+                                  >
+                                    <option value="free">Free</option>
+                                    <option value="pro">Pro</option>
+                                  </select>
+                                </td>
+                                <td className="py-3 pr-4">
+                                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                                    user.status === 'active'
+                                      ? 'bg-green-500/15 text-green-300'
+                                      : user.status === 'pending'
+                                        ? 'bg-yellow-500/15 text-yellow-300'
+                                        : 'bg-red-500/15 text-red-300'
+                                  }`}>
+                                    {user.status === 'active' ? 'Ativo' : user.status === 'pending' ? 'Aguardando' : 'Desativado'}
+                                  </span>
+                                </td>
+                                <td className="py-3 pr-4">
+                                  <div className="flex flex-wrap gap-2">
+                                    {user.status === 'pending' && (
+                                      <button
+                                        onClick={() => updateManagedUser(user.id, { status: 'active' }, 'Usuario permitido com sucesso.')}
+                                        disabled={userActionId === user.id}
+                                        className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-40"
+                                      >
+                                        Permitir usuario
+                                      </button>
+                                    )}
+                                    {user.status !== 'disabled' && user.id !== currentUser?.id && (
+                                      <button
+                                        onClick={() => updateManagedUser(user.id, { status: 'disabled' }, 'Usuario desativado.')}
+                                        disabled={userActionId === user.id}
+                                        className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:border-red-700 hover:text-red-300 disabled:opacity-40"
+                                      >
+                                        Desativar
+                                      </button>
+                                    )}
+                                    {user.status === 'disabled' && (
+                                      <button
+                                        onClick={() => updateManagedUser(user.id, { status: 'active' }, 'Usuario reativado.')}
+                                        disabled={userActionId === user.id}
+                                        className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:border-green-700 hover:text-green-300 disabled:opacity-40"
+                                      >
+                                        Reativar
+                                      </button>
+                                    )}
+                                    <button
+                                      onClick={() => resetManagedUserPassword(user)}
+                                      disabled={userActionId === user.id}
+                                      className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:border-violet-500 hover:text-white disabled:opacity-40"
+                                    >
+                                      Redefinir senha
+                                    </button>
+                                    {user.id !== currentUser?.id && (
+                                      <button
+                                        onClick={() => deleteManagedUser(user)}
+                                        disabled={userActionId === user.id}
+                                        className="rounded-lg border border-red-900/70 px-3 py-1.5 text-xs font-semibold text-red-300 hover:border-red-500 hover:bg-red-950/30 disabled:opacity-40"
+                                      >
+                                        Excluir usuario
+                                      </button>
+                                    )}
+                                  </div>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                        {!usersLoading && managedUsers.length === 0 && (
+                          <p className="py-8 text-center text-sm text-gray-500">Nenhum usuario encontrado.</p>
+                        )}
+                      </div>
+                    </>
                   )}
-
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
-                      <thead>
-                        <tr className="border-b border-gray-800 text-left text-xs uppercase tracking-wide text-gray-500">
-                          <th className="py-3 pr-4">Nome</th>
-                          <th className="py-3 pr-4">Email</th>
-                          <th className="py-3 pr-4">Perfil</th>
-                          <th className="py-3 pr-4">Plano</th>
-                          <th className="py-3 pr-4">Status</th>
-                          <th className="py-3 pr-4">Acoes</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {managedUsers.map((user) => (
-                          <tr key={user.id} className="border-b border-gray-800/70 text-gray-300">
-                            <td className="py-3 pr-4 font-medium text-white">{user.name}</td>
-                            <td className="py-3 pr-4 text-gray-400">{user.email}</td>
-                            <td className="py-3 pr-4">
-                              <select
-                                value={user.role}
-                                onChange={(e) => updateManagedUser(user.id, { role: e.target.value }, 'Perfil atualizado.')}
-                                disabled={userActionId === user.id || user.id === currentUser?.id}
-                                className="bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-gray-200 disabled:opacity-50"
-                              >
-                                <option value="admin">Admin</option>
-                                <option value="user">Usuario</option>
-                              </select>
-                            </td>
-                            <td className="py-3 pr-4">
-                              <select
-                                value={user.plan}
-                                onChange={(e) => updateManagedUser(user.id, { plan: e.target.value }, 'Plano atualizado.')}
-                                disabled={userActionId === user.id}
-                                className="bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-gray-200 disabled:opacity-50"
-                              >
-                                <option value="free">Free</option>
-                                <option value="pro">Pro</option>
-                              </select>
-                            </td>
-                            <td className="py-3 pr-4">
-                              <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                                user.status === 'active'
-                                  ? 'bg-green-500/15 text-green-300'
-                                  : user.status === 'pending'
-                                    ? 'bg-yellow-500/15 text-yellow-300'
-                                    : 'bg-red-500/15 text-red-300'
-                              }`}>
-                                {user.status === 'active' ? 'Ativo' : user.status === 'pending' ? 'Aguardando' : 'Desativado'}
-                              </span>
-                            </td>
-                            <td className="py-3 pr-4">
-                              <div className="flex flex-wrap gap-2">
-                                {user.status === 'pending' && (
-                                  <button
-                                    onClick={() => updateManagedUser(user.id, { status: 'active' }, 'Usuario permitido com sucesso.')}
-                                    disabled={userActionId === user.id}
-                                    className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-40"
-                                  >
-                                    Permitir usuario
-                                  </button>
-                                )}
-                                {user.status !== 'disabled' && user.id !== currentUser?.id && (
-                                  <button
-                                    onClick={() => updateManagedUser(user.id, { status: 'disabled' }, 'Usuario desativado.')}
-                                    disabled={userActionId === user.id}
-                                    className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:border-red-700 hover:text-red-300 disabled:opacity-40"
-                                  >
-                                    Desativar
-                                  </button>
-                                )}
-                                {user.status === 'disabled' && (
-                                  <button
-                                    onClick={() => updateManagedUser(user.id, { status: 'active' }, 'Usuario reativado.')}
-                                    disabled={userActionId === user.id}
-                                    className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:border-green-700 hover:text-green-300 disabled:opacity-40"
-                                  >
-                                    Reativar
-                                  </button>
-                                )}
-                                <button
-                                  onClick={() => resetManagedUserPassword(user)}
-                                  disabled={userActionId === user.id}
-                                  className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:border-violet-500 hover:text-white disabled:opacity-40"
-                                >
-                                  Redefinir senha
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                    {!usersLoading && managedUsers.length === 0 && (
-                      <p className="py-8 text-center text-sm text-gray-500">Nenhum usuario encontrado.</p>
-                    )}
-                  </div>
-                </>
+                </div>
               )}
             </section>
 
@@ -1318,6 +1367,16 @@ export default function Home() {
                       <li>— As <span className="text-gray-300">partículas</span> animadas indicam conexões mais fortes</li>
                     </ul>
                     <p>Use o scroll para zoom e arraste os nós para reorganizar. Passe o mouse sobre um nó para ver a contagem de fragmentos.</p>
+                  </div>
+                </div>
+
+                <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                  <h4 className="text-violet-400 font-semibold mb-3">⚙️ Configurações — perfil e usuários</h4>
+                  <div className="text-gray-400 text-sm space-y-2">
+                    <p>Na aba Configurações, você pode atualizar seu nome, trocar sua senha e encerrar a sessão com segurança.</p>
+                    <p>Se sua conta for <span className="text-gray-200 font-medium">admin</span>, o gerenciamento de usuários aparece como menu suspenso para manter a tela mais compacta.</p>
+                    <p>Nesse menu, é possível permitir usuários pendentes, desativar ou reativar contas, alterar o perfil entre usuário e admin, ajustar o plano, redefinir senha e excluir contas com segurança.</p>
+                    <p>Contas sem permissão administrativa veem apenas a mensagem de bloqueio e não acessam os controles internos.</p>
                   </div>
                 </div>
 

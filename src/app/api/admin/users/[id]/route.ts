@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getUserById, updateUserAccess, updateUserPassword } from '@/lib/auth'
+import { countActiveAdmins, deleteUser, getUserById, updateUserAccess, updateUserPassword } from '@/lib/auth'
 
 export const runtime = 'nodejs'
 
@@ -56,4 +56,27 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
 
   const updated = await getUserById(id)
   return NextResponse.json({ ok: true, user: updated })
+}
+
+export async function DELETE(req: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const admin = await requireAdmin(req)
+  if (!admin) return NextResponse.json({ error: 'Acesso restrito a administradores' }, { status: 403 })
+
+  const { id } = await context.params
+  const target = await getUserById(id)
+  if (!target) return NextResponse.json({ error: 'Usuario nao encontrado' }, { status: 404 })
+
+  if (id === admin.id) {
+    return NextResponse.json({ error: 'Administrador nao pode excluir a propria conta' }, { status: 400 })
+  }
+
+  if (target.role === 'admin') {
+    const activeAdmins = await countActiveAdmins()
+    if (activeAdmins <= 1) {
+      return NextResponse.json({ error: 'Nao e possivel excluir o ultimo administrador ativo' }, { status: 400 })
+    }
+  }
+
+  await deleteUser(id)
+  return NextResponse.json({ ok: true })
 }

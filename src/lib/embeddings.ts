@@ -19,3 +19,19 @@ export async function embedTexts(texts: string[]): Promise<number[][]> {
   })
   return embeddings
 }
+
+export async function embedTextOrNull(text: string): Promise<number[] | null> {
+  try {
+    return await embedText(text)
+  } catch {
+    return null
+  }
+}
+
+export async function embedTextsOrEmpty(texts: string[]): Promise<number[][]> {
+  try {
+    return await embedTexts(texts)
+  } catch {
+    return texts.map(() => [])
+  }
+}

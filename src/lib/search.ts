@@ -1,10 +1,14 @@
 import type { Fragment } from '@/types/knowledge'
 
 export function cosineSimilarity(a: number[], b: number[]): number {
+  if (a.length === 0 || b.length === 0) return 0
+
   let dot = 0
   let magA = 0
   let magB = 0
-  for (let i = 0; i < a.length; i++) {
+
+  const length = Math.min(a.length, b.length)
+  for (let i = 0; i < length; i++) {
     dot += a[i] * b[i]
     magA += a[i] * a[i]
     magB += b[i] * b[i]
@@ -76,4 +80,32 @@ export function lexicalSearch(
   return fragments
     .slice(-topK)
     .map((fragment) => ({ ...fragment, similarity: 0 }))
+}
+
+export function rankRelevantFragments(
+  query: string,
+  queryEmbedding: number[] | null,
+  fragments: Fragment[],
+  topK = 6,
+): (Fragment & { similarity: number })[] {
+  if (!queryEmbedding || queryEmbedding.length === 0) {
+    return lexicalSearch(query, fragments, topK)
+  }
+
+  const ranked = new Map<string, Fragment & { similarity: number }>()
+
+  for (const fragment of semanticSearch(queryEmbedding, fragments, topK)) {
+    ranked.set(fragment.id, fragment)
+  }
+
+  for (const fragment of lexicalSearch(query, fragments, topK)) {
+    const existing = ranked.get(fragment.id)
+    if (!existing || fragment.similarity > existing.similarity) {
+      ranked.set(fragment.id, fragment)
+    }
+  }
+
+  return [...ranked.values()]
+    .sort((a, b) => b.similarity - a.similarity)
+    .slice(0, topK)
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { chunkText } from '@/lib/chunker'
-import { embedTexts } from '@/lib/embeddings'
+import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
 import { generateTopics } from '@/lib/tagger'
 import type { Fragment } from '@/types/knowledge'
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
   }
 
   const [embeddings, topics] = await Promise.all([
-    embedTexts(chunks),
+    embedTextsOrEmpty(chunks),
     generateTopics(chunks[0]),
   ])
 

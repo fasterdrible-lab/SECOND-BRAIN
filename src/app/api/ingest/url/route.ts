@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { JSDOM } from 'jsdom'
 import { Readability } from '@mozilla/readability'
 import { chunkText } from '@/lib/chunker'
-import { embedTexts } from '@/lib/embeddings'
+import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
 import { generateTopics } from '@/lib/tagger'
 import type { Fragment } from '@/types/knowledge'
@@ -74,7 +74,7 @@ export async function POST(req: NextRequest) {
     // Generate topics from first chunk (representative)
     const topics = await generateTopics(chunks[0])
 
-    const embeddings = await embedTexts(chunks)
+    const embeddings = await embedTextsOrEmpty(chunks)
 
     const fragments: Fragment[] = chunks.map((chunk, i) => ({
       id: crypto.randomUUID(),

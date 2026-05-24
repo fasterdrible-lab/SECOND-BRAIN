@@ -13,8 +13,8 @@ Arquivos criados/modificados:
 - `apps/api/src/index.js`
 - `apps/api/src/providerCircuitBreaker.js`
 - `apps/api/src/providerRouter.js`
-- `apps/api/src/providers/anthropicProvider.js`
-- `apps/api/src/providers/geminiProvider.js`
+- `apps/api/src/providers/deepseekProvider.js`
+- `apps/api/src/providers/openaiProvider.js`
 - `apps/api/src/providers/openaiProvider.js`
 - `apps/api/src/server.js`
 - `apps/api/test/providerRouter.test.js`
@@ -105,3 +105,45 @@ Escopo:
 - Criar endpoint separado para streaming.
 - Normalizar streaming por provedor.
 - Preservar fallback apenas antes do inicio do stream.
+
+### Issue 6 - Botao de troca manual de API no app web com DeepSeek como API principal
+
+Status: implementada nesta etapa.
+
+Arquivos a criar/modificar:
+- `src/lib/aiProviders.ts`
+- `src/lib/tagger.ts`
+- `src/app/api/ai/providers/route.ts`
+- `src/app/api/query/route.ts`
+- `src/app/page.tsx`
+- `docs/SPEC-AI-PROVIDER-FALLBACK.md`
+- `docs/TASKS-AI-PROVIDER-FALLBACK.md`
+
+Reutilizacao buscada:
+- Reutilizar a rota `/api/query` existente em vez de criar uma segunda experiencia de chat.
+- Reutilizar `useChat` e o layout atual da aba Perguntar.
+- Centralizar a lista de provedores em `src/lib/aiProviders.ts` para evitar duplicacao entre endpoint de status e rota de query.
+
+Dependencias externas:
+- Nenhuma dependencia nova.
+- A aplicacao web ja possui `@ai-sdk/openai`, que agora tambem atende DeepSeek por compatibilidade OpenAI.
+
+Banco de dados:
+- Nao necessario.
+- A preferencia de provedor fica apenas no estado da tela nesta etapa.
+
+Cenarios de sucesso:
+- Usuario ve DeepSeek como API ativa na aba Perguntar.
+- Usuario alterna para outra API configurada.
+- A proxima pergunta usa o provedor preferido validado pelo backend.
+- Apos falha, o botao troca para o proximo provedor configurado e reenvia a ultima pergunta.
+
+Cenarios de erro:
+- Nenhum provedor configurado retorna erro seguro.
+- Provedor solicitado sem chave retorna erro 503.
+- Se houver apenas uma API configurada, o botao de retry informa que nao ha alternativa.
+
+Edge cases:
+- Provedor desconhecido enviado pelo cliente e ignorado pelo backend.
+- Lista de provedores nao carrega: a tela mantem o padrao backend.
+- Nao ha ultima pergunta do usuario: retry nao executa nada.

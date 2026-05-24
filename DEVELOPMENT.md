@@ -6,7 +6,7 @@
 |---|---|
 | Framework | Next.js 16.2.6 (App Router, TypeScript) |
 | Embeddings | OpenAI `text-embedding-3-small` (1536 dims) |
-| Síntese | Anthropic `claude-sonnet-4-5` via AI SDK 4 |
+| Síntese | DeepSeek `deepseek-v4-flash` via AI SDK 4 |
 | Banco de dados | MariaDB 10.11 via `mysql2` pool |
 | Auth | Middleware Edge + cookie httpOnly SHA-256 |
 | Deploy Vercel | https://second-brain-three-navy.vercel.app |
@@ -35,7 +35,7 @@ npm run dev   # http://localhost:3000
 | Variável | Obrigatória | Uso |
 |---|---|---|
 | `OPENAI_API_KEY` | Sim | Embeddings (`text-embedding-3-small`) |
-| `ANTHROPIC_API_KEY` | Sim | Respostas (`claude-sonnet-4-5`) |
+| `DEEPSEEK_API_KEY` | Sim | Respostas (`deepseek-v4-flash`) |
 | `MYSQL_HOST` | Sim | Host do banco MariaDB |
 | `MYSQL_PORT` | Não | Porta (padrão 3306) |
 | `MYSQL_USER` | Sim | Usuário do banco |
@@ -60,7 +60,7 @@ src/
 │   └── api/
 │       ├── ingest/route.ts          # POST — texto → fragmentos + embeddings
 │       ├── upload/route.ts          # POST — arquivo (PDF/TXT/MD) → fragmentos
-│       ├── query/route.ts           # POST — busca semântica + Claude (streaming)
+│       ├── query/route.ts           # POST — busca semântica + DeepSeek (streaming)
 │       ├── fragments/
 │       │   ├── route.ts             # GET (lista leve) / DELETE (limpar tudo)
 │       │   └── [id]/route.ts        # DELETE fragmento individual
@@ -194,7 +194,7 @@ Push para `main` aciona redeploy automático.
 
 Env vars necessárias no painel Vercel → Settings → Environment Variables:
 - `OPENAI_API_KEY`
-- `ANTHROPIC_API_KEY`
+- `DEEPSEEK_API_KEY`
 - `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`
 - `AUTH_PASSWORD`
 - `AUTH_SECRET`
@@ -207,7 +207,7 @@ Env vars necessárias no painel Vercel → Settings → Environment Variables:
 - Interface com 4 abas: Aprender, Perguntar, Memória, Config
 - Armazenamento em `knowledge.json` no OneDrive
 - Embeddings OpenAI + busca coseno em memória
-- Síntese de respostas via Claude com streaming
+- Síntese de respostas via DeepSeek com streaming
 - Upload de arquivos (PDF, TXT, MD) com `pdf-parse`
 - Reconhecimento de voz (Web Speech API, Chrome)
 - Deploy VPS com PM2 + Nginx
@@ -262,7 +262,7 @@ npm install
 
 # 3. Criar .env.local (NUNCA commitar)
 cp .env.example .env.local
-# Preencher OPENAI_API_KEY e ANTHROPIC_API_KEY
+# Preencher OPENAI_API_KEY e DEEPSEEK_API_KEY
 
 # 4. Rodar em dev
 npm run dev
@@ -283,7 +283,7 @@ C:\second-brain-app\
 │   │   └── api/
 │   │       ├── ingest/route.ts   # POST — salva texto como fragmentos
 │   │       ├── upload/route.ts   # POST — processa arquivos (.txt .md .pdf)
-│   │       ├── query/route.ts    # POST — busca semântica + síntese Claude
+│   │       ├── query/route.ts    # POST — busca semântica + síntese DeepSeek
 │   │       └── fragments/route.ts # GET/DELETE — lista e apaga memória
 │   ├── lib/
 │   │   ├── embeddings.ts         # OpenAI embed / embedMany
@@ -319,7 +319,7 @@ Nunca commitar `.env.local`. O `.gitignore` já o bloqueia.
 | Variável | Obrigatória | Uso |
 |---|---|---|
 | `OPENAI_API_KEY` | Sim | Gerar embeddings (`text-embedding-3-small`) |
-| `ANTHROPIC_API_KEY` | Sim | Sintetizar respostas (`claude-sonnet-4-5`) |
+| `DEEPSEEK_API_KEY` | Sim | Sintetizar respostas (`deepseek-v4-flash`) |
 | `KNOWLEDGE_DATA_DIR` | Não | Caminho do `data/` (padrão: OneDrive/.secrets/data) |
 
 ---

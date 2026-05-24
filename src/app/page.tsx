@@ -10,6 +10,13 @@ import remarkGfm from 'remark-gfm'
 
 type Tab = 'aprender' | 'perguntar' | 'historico' | 'fragmentos' | 'grafo' | 'config'
 type IngestStatus = { type: 'success' | 'error'; message: string } | null
+type AiProviderId = 'deepseek' | 'openai'
+type AiProviderOption = {
+  id: AiProviderId
+  label: string
+  model: string
+  configured: boolean
+}
 
 // Web Speech API type
 declare global {
@@ -231,21 +238,100 @@ export default function Home() {
   // Query mode
   const [isListeningQuery, setIsListeningQuery] = useState(false)
   const [queryError, setQueryError] = useState<string | null>(null)
+  const [selectedProvider, setSelectedProvider] = useState<AiProviderId>('deepseek')
+  const [providerOptions, setProviderOptions] = useState<AiProviderOption[]>([])
+  const [lastQueryText, setLastQueryText] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  const { messages, input, handleInputChange, handleSubmit, isLoading, setInput, setMessages } = useChat({
+  const loadAiProviders = useCallback(async () => {
+    try {
+      const res = await fetch('/api/ai/providers')
+      if (!res.ok) return
+      const data = await res.json() as {
+        providers?: AiProviderOption[]
+        selectedProvider?: AiProviderId
+      }
+      setProviderOptions(data.providers ?? [])
+      if (data.selectedProvider) setSelectedProvider(data.selectedProvider)
+    } catch { /* nao bloqueia */ }
+  }, [])
+
+  useEffect(() => { loadAiProviders() }, [loadAiProviders])
+
+  const configuredProviders = useMemo(
+    () => providerOptions.filter((provider) => provider.configured),
+    [providerOptions],
+  )
+
+  const activeProvider = providerOptions.find((provider) => provider.id === selectedProvider)
+  const activeProviderLabel = activeProvider?.label ?? (selectedProvider === 'openai' ? 'OpenAI' : 'DeepSeek')
+
+  const getNextProviderId = useCallback((currentProvider: AiProviderId) => {
+    if (configuredProviders.length < 2) return null
+    const currentIndex = configuredProviders.findIndex((provider) => provider.id === currentProvider)
+    return configuredProviders[(currentIndex + 1) % configuredProviders.length].id
+  }, [configuredProviders])
+
+  const { messages, input, handleInputChange, handleSubmit, isLoading, setInput, setMessages, append, reload } = useChat({
     api: '/api/query',
+    body: { provider: selectedProvider },
     streamProtocol: 'text',
+    keepLastMessageOnError: true,
     onError: (err) => {
+      let message = `${activeProviderLabel} falhou ao consultar o Second Brain.`
       try {
         const parsed = JSON.parse(err.message) as { error?: string }
-        setQueryError(parsed.error ?? 'Erro ao consultar o Second Brain.')
+        message = parsed.error ?? message
       } catch {
-        setQueryError('Erro ao consultar o Second Brain.')
+        // Mantem a mensagem segura e amigavel.
       }
+      setQueryError(message)
     },
     onFinish: () => setQueryError(null),
   })
+
+  const handleQuerySubmit = (event?: { preventDefault?: () => void }) => {
+    if (input.trim()) setLastQueryText(input.trim())
+    setQueryError(null)
+    handleSubmit(event, { body: { provider: selectedProvider } })
+  }
+
+  const handleSwitchProvider = () => {
+    const nextProvider = getNextProviderId(selectedProvider)
+    if (!nextProvider) {
+      setQueryError('Nao ha outra API configurada para alternar.')
+      return
+    }
+
+    setSelectedProvider(nextProvider)
+    setQueryError(null)
+  }
+
+  const handleSwitchProviderAndRetry = async () => {
+    const nextProvider = getNextProviderId(selectedProvider)
+    if (!nextProvider) {
+      setQueryError('Nao ha outra API configurada para tentar novamente.')
+      return
+    }
+
+    const lastUserMessage = [...messages].reverse().find((message) => message.role === 'user')
+    const question = lastUserMessage?.content || lastQueryText
+
+    if (!question.trim()) {
+      setQueryError('Nao encontrei a ultima pergunta para tentar novamente.')
+      return
+    }
+
+    setSelectedProvider(nextProvider)
+    setQueryError(null)
+
+    if (messages.at(-1)?.role === 'user') {
+      await reload({ body: { provider: nextProvider } })
+      return
+    }
+
+    await append({ role: 'user', content: question }, { body: { provider: nextProvider } })
+  }
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -730,14 +816,29 @@ export default function Home() {
                 <h2 className="text-2xl font-bold text-white">Pergunte ao seu Second Brain</h2>
                 <p className="text-gray-400 text-sm mt-1">Ele busca tudo que aprendeu e sintetiza uma resposta com as fontes.</p>
               </div>
-              {messages.length > 0 && (
+              <div className="flex flex-wrap justify-end gap-2">
+                <div className="shrink-0 rounded-lg border border-gray-800 bg-gray-900 px-3 py-2 text-xs text-gray-400">
+                  <span className="text-gray-600">API</span>{' '}
+                  <span className="font-semibold text-gray-200">{activeProviderLabel}</span>
+                </div>
                 <button
-                  onClick={() => setMessages([])}
-                  className="shrink-0 text-xs px-4 py-2 rounded-lg border border-gray-700 text-gray-500 hover:border-red-700 hover:text-red-400 transition-all"
+                  type="button"
+                  onClick={handleSwitchProvider}
+                  disabled={isLoading || configuredProviders.length < 2}
+                  className="shrink-0 rounded-lg border border-gray-700 px-4 py-2 text-xs font-semibold text-gray-300 transition-all hover:border-violet-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  🔄 Limpar conversa
+                  Trocar API
                 </button>
-              )}
+                {messages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setMessages([])}
+                    className="shrink-0 text-xs px-4 py-2 rounded-lg border border-gray-700 text-gray-500 hover:border-red-700 hover:text-red-400 transition-all"
+                  >
+                    🔄 Limpar conversa
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="flex-1 space-y-4 overflow-y-auto min-h-0 pb-2">
@@ -752,6 +853,24 @@ export default function Home() {
               {queryError && (
                 <div className="bg-amber-900/20 border border-amber-800/50 text-amber-300 px-5 py-4 rounded-2xl text-sm">
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>{queryError}</ReactMarkdown>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={handleSwitchProviderAndRetry}
+                      disabled={isLoading || configuredProviders.length < 2}
+                      className="rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-gray-950 transition-all hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Trocar API e tentar novamente
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSwitchProvider}
+                      disabled={isLoading || configuredProviders.length < 2}
+                      className="rounded-lg border border-amber-700/70 px-3 py-2 text-xs font-semibold text-amber-200 transition-all hover:border-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Apenas trocar API
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -785,7 +904,7 @@ export default function Home() {
               <div ref={messagesEndRef} />
             </div>
 
-            <form onSubmit={handleSubmit} className="flex gap-3 shrink-0">
+            <form onSubmit={handleQuerySubmit} className="flex gap-3 shrink-0">
               <div className="relative flex-1">
                 <input
                   value={input}

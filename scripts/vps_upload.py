@@ -3,21 +3,53 @@ import tarfile
 import io
 import os
 import time
+from pathlib import Path
 
 HOST = '204.168.180.25'
 USER = 'root'
 PWD  = 'B7f3j1b7@#'
 
-OPENAI_KEY    = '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'
-ANTHROPIC_KEY = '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'
-MYSQL_HOST    = '177.104.186.227'
-MYSQL_USER    = 'fast5342_AV3D'
-MYSQL_PASS    = 'B7f3j1b7@#'
-MYSQL_DB      = 'fast5342_AV3D'
-AUTH_PASSWORD = 'B7f3j1b7@#'
-AUTH_SECRET   = 'sb-secret-2113013490-426042380-973501732'
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SECRETS_FILE = REPO_ROOT.parent / '.secrets' / '.env.local'
 
-SRC = r'C:\second-brain-app'
+def load_env_file(path):
+    data = {}
+    if not path.exists():
+        return data
+    for raw_line in path.read_text(encoding='utf-8').splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, value = line.split('=', 1)
+        data[key.strip()] = value.strip()
+    return data
+
+env = load_env_file(SECRETS_FILE)
+
+OPENAI_KEY = env.get('OPENAI_API_KEY', '')
+DEEPSEEK_KEY = env.get('DEEPSEEK_API_KEY', '')
+MYSQL_HOST = env.get('MYSQL_HOST', '')
+MYSQL_USER = env.get('MYSQL_USER', '')
+MYSQL_PASS = env.get('MYSQL_PASSWORD', '')
+MYSQL_DB = env.get('MYSQL_DATABASE', '')
+AUTH_PASSWORD = env.get('AUTH_PASSWORD', '')
+AUTH_SECRET = env.get('AUTH_SECRET', '')
+
+SRC = str(REPO_ROOT)
+
+required_values = {
+    'OPENAI_API_KEY': OPENAI_KEY,
+    'DEEPSEEK_API_KEY': DEEPSEEK_KEY,
+    'MYSQL_HOST': MYSQL_HOST,
+    'MYSQL_USER': MYSQL_USER,
+    'MYSQL_PASSWORD': MYSQL_PASS,
+    'MYSQL_DATABASE': MYSQL_DB,
+    'AUTH_PASSWORD': AUTH_PASSWORD,
+    'AUTH_SECRET': AUTH_SECRET,
+}
+missing_keys = [key for key, value in required_values.items() if not value]
+if missing_keys:
+    raise SystemExit(f'Faltam variaveis no {SECRETS_FILE}: {", ".join(missing_keys)}')
 
 # Pastas/arquivos a excluir do upload
 EXCLUDE = {
@@ -72,7 +104,7 @@ rm /tmp/second-brain.tar.gz
 echo "[2] .env.local..."
 cat > /srv/second-brain/.env.local << 'ENV'
 OPENAI_API_KEY={OPENAI_KEY}
-ANTHROPIC_API_KEY={ANTHROPIC_KEY}
+DEEPSEEK_API_KEY={DEEPSEEK_KEY}
 MYSQL_HOST={MYSQL_HOST}
 MYSQL_PORT=3306
 MYSQL_USER={MYSQL_USER}

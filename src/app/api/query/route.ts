@@ -1,12 +1,12 @@
 import { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 import { after } from 'next/server'
-import { anthropic } from '@ai-sdk/anthropic'
 import { streamText } from 'ai'
 import { embedText } from '@/lib/embeddings'
 import { semanticSearch } from '@/lib/search'
 import { readKnowledge } from '@/lib/knowledge'
 import { saveConversation } from '@/lib/history'
+import { resolveChatProvider } from '@/lib/aiProviders'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -15,11 +15,23 @@ type ClientMessage = { role: string; content: string }
 
 export async function POST(req: NextRequest) {
   const userId = req.headers.get('x-user-id') ?? ''
-  const { messages } = await req.json() as { messages: ClientMessage[] }
+  const { messages, provider } = await req.json() as { messages: ClientMessage[]; provider?: string }
   const question = messages?.filter((m) => m.role === 'user').at(-1)?.content ?? ''
 
   if (!question.trim()) {
     return NextResponse.json({ error: 'Pergunta vazia' }, { status: 400 })
+  }
+
+  const chatProvider = resolveChatProvider(provider)
+
+  if (!chatProvider.ok) {
+    return NextResponse.json(
+      {
+        error: chatProvider.error,
+        provider: chatProvider.providerId,
+      },
+      { status: chatProvider.statusCode },
+    )
   }
 
   const kb = await readKnowledge(userId)
@@ -49,7 +61,7 @@ export async function POST(req: NextRequest) {
     .join('\n\n---\n\n')
 
   const result = streamText({
-    model: anthropic('claude-sonnet-4-5'),
+    model: chatProvider.model,
     system: `Você é o Second Brain do usuário — uma mente artificial pessoal que guarda e conecta conhecimento.
 
 Você tem acesso a fragmentos do que o usuário ensinou. Sua função é:

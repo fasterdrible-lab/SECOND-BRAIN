@@ -6,7 +6,7 @@ USER = 'root'
 PWD  = 'B7f3j1b7@#'
 
 OPENAI_KEY    = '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'
-ANTHROPIC_KEY = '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'
+DEEPSEEK_KEY = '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'
 
 SETUP = r"""#!/bin/bash
 set -e
@@ -22,7 +22,7 @@ git config --global credential.helper ''
 git clone --depth=1 https://github.com/fasterdrible-lab/SECOND-BRAIN.git /srv/second-brain
 
 echo "[3] Configurar .env.local..."
-printf 'OPENAI_API_KEY=__OPENAI__\nANTHROPIC_API_KEY=__ANTHROPIC__\nKNOWLEDGE_DATA_DIR=/srv/second-brain/data\n' > /srv/second-brain/.env.local
+printf 'OPENAI_API_KEY=__OPENAI__\nDEEPSEEK_API_KEY=__DEEPSEEK__\nKNOWLEDGE_DATA_DIR=/srv/second-brain/data\n' > /srv/second-brain/.env.local
 mkdir -p /srv/second-brain/data
 chmod 700 /srv/second-brain/data
 
@@ -66,7 +66,7 @@ nginx -t && systemctl reload nginx
 echo "[DONE] Deploy concluido com sucesso!"
 """
 
-SETUP = SETUP.replace('__OPENAI__', OPENAI_KEY).replace('__ANTHROPIC__', ANTHROPIC_KEY)
+SETUP = SETUP.replace('__OPENAI__', OPENAI_KEY).replace('__DEEPSEEK__', DEEPSEEK_KEY)
 
 def connect():
     c = paramiko.SSHClient()

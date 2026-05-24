@@ -27,7 +27,7 @@ cd "$APP_DIR"
 echo "==> [5/7] Criando .env.local — preencha as chaves depois!"
 cat > "$APP_DIR/.env.local" << 'ENV'
 OPENAI_API_KEY=COLE_SUA_CHAVE_AQUI
-ANTHROPIC_API_KEY=COLE_SUA_CHAVE_AQUI
+DEEPSEEK_API_KEY=COLE_SUA_CHAVE_AQUI
 KNOWLEDGE_DATA_DIR=/srv/second-brain/data
 ENV
 

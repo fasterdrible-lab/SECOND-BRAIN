@@ -12,7 +12,7 @@
 |---|---|
 | Framework | Next.js 16.2.6 (App Router, TypeScript) |
 | Embeddings | OpenAI `text-embedding-3-small` (1536 dims) |
-| Síntese | Anthropic `claude-sonnet-4-5` via AI SDK 4 |
+| Síntese | DeepSeek `deepseek-v4-flash` via AI SDK 4 |
 | Banco de dados | MariaDB 10.11 (mysql2 pool) |
 | Deploy web | Vercel — https://second-brain-three-navy.vercel.app |
 | Deploy VPS | Ubuntu 24.04 / PM2 / Nginx — http://204.168.180.25 |
@@ -43,8 +43,8 @@ npm run dev   # http://localhost:3000
 # Embeddings semânticos (OpenAI)
 OPENAI_API_KEY=sk-...
 
-# Síntese de respostas (Anthropic)
-ANTHROPIC_API_KEY=sk-ant-...
+# Síntese de respostas (DeepSeek)
+DEEPSEEK_API_KEY=sk-...
 
 # MySQL / MariaDB — armazenamento de fragmentos e histórico
 MYSQL_HOST=177.104.186.227
@@ -71,7 +71,7 @@ src/
 │   ├── login/page.tsx               # Página de login
 │   ├── api/
 │   │   ├── ingest/route.ts          # POST — processa texto/arquivo → fragmentos
-│   │   ├── query/route.ts           # POST — busca semântica + Claude (streaming)
+│   │   ├── query/route.ts           # POST — busca semântica + DeepSeek (streaming)
 │   │   ├── upload/route.ts          # POST — upload de PDF/TXT/MD
 │   │   ├── fragments/route.ts       # GET (lista) / DELETE (limpar tudo)
 │   │   ├── fragments/[id]/route.ts  # DELETE fragmento individual
@@ -147,7 +147,7 @@ Proteção por senha única via cookie httpOnly:
 | Aba | Função |
 |---|---|
 | 📚 Aprender | Ensinar por texto, voz ou arquivo (PDF/TXT/MD) |
-| 🔍 Perguntar | Busca semântica + resposta Claude em streaming |
+| 🔍 Perguntar | Busca semântica + resposta DeepSeek em streaming |
 | 🕓 Histórico | Lista de perguntas e respostas anteriores, com delete individual e limpeza total |
 | 🧩 Memória | Lista todos os fragmentos armazenados, com delete individual e limpeza total |
 | ⚙️ Config | Manual do usuário e informações da infraestrutura |
@@ -158,7 +158,7 @@ Proteção por senha única via cookie httpOnly:
 
 ### Vercel (automático via GitHub)
 Push para `main` aciona redeploy automático.  
-Env vars necessárias no painel Vercel: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `MYSQL_*`, `AUTH_PASSWORD`, `AUTH_SECRET`.
+Env vars necessárias no painel Vercel: `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `MYSQL_*`, `AUTH_PASSWORD`, `AUTH_SECRET`.
 
 ### VPS manual
 ```bash
@@ -184,7 +184,7 @@ Não — use o Google Chrome. Usa a Web Speech API, disponível apenas no Chrome
 Pedaço de ≈300–400 palavras gerado ao ensinar. Textos longos são quebrados automaticamente para buscas mais precisas.
 
 **Meus dados saem do meu controle?**  
-Texto vai para OpenAI (embeddings) e Anthropic (respostas). Fragmentos e histórico ficam no MySQL do seu próprio servidor.
+Texto vai para OpenAI (embeddings) e DeepSeek (respostas). Fragmentos e histórico ficam no MySQL do seu próprio servidor.
 
 **Posso desativar a autenticação?**  
 Sim — basta não definir `AUTH_PASSWORD` no `.env.local`.

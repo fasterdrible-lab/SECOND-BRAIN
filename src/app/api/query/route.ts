@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { after } from 'next/server'
 import { streamText } from 'ai'
 import { embedText } from '@/lib/embeddings'
-import { semanticSearch } from '@/lib/search'
+import { lexicalSearch, semanticSearch } from '@/lib/search'
 import { readKnowledge } from '@/lib/knowledge'
 import { saveConversation } from '@/lib/history'
 import { resolveChatProvider } from '@/lib/aiProviders'
@@ -43,8 +43,15 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const queryEmbedding = await embedText(question)
-  const relevant = semanticSearch(queryEmbedding, kb.fragments, 6)
+  let relevant: ReturnType<typeof semanticSearch>
+
+  try {
+    const queryEmbedding = await embedText(question)
+    relevant = semanticSearch(queryEmbedding, kb.fragments, 6)
+  } catch (error) {
+    console.warn('[api/query] embedding lookup failed, using lexical fallback', error)
+    relevant = lexicalSearch(question, kb.fragments, 6)
+  }
 
   if (relevant.length === 0) {
     return NextResponse.json(

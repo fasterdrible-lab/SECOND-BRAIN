@@ -13,6 +13,17 @@ export function cosineSimilarity(a: number[], b: number[]): number {
   return denom === 0 ? 0 : dot / denom
 }
 
+function normalizeText(value: string): string {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+}
+
+function tokenize(value: string): string[] {
+  return normalizeText(value).match(/[a-z0-9]+/g) ?? []
+}
+
 export function semanticSearch(
   queryEmbedding: number[],
   fragments: Fragment[],
@@ -24,4 +35,45 @@ export function semanticSearch(
     .filter((f) => f.similarity >= minScore)
     .sort((a, b) => b.similarity - a.similarity)
     .slice(0, topK)
+}
+
+export function lexicalSearch(
+  query: string,
+  fragments: Fragment[],
+  topK = 6,
+): (Fragment & { similarity: number })[] {
+  const queryTokens = new Set(tokenize(query).filter((token) => token.length > 1))
+
+  if (queryTokens.size === 0) {
+    return fragments
+      .slice(-topK)
+      .map((fragment) => ({ ...fragment, similarity: 0 }))
+  }
+
+  const ranked = fragments
+    .map((fragment) => {
+      const fragmentTokens = new Set(
+        tokenize([fragment.source, fragment.text, ...(fragment.topics ?? [])].join(' ')),
+      )
+
+      let overlap = 0
+      for (const token of queryTokens) {
+        if (fragmentTokens.has(token)) overlap++
+      }
+
+      return {
+        ...fragment,
+        similarity: overlap / queryTokens.size,
+      }
+    })
+    .filter((fragment) => fragment.similarity > 0)
+    .sort((a, b) => b.similarity - a.similarity)
+
+  if (ranked.length > 0) {
+    return ranked.slice(0, topK)
+  }
+
+  return fragments
+    .slice(-topK)
+    .map((fragment) => ({ ...fragment, similarity: 0 }))
 }

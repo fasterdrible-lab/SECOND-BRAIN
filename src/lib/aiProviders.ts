@@ -33,6 +33,7 @@ export const AI_PROVIDERS = [
 ] as const
 
 export type AiProviderId = (typeof AI_PROVIDERS)[number]['id']
+const DEFAULT_PROVIDER_PRIORITY: AiProviderId[] = ['deepseek', 'openai']
 
 type Env = NodeJS.ProcessEnv
 
@@ -55,6 +56,14 @@ export function getProviderStatuses(env: Env = process.env) {
 
 export function getDefaultProviderId(env: Env = process.env): AiProviderId {
   const preferred = env.AI_CHAT_PROVIDER
+
+  for (const providerId of DEFAULT_PROVIDER_PRIORITY) {
+    const providerConfig = getProviderConfig(providerId)
+    if (providerConfig && env[providerConfig.envKey]) {
+      return providerId
+    }
+  }
+
   if (isAiProviderId(preferred)) {
     const preferredConfig = getProviderConfig(preferred)
     if (preferredConfig && env[preferredConfig.envKey]) {

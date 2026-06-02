@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
     })
     res.cookies.set('sb_session', token, {
       httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
       sameSite: 'strict',
       path: '/',
       maxAge: 60 * 60 * 24 * 30,

@@ -7,7 +7,7 @@ from pathlib import Path
 
 HOST = '204.168.180.25'
 USER = 'root'
-PWD  = 'B7f3j1b7@#'
+PWD  = '?+Ym67Y4PTvG'
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SECRETS_FILE = REPO_ROOT.parent / '.secrets' / '.env.local'

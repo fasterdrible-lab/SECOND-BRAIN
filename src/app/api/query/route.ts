@@ -7,6 +7,7 @@ import { rankRelevantFragments } from '@/lib/search'
 import { readKnowledge } from '@/lib/knowledge'
 import { saveConversation } from '@/lib/history'
 import { resolveChatProvider } from '@/lib/aiProviders'
+import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
@@ -15,6 +16,10 @@ type ClientMessage = { role: string; content: string }
 
 export async function POST(req: NextRequest) {
   const userId = req.headers.get('x-user-id') ?? ''
+
+  if (!checkRateLimit(`query:${userId}`, 30, 60_000)) {
+    return rateLimitResponse()
+  }
   const { messages, provider } = await req.json() as { messages: ClientMessage[]; provider?: string }
   const question = messages?.filter((m) => m.role === 'user').at(-1)?.content ?? ''
 

@@ -3,6 +3,7 @@ import { chunkText } from '@/lib/chunker'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
 import { generateTopics } from '@/lib/tagger'
+import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit'
 import type { Fragment } from '@/types/knowledge'
 
 export const runtime = 'nodejs'
@@ -11,6 +12,10 @@ export const maxDuration = 60
 export async function POST(req: NextRequest) {
   try {
   const userId = req.headers.get('x-user-id') ?? ''
+
+  if (!checkRateLimit(`ingest:${userId}`, 20, 60_000)) {
+    return rateLimitResponse()
+  }
   const body = await req.json() as { text?: string; source?: string; sourceType?: Fragment['sourceType'] }
   const { text, source, sourceType } = body
 

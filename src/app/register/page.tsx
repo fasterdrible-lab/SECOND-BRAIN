@@ -18,12 +18,10 @@ export default function RegisterPage() {
     e.preventDefault()
     setError('')
     setSuccess('')
-
     if (!name.trim()) { setError('Nome obrigatório'); return }
     if (!email.trim()) { setError('E-mail obrigatório'); return }
     if (password.length < 8) { setError('Senha deve ter ao menos 8 caracteres'); return }
     if (password !== confirm) { setError('As senhas não coincidem'); return }
-
     setLoading(true)
     try {
       const res = await fetch('/api/auth/register', {
@@ -35,10 +33,8 @@ export default function RegisterPage() {
       if (!res.ok) {
         setError(data.error ?? 'Erro ao criar conta')
       } else if (data.pending) {
-        setSuccess(data.message ?? 'Cadastro enviado. Aguarde liberacao do administrador.')
-        setName('')
-        setPassword('')
-        setConfirm('')
+        setSuccess(data.message ?? 'Cadastro enviado. Aguarde liberação do administrador.')
+        setName(''); setPassword(''); setConfirm('')
       } else {
         window.location.href = '/'
       }
@@ -50,114 +46,137 @@ export default function RegisterPage() {
   }
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-950 p-4">
-      <div className="w-full max-w-md">
+    <div
+      className="min-h-screen flex items-center justify-center px-4 py-10"
+      style={{ background: 'linear-gradient(135deg, #080612 0%, #0D0A24 60%, #080612 100%)' }}
+    >
+      <div className="w-full max-w-sm fade-up">
+        {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-violet-600 mb-4">
-            <svg className="w-8 h-8 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.347.294A3.75 3.75 0 0012 18.75a3.75 3.75 0 00-2.99-1.513l-.347-.293z" />
+          <div className="inline-flex items-center justify-center mx-auto mb-5">
+            <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
+              <polygon points="26,3 47,15 47,37 26,49 5,37 5,15"
+                stroke="#D9A441" strokeWidth="1.5" fill="rgba(217,164,65,0.08)" />
+              <polygon points="26,10 40,18 40,34 26,42 12,34 12,18"
+                stroke="rgba(217,164,65,0.30)" strokeWidth="1" fill="rgba(217,164,65,0.04)" />
+              <text x="26" y="31" textAnchor="middle" fill="#D9A441"
+                fontSize="13" fontWeight="700" fontFamily="inherit" letterSpacing="0.5">SB</text>
             </svg>
           </div>
-          <h1 className="text-2xl font-bold text-white">Second Brain</h1>
-          <p className="text-gray-400 mt-1">Crie sua conta</p>
+          <h1 className="text-2xl font-bold tracking-tight" style={{ color: '#F8F8FC' }}>
+            Criar conta
+          </h1>
+          <p className="text-sm mt-1" style={{ color: 'rgba(248,248,252,0.45)' }}>
+            Second Brain · HEXAGON TECNOLOGIA
+          </p>
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-gray-900 rounded-2xl p-8 space-y-5 border border-gray-800">
-          {error && (
-            <div className="bg-red-900/40 border border-red-700 text-red-300 text-sm rounded-lg px-4 py-3">
-              {error}
-            </div>
-          )}
-          {success && (
-            <div className="bg-green-900/30 border border-green-700 text-green-300 text-sm rounded-lg px-4 py-3">
-              {success}
-            </div>
-          )}
+        <div className="sb-card p-7 space-y-4">
+          {error && <p className="sb-error">{error}</p>}
+          {success && <p className="sb-success">{success}</p>}
 
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1.5">Nome completo</label>
-            <input
-              type="text"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="Seu nome"
-              required
-              autoFocus
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1.5">E-mail</label>
-            <input
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              placeholder="seu@email.com"
-              required
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-            />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1.5">Senha</label>
-            <div className="relative">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: 'rgba(248,248,252,0.55)' }}>
+                Nome completo
+              </label>
               <input
-                type={showPassword ? 'text' : 'password'}
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                placeholder="Minimo 8 caracteres"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Seu nome"
                 required
-                minLength={8}
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 pr-24 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
+                autoFocus
+                className="sb-input"
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword((value) => !value)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md border border-gray-700 px-3 py-1 text-xs font-semibold text-gray-300 hover:text-white"
-              >
-                {showPassword ? 'Ocultar' : 'Mostrar'}
-              </button>
             </div>
-          </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-300 mb-1.5">Confirmar senha</label>
-            <div className="relative">
+            <div>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: 'rgba(248,248,252,0.55)' }}>
+                E-mail
+              </label>
               <input
-                type={showConfirm ? 'text' : 'password'}
-                value={confirm}
-                onChange={e => setConfirm(e.target.value)}
-                placeholder="Repita a senha"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="seu@email.com"
                 required
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-2.5 pr-24 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
+                className="sb-input"
               />
-              <button
-                type="button"
-                onClick={() => setShowConfirm((value) => !value)}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md border border-gray-700 px-3 py-1 text-xs font-semibold text-gray-300 hover:text-white"
-              >
-                {showConfirm ? 'Ocultar' : 'Mostrar'}
-              </button>
             </div>
-          </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-violet-600 hover:bg-violet-500 disabled:bg-violet-800 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-lg transition-colors"
-          >
-            {loading ? 'Criando conta…' : 'Criar conta'}
-          </button>
+            <div>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: 'rgba(248,248,252,0.55)' }}>
+                Senha
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Mínimo 8 caracteres"
+                  required
+                  minLength={8}
+                  className="sb-input"
+                  style={{ paddingRight: '88px' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:bg-[rgba(255,255,255,0.06)]"
+                  style={{ color: 'rgba(248,248,252,0.50)', border: '1px solid rgba(255,255,255,0.10)' }}
+                >
+                  {showPassword ? 'Ocultar' : 'Mostrar'}
+                </button>
+              </div>
+            </div>
 
-          <p className="text-center text-sm text-gray-400">
+            <div>
+              <label className="block text-xs font-medium mb-1.5" style={{ color: 'rgba(248,248,252,0.55)' }}>
+                Confirmar senha
+              </label>
+              <div className="relative">
+                <input
+                  type={showConfirm ? 'text' : 'password'}
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  placeholder="Repita a senha"
+                  required
+                  className="sb-input"
+                  style={{ paddingRight: '88px' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirm((v) => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all hover:bg-[rgba(255,255,255,0.06)]"
+                  style={{ color: 'rgba(248,248,252,0.50)', border: '1px solid rgba(255,255,255,0.10)' }}
+                >
+                  {showConfirm ? 'Ocultar' : 'Mostrar'}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-gold w-full mt-2"
+            >
+              {loading ? 'Criando conta…' : 'Criar conta'}
+            </button>
+          </form>
+
+          <p className="text-center text-sm pt-1" style={{ color: 'rgba(248,248,252,0.45)' }}>
             Já tem uma conta?{' '}
-            <Link href="/login" className="text-violet-400 hover:text-violet-300 font-medium">
+            <Link href="/login" className="font-semibold hover:underline" style={{ color: '#D9A441' }}>
               Entrar
             </Link>
           </p>
-        </form>
+        </div>
+
+        <p className="text-center text-xs mt-6" style={{ color: 'rgba(248,248,252,0.22)' }}>
+          © 2026 HEXAGON TECNOLOGIA
+        </p>
       </div>
-    </main>
+    </div>
   )
 }

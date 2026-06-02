@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import dynamic from 'next/dynamic'
@@ -11,14 +11,8 @@ import remarkGfm from 'remark-gfm'
 type Tab = 'aprender' | 'perguntar' | 'historico' | 'fragmentos' | 'grafo' | 'config'
 type IngestStatus = { type: 'success' | 'error'; message: string } | null
 type AiProviderId = 'deepseek' | 'openai'
-type AiProviderOption = {
-  id: AiProviderId
-  label: string
-  model: string
-  configured: boolean
-}
+type AiProviderOption = { id: AiProviderId; label: string; model: string; configured: boolean }
 
-// Web Speech API type
 declare global {
   interface Window {
     SpeechRecognition: new () => SpeechRecognitionInstance
@@ -26,15 +20,10 @@ declare global {
   }
 }
 interface SpeechRecognitionInstance extends EventTarget {
-  lang: string
-  continuous: boolean
-  interimResults: boolean
-  start(): void
-  stop(): void
-  onstart: (() => void) | null
-  onend: (() => void) | null
-  onresult: ((e: SpeechRecognitionEvent) => void) | null
-  onerror: (() => void) | null
+  lang: string; continuous: boolean; interimResults: boolean
+  start(): void; stop(): void
+  onstart: (() => void) | null; onend: (() => void) | null
+  onresult: ((e: SpeechRecognitionEvent) => void) | null; onerror: (() => void) | null
 }
 interface SpeechRecognitionEvent {
   results: { [index: number]: { [index: number]: { transcript: string } } }
@@ -42,8 +31,6 @@ interface SpeechRecognitionEvent {
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>('aprender')
-
-  // Teach mode
   const [teachText, setTeachText] = useState('')
   const [teachSource, setTeachSource] = useState('')
   const [isIngesting, setIsIngesting] = useState(false)
@@ -57,8 +44,6 @@ export default function Home() {
   const [youtubeInput, setYoutubeInput] = useState('')
   const [isIngestingYoutube, setIsIngestingYoutube] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-
-  // Fragment stats
   const [fragmentCount, setFragmentCount] = useState<number | null>(null)
 
   const refreshCount = useCallback(async () => {
@@ -71,7 +56,6 @@ export default function Home() {
 
   useEffect(() => { refreshCount() }, [refreshCount])
 
-  // Current user profile
   type CurrentUser = { id: string; name: string; email: string; plan: string; role: string; status: string; createdAt: string }
   type ManagedUser = CurrentUser
   const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null)
@@ -104,138 +88,76 @@ export default function Home() {
 
   const handleSaveName = async () => {
     if (!profileName.trim() || profileSaving) return
-    setProfileSaving(true)
-    setProfileMsg(null)
+    setProfileSaving(true); setProfileMsg(null)
     try {
-      const res = await fetch('/api/auth/profile', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: profileName.trim() }),
-      })
+      const res = await fetch('/api/auth/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: profileName.trim() }) })
       const data = await res.json() as { error?: string }
-      if (res.ok) {
-        setCurrentUser((u) => u ? { ...u, name: profileName.trim() } : u)
-        setProfileMsg({ type: 'success', text: 'Nome atualizado com sucesso!' })
-      } else {
-        setProfileMsg({ type: 'error', text: data.error ?? 'Erro ao salvar' })
-      }
-    } catch {
-      setProfileMsg({ type: 'error', text: 'Erro de rede' })
-    } finally {
-      setProfileSaving(false)
-    }
+      if (res.ok) { setCurrentUser((u) => u ? { ...u, name: profileName.trim() } : u); setProfileMsg({ type: 'success', text: 'Nome atualizado com sucesso!' }) }
+      else { setProfileMsg({ type: 'error', text: data.error ?? 'Erro ao salvar' }) }
+    } catch { setProfileMsg({ type: 'error', text: 'Erro de rede' }) }
+    finally { setProfileSaving(false) }
   }
 
   const handleChangePassword = async () => {
     if (newPw.length < 8) { setPwMsg({ type: 'error', text: 'Nova senha deve ter ao menos 8 caracteres' }); return }
     if (newPw !== confirmPw) { setPwMsg({ type: 'error', text: 'As senhas não coincidem' }); return }
-    setPwSaving(true)
-    setPwMsg(null)
+    setPwSaving(true); setPwMsg(null)
     try {
-      const res = await fetch('/api/auth/profile', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ currentPassword: currentPw, newPassword: newPw }),
-      })
+      const res = await fetch('/api/auth/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ currentPassword: currentPw, newPassword: newPw }) })
       const data = await res.json() as { error?: string }
-      if (res.ok) {
-        setPwMsg({ type: 'success', text: 'Senha alterada com sucesso!' })
-        setCurrentPw(''); setNewPw(''); setConfirmPw('')
-        setShowPasswordForm(false)
-      } else {
-        setPwMsg({ type: 'error', text: data.error ?? 'Erro ao alterar senha' })
-      }
-    } catch {
-      setPwMsg({ type: 'error', text: 'Erro de rede' })
-    } finally {
-      setPwSaving(false)
-    }
+      if (res.ok) { setPwMsg({ type: 'success', text: 'Senha alterada com sucesso!' }); setCurrentPw(''); setNewPw(''); setConfirmPw(''); setShowPasswordForm(false) }
+      else { setPwMsg({ type: 'error', text: data.error ?? 'Erro ao alterar senha' }) }
+    } catch { setPwMsg({ type: 'error', text: 'Erro de rede' }) }
+    finally { setPwSaving(false) }
   }
 
   const loadManagedUsers = useCallback(async () => {
     if (currentUser?.role !== 'admin') return
-    setUsersLoading(true)
-    setUsersMsg(null)
+    setUsersLoading(true); setUsersMsg(null)
     try {
       const res = await fetch('/api/admin/users')
       const data = await res.json() as { users?: ManagedUser[]; error?: string }
-      if (res.ok) {
-        setManagedUsers(data.users ?? [])
-      } else {
-        setUsersMsg({ type: 'error', text: data.error ?? 'Erro ao carregar usuarios' })
-      }
-    } catch {
-      setUsersMsg({ type: 'error', text: 'Erro de rede ao carregar usuarios' })
-    } finally {
-      setUsersLoading(false)
-    }
+      if (res.ok) { setManagedUsers(data.users ?? []) }
+      else { setUsersMsg({ type: 'error', text: data.error ?? 'Erro ao carregar usuarios' }) }
+    } catch { setUsersMsg({ type: 'error', text: 'Erro de rede ao carregar usuarios' }) }
+    finally { setUsersLoading(false) }
   }, [currentUser?.role])
 
   useEffect(() => {
-    if (tab === 'config' && currentUser?.role === 'admin' && usersSectionOpen) {
-      loadManagedUsers()
-    }
+    if (tab === 'config' && currentUser?.role === 'admin' && usersSectionOpen) loadManagedUsers()
   }, [tab, currentUser?.role, usersSectionOpen, loadManagedUsers])
 
   const updateManagedUser = async (userId: string, body: Record<string, string>, successText: string) => {
-    setUserActionId(userId)
-    setUsersMsg(null)
+    setUserActionId(userId); setUsersMsg(null)
     try {
-      const res = await fetch(`/api/admin/users/${userId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      })
+      const res = await fetch(`/api/admin/users/${userId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
       const data = await res.json() as { error?: string }
-      if (res.ok) {
-        setUsersMsg({ type: 'success', text: successText })
-        await loadManagedUsers()
-      } else {
-        setUsersMsg({ type: 'error', text: data.error ?? 'Nao foi possivel atualizar usuario' })
-      }
-    } catch {
-      setUsersMsg({ type: 'error', text: 'Erro de rede ao atualizar usuario' })
-    } finally {
-      setUserActionId(null)
-    }
+      if (res.ok) { setUsersMsg({ type: 'success', text: successText }); await loadManagedUsers() }
+      else { setUsersMsg({ type: 'error', text: data.error ?? 'Nao foi possivel atualizar usuario' }) }
+    } catch { setUsersMsg({ type: 'error', text: 'Erro de rede ao atualizar usuario' }) }
+    finally { setUserActionId(null) }
   }
 
   const resetManagedUserPassword = async (user: ManagedUser) => {
     const password = window.prompt(`Nova senha para ${user.name} (minimo 8 caracteres):`)
     if (password === null) return
-    if (password.length < 8) {
-      setUsersMsg({ type: 'error', text: 'A nova senha deve ter pelo menos 8 caracteres' })
-      return
-    }
+    if (password.length < 8) { setUsersMsg({ type: 'error', text: 'A nova senha deve ter pelo menos 8 caracteres' }); return }
     await updateManagedUser(user.id, { password }, 'Senha redefinida com sucesso.')
   }
 
   const deleteManagedUser = async (user: ManagedUser) => {
     const confirmed = window.confirm(`Excluir permanentemente o usuario ${user.name}? Essa acao apaga historico e fragmentos vinculados.`)
     if (!confirmed) return
-
-    setUserActionId(user.id)
-    setUsersMsg(null)
+    setUserActionId(user.id); setUsersMsg(null)
     try {
-      const res = await fetch(`/api/admin/users/${user.id}`, {
-        method: 'DELETE',
-        headers: { 'x-user-id': currentUser?.id ?? '' },
-      })
+      const res = await fetch(`/api/admin/users/${user.id}`, { method: 'DELETE', headers: { 'x-user-id': currentUser?.id ?? '' } })
       const data = await res.json() as { error?: string }
-      if (res.ok) {
-        setUsersMsg({ type: 'success', text: 'Usuario excluido com sucesso.' })
-        await loadManagedUsers()
-      } else {
-        setUsersMsg({ type: 'error', text: data.error ?? 'Nao foi possivel excluir usuario' })
-      }
-    } catch {
-      setUsersMsg({ type: 'error', text: 'Erro de rede ao excluir usuario' })
-    } finally {
-      setUserActionId(null)
-    }
+      if (res.ok) { setUsersMsg({ type: 'success', text: 'Usuario excluido com sucesso.' }); await loadManagedUsers() }
+      else { setUsersMsg({ type: 'error', text: data.error ?? 'Nao foi possivel excluir usuario' }) }
+    } catch { setUsersMsg({ type: 'error', text: 'Erro de rede ao excluir usuario' }) }
+    finally { setUserActionId(null) }
   }
 
-  // Query mode
   const [isListeningQuery, setIsListeningQuery] = useState(false)
   const [queryError, setQueryError] = useState<string | null>(null)
   const [selectedProvider, setSelectedProvider] = useState<AiProviderId>('deepseek')
@@ -247,10 +169,7 @@ export default function Home() {
     try {
       const res = await fetch('/api/ai/providers')
       if (!res.ok) return
-      const data = await res.json() as {
-        providers?: AiProviderOption[]
-        selectedProvider?: AiProviderId
-      }
+      const data = await res.json() as { providers?: AiProviderOption[]; selectedProvider?: AiProviderId }
       setProviderOptions(data.providers ?? [])
       if (data.selectedProvider) setSelectedProvider(data.selectedProvider)
     } catch { /* nao bloqueia */ }
@@ -258,18 +177,14 @@ export default function Home() {
 
   useEffect(() => { loadAiProviders() }, [loadAiProviders])
 
-  const configuredProviders = useMemo(
-    () => providerOptions.filter((provider) => provider.configured),
-    [providerOptions],
-  )
-
-  const activeProvider = providerOptions.find((provider) => provider.id === selectedProvider)
+  const configuredProviders = useMemo(() => providerOptions.filter((p) => p.configured), [providerOptions])
+  const activeProvider = providerOptions.find((p) => p.id === selectedProvider)
   const activeProviderLabel = activeProvider?.label ?? (selectedProvider === 'openai' ? 'OpenAI' : 'DeepSeek')
 
   const getNextProviderId = useCallback((currentProvider: AiProviderId) => {
     if (configuredProviders.length < 2) return null
-    const currentIndex = configuredProviders.findIndex((provider) => provider.id === currentProvider)
-    return configuredProviders[(currentIndex + 1) % configuredProviders.length].id
+    const idx = configuredProviders.findIndex((p) => p.id === currentProvider)
+    return configuredProviders[(idx + 1) % configuredProviders.length].id
   }, [configuredProviders])
 
   const { messages, input, handleInputChange, handleSubmit, isLoading, setInput, setMessages, append, reload } = useChat({
@@ -279,12 +194,7 @@ export default function Home() {
     keepLastMessageOnError: true,
     onError: (err) => {
       let message = `${activeProviderLabel} falhou ao consultar o Second Brain.`
-      try {
-        const parsed = JSON.parse(err.message) as { error?: string }
-        message = parsed.error ?? message
-      } catch {
-        // Mantem a mensagem segura e amigavel.
-      }
+      try { const parsed = JSON.parse(err.message) as { error?: string }; message = parsed.error ?? message } catch { /* safe */ }
       setQueryError(message)
     },
     onFinish: () => setQueryError(null),
@@ -297,206 +207,114 @@ export default function Home() {
   }
 
   const handleSwitchProvider = () => {
-    const nextProvider = getNextProviderId(selectedProvider)
-    if (!nextProvider) {
-      setQueryError('Nao ha outra API configurada para alternar.')
-      return
-    }
-
-    setSelectedProvider(nextProvider)
-    setQueryError(null)
+    const next = getNextProviderId(selectedProvider)
+    if (!next) { setQueryError('Nao ha outra API configurada para alternar.'); return }
+    setSelectedProvider(next); setQueryError(null)
   }
 
   const handleSwitchProviderAndRetry = async () => {
-    const nextProvider = getNextProviderId(selectedProvider)
-    if (!nextProvider) {
-      setQueryError('Nao ha outra API configurada para tentar novamente.')
-      return
-    }
-
-    const lastUserMessage = [...messages].reverse().find((message) => message.role === 'user')
-    const question = lastUserMessage?.content || lastQueryText
-
-    if (!question.trim()) {
-      setQueryError('Nao encontrei a ultima pergunta para tentar novamente.')
-      return
-    }
-
-    setSelectedProvider(nextProvider)
-    setQueryError(null)
-
-    if (messages.at(-1)?.role === 'user') {
-      await reload({ body: { provider: nextProvider } })
-      return
-    }
-
-    await append({ role: 'user', content: question }, { body: { provider: nextProvider } })
+    const next = getNextProviderId(selectedProvider)
+    if (!next) { setQueryError('Nao ha outra API configurada para tentar novamente.'); return }
+    const lastUser = [...messages].reverse().find((m) => m.role === 'user')
+    const question = lastUser?.content || lastQueryText
+    if (!question.trim()) { setQueryError('Nao encontrei a ultima pergunta para tentar novamente.'); return }
+    setSelectedProvider(next); setQueryError(null)
+    if (messages.at(-1)?.role === 'user') { await reload({ body: { provider: next } }); return }
+    await append({ role: 'user', content: question }, { body: { provider: next } })
   }
 
-  useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
-  }, [messages, isLoading])
+  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages, isLoading])
 
-  // Voice helper
-  const startVoice = useCallback(
-    (onResult: (text: string) => void, setListening: (v: boolean) => void) => {
-      if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-        alert('Reconhecimento de voz nao suportado. Use o Google Chrome.')
-        return
-      }
-      const SR = window.SpeechRecognition ?? window.webkitSpeechRecognition
-      const rec = new SR()
-      rec.lang = 'pt-BR'
-      rec.continuous = false
-      rec.interimResults = false
-      rec.onstart = () => setListening(true)
-      rec.onend = () => setListening(false)
-      rec.onerror = () => setListening(false)
-      rec.onresult = (e) => onResult(e.results[0][0].transcript)
-      rec.start()
-    },
-    [],
-  )
+  const startVoice = useCallback((onResult: (text: string) => void, setListening: (v: boolean) => void) => {
+    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+      alert('Reconhecimento de voz nao suportado. Use o Google Chrome.'); return
+    }
+    const SR = window.SpeechRecognition ?? window.webkitSpeechRecognition
+    const rec = new SR()
+    rec.lang = 'pt-BR'; rec.continuous = false; rec.interimResults = false
+    rec.onstart = () => setListening(true)
+    rec.onend = () => setListening(false)
+    rec.onerror = () => setListening(false)
+    rec.onresult = (e) => onResult(e.results[0][0].transcript)
+    rec.start()
+  }, [])
 
-  // Ingest text
   const handleIngest = async () => {
     if (!teachText.trim() || isIngesting) return
-    setIsIngesting(true)
-    setIngestStatus(null)
+    setIsIngesting(true); setIngestStatus(null)
     try {
-      const res = await fetch('/api/ingest', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: teachText,
-          source: teachSource.trim() || 'anotacao manual',
-          sourceType: 'text',
-        }),
-      })
+      const res = await fetch('/api/ingest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: teachText, source: teachSource.trim() || 'anotacao manual', sourceType: 'text' }) })
       let data: { saved?: number; topics?: string[]; error?: string } = {}
       try { data = await res.json() } catch { /* non-JSON */ }
       if (res.ok) {
         const tagLine = data.topics?.length ? ` Tópicos: ${data.topics.join(', ')}.` : ''
         setIngestStatus({ type: 'success', message: `Aprendi! Criei ${data.saved} fragmento${data.saved !== 1 ? 's' : ''} de conhecimento.${tagLine}` })
-        setTeachText('')
-        setTeachSource('')
-        refreshCount()
-      } else {
-        setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` })
-      }
-    } catch (err) {
-      setIngestStatus({ type: 'error', message: `Erro de rede: ${err instanceof Error ? err.message : String(err)}` })
-    } finally {
-      setIsIngesting(false)
-    }
+        setTeachText(''); setTeachSource(''); refreshCount()
+      } else { setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` }) }
+    } catch (err) { setIngestStatus({ type: 'error', message: `Erro de rede: ${err instanceof Error ? err.message : String(err)}` }) }
+    finally { setIsIngesting(false) }
   }
 
-  // Upload file
   const handleFileUpload = async (file: File) => {
-    setIsUploading(true)
-    setIngestStatus(null)
-    const formData = new FormData()
-    formData.append('file', file)
+    setIsUploading(true); setIngestStatus(null)
+    const formData = new FormData(); formData.append('file', file)
     try {
       const res = await fetch('/api/upload', { method: 'POST', body: formData })
       let data: { saved?: number; fileName?: string; topics?: string[]; error?: string } = {}
       try { data = await res.json() } catch { /* non-JSON */ }
       if (res.ok) {
         const tagLine = data.topics?.length ? ` Tópicos: ${data.topics.join(', ')}.` : ''
-        setIngestStatus({ type: 'success', message: `"${data.fileName}" processado! ${data.saved} fragmentos criados.${tagLine}` })
-        refreshCount()
-      } else {
-        setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` })
-      }
-    } catch {
-      setIngestStatus({ type: 'error', message: 'Erro ao enviar arquivo.' })
-    } finally {
-      setIsUploading(false)
-      if (fileInputRef.current) fileInputRef.current.value = ''
-    }
+        setIngestStatus({ type: 'success', message: `"${data.fileName}" processado! ${data.saved} fragmentos criados.${tagLine}` }); refreshCount()
+      } else { setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` }) }
+    } catch { setIngestStatus({ type: 'error', message: 'Erro ao enviar arquivo.' }) }
+    finally { setIsUploading(false); if (fileInputRef.current) fileInputRef.current.value = '' }
   }
 
-  // Upload audio → Whisper
   const handleAudioUpload = async (file: File) => {
-    setIsUploadingAudio(true)
-    setIngestStatus(null)
-    const formData = new FormData()
-    formData.append('file', file)
+    setIsUploadingAudio(true); setIngestStatus(null)
+    const formData = new FormData(); formData.append('file', file)
     try {
       const res = await fetch('/api/ingest/audio', { method: 'POST', body: formData })
       let data: { saved?: number; fileName?: string; topics?: string[]; chars?: number; error?: string } = {}
       try { data = await res.json() } catch { /* non-JSON */ }
       if (res.ok) {
         const tagLine = data.topics?.length ? ` Tópicos: ${data.topics.join(', ')}.` : ''
-        setIngestStatus({ type: 'success', message: `"${data.fileName}" transcrito! ${data.chars?.toLocaleString('pt-BR')} caracteres → ${data.saved} fragmentos.${tagLine}` })
-        refreshCount()
-      } else {
-        setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` })
-      }
-    } catch {
-      setIngestStatus({ type: 'error', message: 'Erro ao enviar áudio.' })
-    } finally {
-      setIsUploadingAudio(false)
-    }
+        setIngestStatus({ type: 'success', message: `"${data.fileName}" transcrito! ${data.chars?.toLocaleString('pt-BR')} caracteres → ${data.saved} fragmentos.${tagLine}` }); refreshCount()
+      } else { setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` }) }
+    } catch { setIngestStatus({ type: 'error', message: 'Erro ao enviar áudio.' }) }
+    finally { setIsUploadingAudio(false) }
   }
 
-  // Ingest URL
   const handleIngestUrl = async () => {
     if (!urlInput.trim() || isIngestingUrl) return
-    setIsIngestingUrl(true)
-    setIngestStatus(null)
+    setIsIngestingUrl(true); setIngestStatus(null)
     try {
-      const res = await fetch('/api/ingest/url', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: urlInput.trim() }),
-      })
+      const res = await fetch('/api/ingest/url', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: urlInput.trim() }) })
       let data: { saved?: number; title?: string; topics?: string[]; error?: string } = {}
       try { data = await res.json() } catch { /* non-JSON */ }
       if (res.ok) {
         const tagLine = data.topics?.length ? ` Tópicos: ${data.topics.join(', ')}.` : ''
-        setIngestStatus({ type: 'success', message: `"${data.title}" processado! ${data.saved} fragmentos criados.${tagLine}` })
-        setUrlInput('')
-        refreshCount()
-      } else {
-        setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` })
-      }
-    } catch (err) {
-      setIngestStatus({ type: 'error', message: `Erro de rede: ${err instanceof Error ? err.message : String(err)}` })
-    } finally {
-      setIsIngestingUrl(false)
-    }
+        setIngestStatus({ type: 'success', message: `"${data.title}" processado! ${data.saved} fragmentos criados.${tagLine}` }); setUrlInput(''); refreshCount()
+      } else { setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` }) }
+    } catch (err) { setIngestStatus({ type: 'error', message: `Erro de rede: ${err instanceof Error ? err.message : String(err)}` }) }
+    finally { setIsIngestingUrl(false) }
   }
 
-  // Ingest YouTube
   const handleIngestYoutube = async () => {
     if (!youtubeInput.trim() || isIngestingYoutube) return
-    setIsIngestingYoutube(true)
-    setIngestStatus(null)
+    setIsIngestingYoutube(true); setIngestStatus(null)
     try {
-      const res = await fetch('/api/ingest/youtube', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: youtubeInput.trim() }),
-      })
+      const res = await fetch('/api/ingest/youtube', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: youtubeInput.trim() }) })
       let data: { saved?: number; videoId?: string; topics?: string[]; error?: string } = {}
       try { data = await res.json() } catch { /* non-JSON */ }
       if (res.ok) {
         const tagLine = data.topics?.length ? ` Tópicos: ${data.topics.join(', ')}.` : ''
-        setIngestStatus({ type: 'success', message: `Transcrição do vídeo processada! ${data.saved} fragmentos criados.${tagLine}` })
-        setYoutubeInput('')
-        refreshCount()
-      } else {
-        setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` })
-      }
-    } catch (err) {
-      setIngestStatus({ type: 'error', message: `Erro de rede: ${err instanceof Error ? err.message : String(err)}` })
-    } finally {
-      setIsIngestingYoutube(false)
-    }
+        setIngestStatus({ type: 'success', message: `Transcrição do vídeo processada! ${data.saved} fragmentos criados.${tagLine}` }); setYoutubeInput(''); refreshCount()
+      } else { setIngestStatus({ type: 'error', message: data.error ?? `Erro do servidor (${res.status})` }) }
+    } catch (err) { setIngestStatus({ type: 'error', message: `Erro de rede: ${err instanceof Error ? err.message : String(err)}` }) }
+    finally { setIsIngestingYoutube(false) }
   }
 
-  // History tab
   type Conversation = { id: string; question: string; answer: string; createdAt: string }
   const [conversations, setConversations] = useState<Conversation[]>([])
   const [loadingHistory, setLoadingHistory] = useState(false)
@@ -509,21 +327,12 @@ export default function Home() {
   const filteredConversations = useMemo(() => {
     const now = new Date()
     return conversations.filter((c) => {
-      if (historySearch.trim()) {
-        const q = historySearch.toLowerCase()
-        if (!c.question.toLowerCase().includes(q) && !c.answer.toLowerCase().includes(q)) return false
-      }
+      if (historySearch.trim()) { const q = historySearch.toLowerCase(); if (!c.question.toLowerCase().includes(q) && !c.answer.toLowerCase().includes(q)) return false }
       if (historyDateFilter !== 'all') {
         const d = new Date(c.createdAt)
-        if (historyDateFilter === 'today') {
-          if (d.toDateString() !== now.toDateString()) return false
-        } else if (historyDateFilter === 'week') {
-          const weekAgo = new Date(now); weekAgo.setDate(now.getDate() - 7)
-          if (d < weekAgo) return false
-        } else if (historyDateFilter === 'month') {
-          const monthAgo = new Date(now); monthAgo.setMonth(now.getMonth() - 1)
-          if (d < monthAgo) return false
-        }
+        if (historyDateFilter === 'today' && d.toDateString() !== now.toDateString()) return false
+        if (historyDateFilter === 'week') { const wa = new Date(now); wa.setDate(now.getDate() - 7); if (d < wa) return false }
+        if (historyDateFilter === 'month') { const ma = new Date(now); ma.setMonth(now.getMonth() - 1); if (d < ma) return false }
       }
       return true
     })
@@ -531,42 +340,25 @@ export default function Home() {
 
   const loadHistory = useCallback(async () => {
     setLoadingHistory(true)
-    try {
-      const res = await fetch('/api/history')
-      const data = await res.json() as { conversations: Conversation[] }
-      setConversations(data.conversations ?? [])
-    } finally {
-      setLoadingHistory(false)
-    }
+    try { const res = await fetch('/api/history'); const data = await res.json() as { conversations: Conversation[] }; setConversations(data.conversations ?? []) }
+    finally { setLoadingHistory(false) }
   }, [])
 
-  useEffect(() => {
-    if (tab === 'historico') loadHistory()
-  }, [tab, loadHistory])
+  useEffect(() => { if (tab === 'historico') loadHistory() }, [tab, loadHistory])
 
   const handleClearHistory = async () => {
     if (!confirmClearHistory) { setConfirmClearHistory(true); return }
-    await fetch('/api/history', { method: 'DELETE' })
-    setConversations([])
-    setConfirmClearHistory(false)
+    await fetch('/api/history', { method: 'DELETE' }); setConversations([]); setConfirmClearHistory(false)
   }
 
   const handleDeleteConversation = async (id: string) => {
     setDeletingConvId(id)
-    try {
-      await fetch(`/api/history/${id}`, { method: 'DELETE' })
-      setConversations((prev) => prev.filter((c) => c.id !== id))
-    } finally {
-      setDeletingConvId(null)
-    }
+    try { await fetch(`/api/history/${id}`, { method: 'DELETE' }); setConversations((prev) => prev.filter((c) => c.id !== id)) }
+    finally { setDeletingConvId(null) }
   }
 
-  const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' })
-    window.location.href = '/login'
-  }
+  const handleLogout = async () => { await fetch('/api/auth/logout', { method: 'POST' }); window.location.href = '/login' }
 
-  // Fragments tab
   const [fragments, setFragments] = useState<{ id: string; text: string; source: string; sourceType: string; createdAt: string }[]>([])
   const [loadingFragments, setLoadingFragments] = useState(false)
   const [confirmClear, setConfirmClear] = useState(false)
@@ -574,113 +366,116 @@ export default function Home() {
 
   const loadFragments = useCallback(async () => {
     setLoadingFragments(true)
-    try {
-      const res = await fetch('/api/fragments')
-      const data = await res.json() as { fragments: typeof fragments }
-      setFragments(data.fragments)
-    } finally {
-      setLoadingFragments(false)
-    }
+    try { const res = await fetch('/api/fragments'); const data = await res.json() as { fragments: typeof fragments }; setFragments(data.fragments) }
+    finally { setLoadingFragments(false) }
   }, [])
 
-  useEffect(() => {
-    if (tab === 'fragmentos') loadFragments()
-  }, [tab, loadFragments])
+  useEffect(() => { if (tab === 'fragmentos') loadFragments() }, [tab, loadFragments])
 
   const handleClear = async () => {
     if (!confirmClear) { setConfirmClear(true); return }
-    await fetch('/api/fragments', { method: 'DELETE' })
-    setFragments([])
-    setFragmentCount(0)
-    setConfirmClear(false)
+    await fetch('/api/fragments', { method: 'DELETE' }); setFragments([]); setFragmentCount(0); setConfirmClear(false)
   }
 
   const handleDeleteFragment = async (id: string) => {
     setDeletingId(id)
-    try {
-      await fetch(`/api/fragments/${id}`, { method: 'DELETE' })
-      setFragments((prev) => prev.filter((f) => f.id !== id))
-      setFragmentCount((prev) => (prev !== null ? prev - 1 : null))
-    } finally {
-      setDeletingId(null)
-    }
+    try { await fetch(`/api/fragments/${id}`, { method: 'DELETE' }); setFragments((prev) => prev.filter((f) => f.id !== id)); setFragmentCount((prev) => (prev !== null ? prev - 1 : null)) }
+    finally { setDeletingId(null) }
   }
 
+  // ─── RENDER ───────────────────────────────────────────────────────────────
+
+  const tabs: { id: Tab; label: string }[] = [
+    { id: 'aprender',   label: 'Aprender' },
+    { id: 'perguntar',  label: 'Perguntar' },
+    { id: 'historico',  label: 'Histórico' },
+    { id: 'fragmentos', label: 'Memória' },
+    { id: 'grafo',      label: 'Grafo' },
+    { id: 'config',     label: 'Config' },
+  ]
+
   return (
-    <div className="min-h-screen bg-gray-950 text-gray-100 flex flex-col">
-      <header className="border-b border-gray-800 px-6 py-4 shrink-0">
+    <div className="min-h-screen flex flex-col" style={{ background: 'linear-gradient(160deg, #080612 0%, #0D0A24 50%, #080612 100%)', backgroundAttachment: 'fixed' }}>
+
+      {/* ── HEADER ─────────────────────────────────────────────────────── */}
+      <header
+        className="shrink-0 px-6 py-3.5"
+        style={{ background: 'rgba(8,6,18,0.88)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', borderBottom: '1px solid rgba(255,255,255,0.07)' }}
+      >
         <div className="max-w-4xl mx-auto flex items-center gap-3">
-          <div className="w-9 h-9 bg-violet-600 rounded-xl flex items-center justify-center shadow-lg">
-            <span className="text-white text-sm font-bold">SB</span>
-          </div>
+          <svg width="34" height="34" viewBox="0 0 34 34" fill="none" className="flex-shrink-0">
+            <polygon points="17,2 30,9 30,25 17,32 4,25 4,9" stroke="#D9A441" strokeWidth="1.2" fill="rgba(217,164,65,0.10)" />
+            <polygon points="17,7 25,12 25,22 17,27 9,22 9,12" stroke="rgba(217,164,65,0.28)" strokeWidth="0.8" fill="rgba(217,164,65,0.04)" />
+            <text x="17" y="21" textAnchor="middle" fill="#D9A441" fontSize="8" fontWeight="700" fontFamily="inherit" letterSpacing="0.3">SB</text>
+          </svg>
           <div>
-            <h1 className="text-lg font-bold text-white leading-tight">Second Brain</h1>
-            <p className="text-xs text-gray-500">sua mente artificial pessoal</p>
+            <h1 className="text-sm font-bold leading-tight" style={{ color: '#F8F8FC' }}>Second Brain</h1>
+            <p className="text-xs leading-none mt-0.5" style={{ color: 'rgba(248,248,252,0.38)' }}>sua mente artificial pessoal</p>
           </div>
           {fragmentCount !== null && (
-            <span className="ml-auto text-xs text-gray-500 bg-gray-900 px-3 py-1 rounded-full border border-gray-800">
-              {fragmentCount} fragmento{fragmentCount !== 1 ? 's' : ''} de conhecimento
-            </span>
+            <span className="badge-gold ml-auto">{fragmentCount} fragmento{fragmentCount !== 1 ? 's' : ''}</span>
           )}
           <button
             onClick={handleLogout}
-            className="text-xs text-gray-600 hover:text-gray-400 ml-2 px-2 py-1 rounded-lg hover:bg-gray-900 transition-all"
-            title="Sair"
+            className="text-xs px-3 py-1.5 rounded-lg transition-all hover:bg-[rgba(255,255,255,0.06)]"
+            style={{ color: 'rgba(248,248,252,0.38)', border: '1px solid rgba(255,255,255,0.08)' }}
           >
-            🔒 Sair
+            Sair
           </button>
         </div>
       </header>
 
+      {/* ── TABS ───────────────────────────────────────────────────────── */}
       <div className="max-w-4xl mx-auto w-full px-6 pt-5 shrink-0">
-        <div className="flex gap-1 bg-gray-900 p-1 rounded-xl w-fit border border-gray-800">
-          {(
-            [
-              { id: 'aprender', icon: '📚', label: 'Aprender' },
-              { id: 'perguntar', icon: '🔍', label: 'Perguntar' },
-              { id: 'historico', icon: '📜', label: 'Histórico' },
-              { id: 'fragmentos', icon: '🧩', label: 'Memoria' },
-              { id: 'grafo', icon: '🕸️', label: 'Grafo' },
-              { id: 'config', icon: '⚙️', label: 'Config' },
-            ] as { id: Tab; icon: string; label: string }[]
-          ).map((t) => (
+        <div
+          className="flex gap-0.5 p-1 rounded-xl w-fit overflow-x-auto"
+          style={{ background: 'rgba(13,10,36,0.82)', border: '1px solid rgba(255,255,255,0.07)', backdropFilter: 'blur(12px)' }}
+        >
+          {tabs.map((t) => (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
-              className={`px-5 py-2 rounded-lg text-sm font-medium transition-all ${
-                tab === t.id ? 'bg-violet-600 text-white shadow' : 'text-gray-400 hover:text-gray-200'
-              }`}
+              className="px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap"
+              style={tab === t.id
+                ? { background: 'linear-gradient(135deg, #D9A441 0%, #F2C879 100%)', color: '#080612', fontWeight: 600 }
+                : { color: 'rgba(248,248,252,0.50)' }
+              }
             >
-              {t.icon} {t.label}
+              {t.label}
             </button>
           ))}
         </div>
       </div>
 
+      {/* ── MAIN ───────────────────────────────────────────────────────── */}
       <main className="max-w-4xl mx-auto w-full px-6 py-6 flex-1 flex flex-col">
 
-        {/* APRENDER */}
+        {/* ══ APRENDER ═══════════════════════════════════════════════════ */}
         {tab === 'aprender' && (
-          <div className="space-y-5">
+          <div className="space-y-4 fade-up">
             <div>
-              <h2 className="text-2xl font-bold text-white">Ensine algo novo</h2>
-              <p className="text-gray-400 text-sm mt-1">Cole texto, fale por voz, cole um link, video do YouTube ou faca upload de um arquivo.</p>
+              <h2 className="text-xl font-semibold tracking-tight" style={{ color: '#F8F8FC' }}>Ensine algo novo</h2>
+              <p className="text-sm mt-1" style={{ color: 'rgba(248,248,252,0.50)' }}>Cole texto, fale por voz, cole um link, vídeo do YouTube ou faça upload de um arquivo.</p>
             </div>
 
             <div className="relative">
               <textarea
                 value={teachText}
                 onChange={(e) => setTeachText(e.target.value)}
-                placeholder="O que voce quer ensinar? Cole um texto, transcricao, ideia, conceito..."
+                placeholder="O que você quer ensinar? Cole um texto, transcrição, ideia, conceito..."
                 rows={7}
-                className="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 pr-14 text-gray-100 placeholder-gray-600 focus:outline-none focus:border-violet-500 resize-none transition-colors"
+                className="sb-input"
+                style={{ paddingRight: '52px' }}
               />
               <button
                 type="button"
                 onClick={() => startVoice((t) => setTeachText((prev) => (prev ? prev + '\n' + t : t)), setIsListeningTeach)}
-                className={`absolute bottom-3 right-3 p-2.5 rounded-xl transition-all ${
-                  isListeningTeach ? 'bg-red-500 text-white animate-pulse' : 'bg-gray-800 text-gray-400 hover:bg-gray-700'
-                }`}
+                className="absolute bottom-3 right-3 w-9 h-9 rounded-xl flex items-center justify-center transition-all text-base"
+                style={isListeningTeach
+                  ? { background: 'rgba(248,113,113,0.20)', border: '1px solid rgba(248,113,113,0.40)', color: '#F87171' }
+                  : { background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)', color: 'rgba(248,248,252,0.50)' }
+                }
+                title={isListeningTeach ? 'Gravando...' : 'Falar'}
               >
                 🎤
               </button>
@@ -690,152 +485,94 @@ export default function Home() {
               type="text"
               value={teachSource}
               onChange={(e) => setTeachSource(e.target.value)}
-              placeholder="Fonte (opcional): nome do livro, artigo, reuniao..."
-              className="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-gray-100 placeholder-gray-600 focus:outline-none focus:border-violet-500 transition-colors"
+              placeholder="Fonte (opcional): nome do livro, artigo, reunião..."
+              className="sb-input"
             />
 
-            <button
-              onClick={handleIngest}
-              disabled={isIngesting || !teachText.trim()}
-              className="w-full py-3 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all"
-            >
-              {isIngesting ? 'Aprendendo...' : '🧠 Ensinar ao Second Brain'}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => { setTeachText(''); setTeachSource(''); setIngestStatus(null) }}
-              className="w-full py-2.5 bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-gray-200 text-sm font-medium rounded-xl border border-gray-700 transition-all"
-            >
-              🔄 Limpar tela
-            </button>
-
-            <div className="flex items-center gap-3">
-              <div className="flex-1 border-t border-gray-800" />
-              <span className="text-xs text-gray-600">ou cole um link</span>
-              <div className="flex-1 border-t border-gray-800" />
-            </div>
-
-            <div className="flex gap-2">
-              <input
-                type="url"
-                value={urlInput}
-                onChange={(e) => setUrlInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleIngestUrl() }}
-                placeholder="https://exemplo.com/artigo"
-                className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-gray-100 placeholder-gray-600 focus:outline-none focus:border-violet-500 transition-colors"
-                disabled={isIngestingUrl}
-              />
+            <div className="flex gap-3">
+              <button onClick={handleIngest} disabled={isIngesting || !teachText.trim()} className="btn-gold flex-1">
+                {isIngesting ? 'Aprendendo…' : '🧠 Ensinar ao Second Brain'}
+              </button>
               <button
-                onClick={handleIngestUrl}
-                disabled={isIngestingUrl || !urlInput.trim()}
-                className="px-5 py-3 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shrink-0"
+                type="button"
+                onClick={() => { setTeachText(''); setTeachSource(''); setIngestStatus(null) }}
+                className="btn-outline px-4"
               >
-                {isIngestingUrl ? '⟳' : '🌐'}
+                Limpar
               </button>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="flex-1 border-t border-gray-800" />
-              <span className="text-xs text-gray-600">ou cole um link do YouTube</span>
-              <div className="flex-1 border-t border-gray-800" />
-            </div>
+            <div className="sb-divider">ou cole um link</div>
 
             <div className="flex gap-2">
-              <input
-                type="url"
-                value={youtubeInput}
-                onChange={(e) => setYoutubeInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === 'Enter') handleIngestYoutube() }}
-                placeholder="https://youtube.com/watch?v=..."
-                className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 text-gray-100 placeholder-gray-600 focus:outline-none focus:border-red-500 transition-colors"
-                disabled={isIngestingYoutube}
-              />
-              <button
-                onClick={handleIngestYoutube}
-                disabled={isIngestingYoutube || !youtubeInput.trim()}
-                className="px-5 py-3 bg-red-700 hover:bg-red-600 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all shrink-0"
-              >
-                {isIngestingYoutube ? '⟳' : '▶️'}
+              <input type="url" value={urlInput} onChange={(e) => setUrlInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') handleIngestUrl() }} placeholder="https://exemplo.com/artigo" className="sb-input" disabled={isIngestingUrl} />
+              <button onClick={handleIngestUrl} disabled={isIngestingUrl || !urlInput.trim()} className="btn-gold px-5 shrink-0">
+                {isIngestingUrl ? '…' : '🌐'}
               </button>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="flex-1 border-t border-gray-800" />
-              <span className="text-xs text-gray-600">ou envie um arquivo</span>
-              <div className="flex-1 border-t border-gray-800" />
+            <div className="sb-divider">ou cole um link do YouTube</div>
+
+            <div className="flex gap-2">
+              <input type="url" value={youtubeInput} onChange={(e) => setYoutubeInput(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') handleIngestYoutube() }} placeholder="https://youtube.com/watch?v=..." className="sb-input" disabled={isIngestingYoutube} />
+              <button onClick={handleIngestYoutube} disabled={isIngestingYoutube || !youtubeInput.trim()} className="btn-outline px-5 shrink-0"
+                style={!isIngestingYoutube && youtubeInput.trim() ? { borderColor: 'rgba(248,113,113,0.40)', color: '#F87171' } : {}}>
+                {isIngestingYoutube ? '…' : '▶️'}
+              </button>
             </div>
+
+            <div className="sb-divider">ou envie um arquivo</div>
 
             <div className="grid grid-cols-2 gap-3">
               <div
-                className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${
-                  isUploading ? 'border-violet-500 bg-violet-900/10' : 'border-gray-700 hover:border-violet-500'
-                }`}
+                className={`sb-dropzone${isUploading ? ' active' : ''}`}
                 onClick={() => fileInputRef.current?.click()}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) handleFileUpload(f) }}
               >
-                <div className="text-3xl mb-1.5">{isUploading ? '⟳' : '📄'}</div>
-                <p className="text-gray-400 text-sm">{isUploading ? 'Processando...' : 'Texto / PDF'}</p>
-                <p className="text-gray-600 text-xs mt-1">.txt · .md · .pdf</p>
-                <input ref={fileInputRef} type="file" accept=".txt,.md,.pdf" className="hidden"
-                  onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(f) }} />
+                <div className="text-2xl mb-2">{isUploading ? '⌛' : '📄'}</div>
+                <p className="text-sm font-medium" style={{ color: 'rgba(248,248,252,0.70)' }}>{isUploading ? 'Processando...' : 'Texto / PDF'}</p>
+                <p className="text-xs mt-1" style={{ color: 'rgba(248,248,252,0.35)' }}>.txt · .md · .pdf</p>
+                <input ref={fileInputRef} type="file" accept=".txt,.md,.pdf" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileUpload(f) }} />
               </div>
-
               <div
-                className={`border-2 border-dashed rounded-xl p-6 text-center cursor-pointer transition-colors ${
-                  isUploadingAudio ? 'border-orange-500 bg-orange-900/10' : 'border-gray-700 hover:border-orange-500'
-                }`}
+                className={`sb-dropzone${isUploadingAudio ? ' active' : ''}`}
                 onClick={() => audioInputRef.current?.click()}
+                style={isUploadingAudio ? { borderColor: 'rgba(217,164,65,0.55)', background: 'rgba(217,164,65,0.06)' } : {}}
               >
-                <div className="text-3xl mb-1.5">{isUploadingAudio ? '⟳' : '🎙️'}</div>
-                <p className="text-gray-400 text-sm">{isUploadingAudio ? 'Transcrevendo...' : 'Áudio / Vídeo'}</p>
-                <p className="text-gray-600 text-xs mt-1">.mp3 · .m4a · .wav · .mp4</p>
+                <div className="text-2xl mb-2">{isUploadingAudio ? '⌛' : '🎙️'}</div>
+                <p className="text-sm font-medium" style={{ color: 'rgba(248,248,252,0.70)' }}>{isUploadingAudio ? 'Transcrevendo...' : 'Áudio / Vídeo'}</p>
+                <p className="text-xs mt-1" style={{ color: 'rgba(248,248,252,0.35)' }}>.mp3 · .m4a · .wav · .mp4</p>
                 <input ref={audioInputRef} type="file" accept=".mp3,.mp4,.m4a,.wav,.webm,.ogg,.flac" className="hidden"
                   onChange={(e) => { const f = e.target.files?.[0]; if (f) handleAudioUpload(f); if (audioInputRef.current) audioInputRef.current.value = '' }} />
               </div>
             </div>
 
             {ingestStatus && (
-              <div className={`px-4 py-3 rounded-xl text-sm border ${
-                ingestStatus.type === 'success'
-                  ? 'bg-green-900/20 text-green-300 border-green-800/50'
-                  : 'bg-red-900/20 text-red-300 border-red-800/50'
-              }`}>
-                {ingestStatus.type === 'success' ? '✅ ' : '❌ '}{ingestStatus.message}
-              </div>
+              <p className={ingestStatus.type === 'success' ? 'sb-success' : 'sb-error'}>
+                {ingestStatus.message}
+              </p>
             )}
           </div>
         )}
 
-        {/* PERGUNTAR */}
+        {/* ══ PERGUNTAR ══════════════════════════════════════════════════ */}
         {tab === 'perguntar' && (
-          <div className="flex flex-col flex-1 gap-5">
+          <div className="flex flex-col flex-1 gap-5 fade-up">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-bold text-white">Pergunte ao seu Second Brain</h2>
-                <p className="text-gray-400 text-sm mt-1">Ele busca tudo que aprendeu e sintetiza uma resposta com as fontes.</p>
+                <h2 className="text-xl font-semibold tracking-tight" style={{ color: '#F8F8FC' }}>Pergunte ao seu Second Brain</h2>
+                <p className="text-sm mt-1" style={{ color: 'rgba(248,248,252,0.50)' }}>Busca semântica — entende significado, não palavras exatas.</p>
               </div>
-              <div className="flex flex-wrap justify-end gap-2">
-                <div className="shrink-0 rounded-lg border border-gray-800 bg-gray-900 px-3 py-2 text-xs text-gray-400">
-                  <span className="text-gray-600">API</span>{' '}
-                  <span className="font-semibold text-gray-200">{activeProviderLabel}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleSwitchProvider}
-                  disabled={isLoading || configuredProviders.length < 2}
-                  className="shrink-0 rounded-lg border border-gray-700 px-4 py-2 text-xs font-semibold text-gray-300 transition-all hover:border-violet-500 hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
-                >
+              <div className="flex flex-wrap justify-end gap-2 shrink-0">
+                <span className="badge-gold self-center">{activeProviderLabel}</span>
+                <button type="button" onClick={handleSwitchProvider} disabled={isLoading || configuredProviders.length < 2} className="btn-outline text-xs px-3 py-1.5">
                   Trocar API
                 </button>
                 {messages.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setMessages([])}
-                    className="shrink-0 text-xs px-4 py-2 rounded-lg border border-gray-700 text-gray-500 hover:border-red-700 hover:text-red-400 transition-all"
-                  >
-                    🔄 Limpar conversa
+                  <button type="button" onClick={() => setMessages([])} className="btn-outline text-xs px-3 py-1.5"
+                    style={{ borderColor: 'rgba(248,113,113,0.30)', color: 'rgba(248,113,113,0.75)' }}>
+                    Limpar
                   </button>
                 )}
               </div>
@@ -843,31 +580,21 @@ export default function Home() {
 
             <div className="flex-1 space-y-4 overflow-y-auto min-h-0 pb-2">
               {messages.length === 0 && !queryError && (
-                <div className="text-center py-16">
-                  <div className="text-6xl mb-4">🧠</div>
-                  <p className="text-gray-500">Nenhuma pergunta ainda.</p>
-                  <p className="text-xs text-gray-600 mt-2">Ex: "Me conta tudo sobre marketing" · "O que aprendi sobre lideranca?"</p>
+                <div className="text-center py-16 fade-up">
+                  <div className="text-5xl mb-4 opacity-60">🧠</div>
+                  <p className="text-sm" style={{ color: 'rgba(248,248,252,0.40)' }}>Nenhuma pergunta ainda.</p>
+                  <p className="text-xs mt-2" style={{ color: 'rgba(248,248,252,0.28)' }}>Ex: "Me conta tudo sobre marketing" · "O que aprendi sobre liderança?"</p>
                 </div>
               )}
 
               {queryError && (
-                <div className="bg-amber-900/20 border border-amber-800/50 text-amber-300 px-5 py-4 rounded-2xl text-sm">
-                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{queryError}</ReactMarkdown>
+                <div className="sb-warning">
+                  <div className="sb-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{queryError}</ReactMarkdown></div>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={handleSwitchProviderAndRetry}
-                      disabled={isLoading || configuredProviders.length < 2}
-                      className="rounded-lg bg-amber-500 px-3 py-2 text-xs font-semibold text-gray-950 transition-all hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
+                    <button type="button" onClick={handleSwitchProviderAndRetry} disabled={isLoading || configuredProviders.length < 2} className="btn-gold text-xs px-4 py-2">
                       Trocar API e tentar novamente
                     </button>
-                    <button
-                      type="button"
-                      onClick={handleSwitchProvider}
-                      disabled={isLoading || configuredProviders.length < 2}
-                      className="rounded-lg border border-amber-700/70 px-3 py-2 text-xs font-semibold text-amber-200 transition-all hover:border-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
+                    <button type="button" onClick={handleSwitchProvider} disabled={isLoading || configuredProviders.length < 2} className="btn-gold-outline text-xs px-4 py-2">
                       Apenas trocar API
                     </button>
                   </div>
@@ -876,28 +603,27 @@ export default function Home() {
 
               {messages.map((m) => (
                 <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] px-5 py-4 rounded-2xl text-sm ${
-                    m.role === 'user' ? 'bg-violet-600 text-white' : 'bg-gray-900 border border-gray-800 text-gray-100'
-                  }`}>
-                    {m.role === 'user' ? (
-                      <p>{m.content}</p>
-                    ) : (
-                      <div className="prose prose-invert prose-sm max-w-none">
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown>
-                      </div>
-                    )}
-                  </div>
+                  {m.role === 'user' ? (
+                    <div
+                      className="max-w-[82%] px-4 py-3 rounded-2xl text-sm"
+                      style={{ background: 'rgba(217,164,65,0.13)', border: '1px solid rgba(217,164,65,0.22)', color: '#F8F8FC' }}
+                    >
+                      {m.content}
+                    </div>
+                  ) : (
+                    <div className="max-w-[88%] px-4 py-3 rounded-2xl sb-card" style={{ borderLeft: '2px solid rgba(183,141,255,0.35)' }}>
+                      <div className="sb-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown></div>
+                    </div>
+                  )}
                 </div>
               ))}
 
               {isLoading && (
                 <div className="flex justify-start">
-                  <div className="bg-gray-900 border border-gray-800 px-5 py-4 rounded-2xl">
-                    <div className="flex gap-1.5">
-                      {[0, 150, 300].map((d) => (
-                        <div key={d} className="w-2 h-2 bg-violet-400 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />
-                      ))}
-                    </div>
+                  <div className="px-5 py-4 rounded-2xl sb-card flex gap-2 items-center">
+                    {[0, 160, 320].map((d) => (
+                      <div key={d} className="w-2 h-2 rounded-full dot-pulse" style={{ background: '#D9A441', animationDelay: `${d}ms` }} />
+                    ))}
                   </div>
                 </div>
               )}
@@ -910,42 +636,41 @@ export default function Home() {
                   value={input}
                   onChange={handleInputChange}
                   placeholder="O que quer saber? Pergunte em linguagem natural..."
-                  className="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 pr-12 text-gray-100 placeholder-gray-600 focus:outline-none focus:border-violet-500 transition-colors"
+                  className="sb-input"
+                  style={{ paddingRight: '44px' }}
                 />
-                <button type="button" onClick={() => startVoice((t) => setInput(t), setIsListeningQuery)}
-                  className={`absolute right-3 top-1/2 -translate-y-1/2 p-1.5 rounded-lg transition-all ${
-                    isListeningQuery ? 'text-red-400 animate-pulse' : 'text-gray-500 hover:text-gray-300'
-                  }`}>
+                <button
+                  type="button"
+                  onClick={() => startVoice((t) => setInput(t), setIsListeningQuery)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-base transition-all"
+                  style={{ color: isListeningQuery ? '#F87171' : 'rgba(248,248,252,0.35)' }}
+                >
                   🎤
                 </button>
               </div>
-              <button type="submit" disabled={isLoading || !input.trim()}
-                className="px-5 py-3 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold rounded-xl transition-all">
+              <button type="submit" disabled={isLoading || !input.trim()} className="btn-gold px-5">
                 Perguntar
               </button>
             </form>
           </div>
         )}
 
-        {/* HISTORICO */}
+        {/* ══ HISTÓRICO ══════════════════════════════════════════════════ */}
         {tab === 'historico' && (
-          <div className="space-y-5">
+          <div className="space-y-5 fade-up">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-bold text-white">Histórico de Perguntas</h2>
-                <p className="text-gray-400 text-sm mt-1">
+                <h2 className="text-xl font-semibold tracking-tight" style={{ color: '#F8F8FC' }}>Histórico de Perguntas</h2>
+                <p className="text-sm mt-1" style={{ color: 'rgba(248,248,252,0.50)' }}>
                   {filteredConversations.length !== conversations.length
                     ? `${filteredConversations.length} de ${conversations.length} conversa${conversations.length !== 1 ? 's' : ''}.`
                     : conversations.length > 0 ? `${conversations.length} conversa${conversations.length !== 1 ? 's' : ''} salva${conversations.length !== 1 ? 's' : ''}.` : 'Nenhuma conversa ainda.'}
                 </p>
               </div>
               <div className="flex gap-2 shrink-0">
-                <button onClick={loadHistory} className="text-xs px-3 py-2 rounded-lg border border-gray-700 text-gray-500 hover:text-gray-300 hover:border-gray-600 transition-all">
-                  🔄
-                </button>
+                <button onClick={loadHistory} className="btn-outline text-xs px-3 py-1.5">↺</button>
                 {conversations.length > 0 && (
-                  <button onClick={handleClearHistory}
-                    className={`text-xs px-4 py-2 rounded-lg border transition-all ${confirmClearHistory ? 'bg-red-600 border-red-500 text-white' : 'border-gray-700 text-gray-500 hover:border-red-700 hover:text-red-400'}`}>
+                  <button onClick={handleClearHistory} className={`text-xs px-4 py-1.5 rounded-lg border transition-all ${confirmClearHistory ? 'bg-[rgba(248,113,113,0.15)] border-[rgba(248,113,113,0.40)] text-[#F87171]' : 'btn-outline'}`}>
                     {confirmClearHistory ? 'Confirmar' : 'Limpar tudo'}
                   </button>
                 )}
@@ -954,20 +679,11 @@ export default function Home() {
 
             {conversations.length > 0 && (
               <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  value={historySearch}
-                  onChange={(e) => setHistorySearch(e.target.value)}
-                  placeholder="Buscar por palavra-chave..."
-                  className="flex-1 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-gray-100 placeholder-gray-600 focus:outline-none focus:border-violet-500 transition-colors"
-                />
-                <div className="flex gap-1 bg-gray-900 border border-gray-700 rounded-xl p-1">
+                <input type="text" value={historySearch} onChange={(e) => setHistorySearch(e.target.value)} placeholder="Buscar por palavra-chave..." className="sb-input flex-1 py-2.5" />
+                <div className="flex gap-1 p-1 rounded-xl" style={{ background: 'rgba(13,10,36,0.70)', border: '1px solid rgba(255,255,255,0.08)' }}>
                   {(['all', 'today', 'week', 'month'] as const).map((f) => (
-                    <button
-                      key={f}
-                      onClick={() => setHistoryDateFilter(f)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${historyDateFilter === f ? 'bg-violet-600 text-white' : 'text-gray-500 hover:text-gray-300'}`}
-                    >
+                    <button key={f} onClick={() => setHistoryDateFilter(f)} className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
+                      style={historyDateFilter === f ? { background: 'linear-gradient(135deg, #D9A441, #F2C879)', color: '#080612', fontWeight: 600 } : { color: 'rgba(248,248,252,0.45)' }}>
                       {f === 'all' ? 'Tudo' : f === 'today' ? 'Hoje' : f === 'week' ? '7 dias' : '30 dias'}
                     </button>
                   ))}
@@ -975,48 +691,40 @@ export default function Home() {
               </div>
             )}
 
-            {loadingHistory && <p className="text-gray-500 text-sm">Carregando histórico...</p>}
+            {loadingHistory && <p className="text-sm" style={{ color: 'rgba(248,248,252,0.45)' }}>Carregando histórico…</p>}
 
             {!loadingHistory && conversations.length === 0 && (
-              <div className="text-center py-16 text-gray-600">
-                <div className="text-5xl mb-4">📜</div>
-                <p>Nenhuma pergunta ainda. Vá para Perguntar!</p>
+              <div className="text-center py-16" style={{ color: 'rgba(248,248,252,0.35)' }}>
+                <div className="text-5xl mb-4 opacity-50">📜</div>
+                <p className="text-sm">Nenhuma pergunta ainda. Vá para Perguntar!</p>
               </div>
             )}
 
             {!loadingHistory && conversations.length > 0 && filteredConversations.length === 0 && (
-              <div className="text-center py-10 text-gray-600">
-                <p>Nenhuma conversa encontrada com esses filtros.</p>
-                <button onClick={() => { setHistorySearch(''); setHistoryDateFilter('all') }} className="mt-2 text-xs text-violet-400 hover:text-violet-300">Limpar filtros</button>
+              <div className="text-center py-10" style={{ color: 'rgba(248,248,252,0.40)' }}>
+                <p className="text-sm">Nenhuma conversa encontrada com esses filtros.</p>
+                <button onClick={() => { setHistorySearch(''); setHistoryDateFilter('all') }} className="mt-2 text-xs hover:underline" style={{ color: '#D9A441' }}>Limpar filtros</button>
               </div>
             )}
 
             <div className="space-y-3">
               {filteredConversations.map((c) => (
-                <div key={c.id} className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+                <div key={c.id} className="sb-card sb-card-hover p-4">
                   <div className="flex items-start justify-between gap-3">
-                    <button
-                      onClick={() => setExpandedConvId(expandedConvId === c.id ? null : c.id)}
-                      className="flex-1 text-left"
-                    >
-                      <p className="text-violet-300 font-medium text-sm leading-snug">{c.question}</p>
-                      <p className="text-xs text-gray-600 mt-1">{new Date(c.createdAt).toLocaleString('pt-BR')}</p>
+                    <button onClick={() => setExpandedConvId(expandedConvId === c.id ? null : c.id)} className="flex-1 text-left">
+                      <p className="text-sm font-medium leading-snug" style={{ color: '#D9A441' }}>{c.question}</p>
+                      <p className="text-xs mt-1" style={{ color: 'rgba(248,248,252,0.35)' }}>{new Date(c.createdAt).toLocaleString('pt-BR')}</p>
                     </button>
-                    <button
-                      onClick={() => handleDeleteConversation(c.id)}
-                      disabled={deletingConvId === c.id}
-                      className="shrink-0 text-xs px-2.5 py-1 rounded-lg border border-gray-700 text-gray-600 hover:border-red-700 hover:text-red-400 disabled:opacity-40 transition-all"
-                    >
-                      {deletingConvId === c.id ? '...' : '🗑️'}
+                    <button onClick={() => handleDeleteConversation(c.id)} disabled={deletingConvId === c.id} className="btn-danger-outline shrink-0">
+                      {deletingConvId === c.id ? '…' : '🗑'}
                     </button>
                   </div>
-                  {expandedConvId === c.id && (
-                    <div className="mt-3 pt-3 border-t border-gray-800 prose prose-invert prose-sm max-w-none text-gray-300">
+                  {expandedConvId === c.id ? (
+                    <div className="mt-3 pt-3 sb-prose" style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
                       <ReactMarkdown remarkPlugins={[remarkGfm]}>{c.answer}</ReactMarkdown>
                     </div>
-                  )}
-                  {expandedConvId !== c.id && (
-                    <p className="mt-2 text-gray-600 text-xs line-clamp-2">{c.answer}</p>
+                  ) : (
+                    <p className="mt-2 text-xs line-clamp-2" style={{ color: 'rgba(248,248,252,0.38)' }}>{c.answer}</p>
                   )}
                 </div>
               ))}
@@ -1024,331 +732,243 @@ export default function Home() {
           </div>
         )}
 
-        {/* FRAGMENTOS */}
+        {/* ══ FRAGMENTOS ═════════════════════════════════════════════════ */}
         {tab === 'fragmentos' && (
-          <div className="space-y-5">
+          <div className="space-y-5 fade-up">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-bold text-white">Memoria do Second Brain</h2>
-                <p className="text-gray-400 text-sm mt-1">
+                <h2 className="text-xl font-semibold tracking-tight" style={{ color: '#F8F8FC' }}>Memória do Second Brain</h2>
+                <p className="text-sm mt-1" style={{ color: 'rgba(248,248,252,0.50)' }}>
                   {fragmentCount !== null ? `${fragmentCount} fragmentos armazenados.` : 'Carregando...'}
                 </p>
               </div>
               <div className="flex gap-2 shrink-0">
-                <a
-                  href="/api/vault/export?format=json"
-                  download
-                  className="text-xs px-3 py-2 rounded-lg border border-gray-700 text-gray-500 hover:border-violet-600 hover:text-violet-400 transition-all"
-                  title="Exportar como JSON"
-                >
-                  ⬇️ JSON
-                </a>
-                <a
-                  href="/api/vault/export?format=markdown"
-                  download
-                  className="text-xs px-3 py-2 rounded-lg border border-gray-700 text-gray-500 hover:border-violet-600 hover:text-violet-400 transition-all"
-                  title="Exportar como Markdown"
-                >
-                  ⬇️ MD
-                </a>
-                <button onClick={handleClear}
-                  className={`text-xs px-4 py-2 rounded-lg border transition-all ${
-                    confirmClear ? 'bg-red-600 border-red-500 text-white' : 'border-gray-700 text-gray-500 hover:border-red-700 hover:text-red-400'
-                  }`}>
+                <a href="/api/vault/export?format=json" download className="btn-outline text-xs px-3 py-1.5" style={{ textDecoration: 'none' }}>⬇ JSON</a>
+                <a href="/api/vault/export?format=markdown" download className="btn-outline text-xs px-3 py-1.5" style={{ textDecoration: 'none' }}>⬇ MD</a>
+                <button onClick={handleClear} className={`text-xs px-4 py-1.5 rounded-lg border transition-all ${confirmClear ? 'bg-[rgba(248,113,113,0.15)] border-[rgba(248,113,113,0.40)] text-[#F87171]' : 'btn-outline'}`}>
                   {confirmClear ? 'Confirmar limpeza' : 'Limpar tudo'}
                 </button>
               </div>
             </div>
 
-            {loadingFragments && <p className="text-gray-500 text-sm">Carregando fragmentos...</p>}
+            {loadingFragments && <p className="text-sm" style={{ color: 'rgba(248,248,252,0.45)' }}>Carregando fragmentos…</p>}
 
             {!loadingFragments && fragments.length === 0 && (
-              <div className="text-center py-16 text-gray-600">
-                <div className="text-5xl mb-4">🧩</div>
-                <p>Nenhum fragmento ainda. Va para Aprender!</p>
+              <div className="text-center py-16" style={{ color: 'rgba(248,248,252,0.35)' }}>
+                <div className="text-5xl mb-4 opacity-50">🧩</div>
+                <p className="text-sm">Nenhum fragmento ainda. Vá para Aprender!</p>
               </div>
             )}
 
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               {fragments.slice(0, 50).map((f) => (
-                <div key={f.id} className="bg-gray-900 border border-gray-800 rounded-xl px-4 py-3 space-y-1">
-                  <p className="text-gray-300 text-sm leading-relaxed line-clamp-3">{f.text}</p>
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex gap-3 text-xs text-gray-600">
-                      <span>📌 {f.source}</span>
+                <div key={f.id} className="sb-card sb-card-hover px-4 py-3.5">
+                  <p className="text-sm leading-relaxed line-clamp-3" style={{ color: 'rgba(248,248,252,0.80)' }}>{f.text}</p>
+                  <div className="flex items-center justify-between gap-3 mt-2.5">
+                    <div className="flex gap-3 text-xs items-center" style={{ color: 'rgba(248,248,252,0.38)' }}>
+                      <span style={{ color: '#D9A441' }}>📌 {f.source}</span>
                       <span>{new Date(f.createdAt).toLocaleDateString('pt-BR')}</span>
                       <span className="capitalize">{f.sourceType}</span>
                     </div>
-                    <button
-                      onClick={() => handleDeleteFragment(f.id)}
-                      disabled={deletingId === f.id}
-                      className="shrink-0 text-xs px-2.5 py-1 rounded-lg border border-gray-700 text-gray-600 hover:border-red-700 hover:text-red-400 disabled:opacity-40 transition-all"
-                    >
-                      {deletingId === f.id ? '...' : '🗑️'}
+                    <button onClick={() => handleDeleteFragment(f.id)} disabled={deletingId === f.id} className="btn-danger-outline shrink-0">
+                      {deletingId === f.id ? '…' : '🗑'}
                     </button>
                   </div>
                 </div>
               ))}
               {fragments.length > 50 && (
-                <p className="text-xs text-gray-600 text-center">Mostrando 50 de {fragments.length} fragmentos.</p>
+                <p className="text-xs text-center py-2" style={{ color: 'rgba(248,248,252,0.35)' }}>Mostrando 50 de {fragments.length} fragmentos.</p>
               )}
             </div>
           </div>
         )}
 
-        {/* CONFIG */}
-        {tab === 'config' && (
-          <div className="space-y-8 pb-10">
+        {/* ══ GRAFO ══════════════════════════════════════════════════════ */}
+        {tab === 'grafo' && (
+          <div className="space-y-4 fade-up">
+            <div>
+              <h2 className="text-xl font-semibold tracking-tight" style={{ color: '#F8F8FC' }}>Grafo de Tópicos</h2>
+              <p className="text-xs mt-1" style={{ color: 'rgba(248,248,252,0.45)' }}>Cada nó é um tópico. As arestas ligam tópicos que aparecem juntos nos mesmos fragmentos.</p>
+            </div>
+            <div className="sb-card overflow-hidden" style={{ minHeight: '480px' }}>
+              <TopicGraph />
+            </div>
+            <div className="flex flex-wrap gap-5 text-xs" style={{ color: 'rgba(248,248,252,0.38)' }}>
+              <span>● Tamanho do nó = número de fragmentos</span>
+              <span>● Espessura da aresta = força da co-ocorrência</span>
+              <span>● Partículas = conexão ativa</span>
+            </div>
+          </div>
+        )}
 
-            {/* PERFIL */}
+        {/* ══ CONFIG ═════════════════════════════════════════════════════ */}
+        {tab === 'config' && (
+          <div className="space-y-6 pb-10 fade-up">
+
+            {/* Perfil */}
             {currentUser && (
-              <section className="bg-gray-900 border border-gray-800 rounded-2xl p-6 space-y-5">
+              <section className="sb-card p-6 space-y-5">
                 <div className="flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-2xl bg-violet-600 flex items-center justify-center shrink-0">
-                    <span className="text-white text-2xl font-bold uppercase">{currentUser.name.charAt(0)}</span>
+                  <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0 text-lg font-bold"
+                    style={{ background: 'linear-gradient(135deg, #D9A441, #F2C879)', color: '#080612' }}>
+                    {currentUser.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-white font-semibold text-lg truncate">{currentUser.name}</p>
-                    <p className="text-gray-400 text-sm truncate">{currentUser.email}</p>
-                    <div className="flex items-center gap-2 mt-1">
-                      {currentUser.plan === 'pro' ? (
-                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white">PRO</span>
-                      ) : (
-                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-gray-700 text-gray-300">FREE</span>
-                      )}
-                      <span className="text-xs text-gray-500">
-                        {currentUser.plan === 'free'
-                          ? `${fragmentCount ?? 0} / 500 fragmentos`
-                          : `${fragmentCount ?? 0} fragmentos (ilimitado)`}
+                    <p className="font-semibold text-sm truncate" style={{ color: '#F8F8FC' }}>{currentUser.name}</p>
+                    <p className="text-xs truncate mt-0.5" style={{ color: 'rgba(248,248,252,0.50)' }}>{currentUser.email}</p>
+                    <div className="flex items-center gap-2 mt-1.5">
+                      <span className={currentUser.plan === 'pro' ? 'badge-gold' : 'badge-muted'}>
+                        {currentUser.plan === 'pro' ? 'PRO' : 'FREE'}
+                      </span>
+                      <span className="text-xs" style={{ color: 'rgba(248,248,252,0.40)' }}>
+                        {currentUser.plan === 'free' ? `${fragmentCount ?? 0} / 500 fragmentos` : `${fragmentCount ?? 0} fragmentos (ilimitado)`}
                       </span>
                     </div>
                   </div>
                 </div>
 
                 {currentUser.plan === 'free' && fragmentCount !== null && (
-                  <div className="w-full bg-gray-800 rounded-full h-1.5">
-                    <div
-                      className="bg-violet-500 h-1.5 rounded-full transition-all"
-                      style={{ width: `${Math.min((fragmentCount / 500) * 100, 100)}%` }}
-                    />
+                  <div className="w-full h-1 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.08)' }}>
+                    <div className="h-full rounded-full" style={{ width: `${Math.min((fragmentCount / 500) * 100, 100)}%`, background: 'linear-gradient(90deg, #D9A441, #F2C879)' }} />
                   </div>
                 )}
 
-                <div className="border-t border-gray-800 pt-4 space-y-3">
+                <div className="space-y-4 pt-1" style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
                   <div>
-                    <label className="block text-xs font-medium text-gray-400 mb-1.5">Nome de exibição</label>
+                    <label className="block text-xs font-medium mb-1.5" style={{ color: 'rgba(248,248,252,0.55)' }}>Nome de exibição</label>
                     <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={profileName}
-                        onChange={e => setProfileName(e.target.value)}
-                        className="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-violet-500"
-                      />
-                      <button
-                        onClick={handleSaveName}
-                        disabled={profileSaving || profileName === currentUser.name || !profileName.trim()}
-                        className="px-4 py-2 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium rounded-lg transition-colors"
-                      >
-                        {profileSaving ? '...' : 'Salvar'}
+                      <input type="text" value={profileName} onChange={(e) => setProfileName(e.target.value)} className="sb-input flex-1 py-2.5" />
+                      <button onClick={handleSaveName} disabled={profileSaving || profileName === currentUser.name || !profileName.trim()} className="btn-gold px-4 text-sm">
+                        {profileSaving ? '…' : 'Salvar'}
                       </button>
                     </div>
-                    {profileMsg && (
-                      <p className={`text-xs mt-1.5 ${profileMsg.type === 'success' ? 'text-green-400' : 'text-red-400'}`}>{profileMsg.text}</p>
-                    )}
+                    {profileMsg && <p className={`text-xs mt-1.5 ${profileMsg.type === 'success' ? 'text-hex-success' : 'text-hex-danger'}`}>{profileMsg.text}</p>}
                   </div>
 
-                  <button
-                    onClick={() => { setShowPasswordForm(v => !v); setPwMsg(null) }}
-                    className="text-sm text-violet-400 hover:text-violet-300 font-medium"
-                  >
+                  <button onClick={() => { setShowPasswordForm((v) => !v); setPwMsg(null) }} className="text-sm font-medium hover:underline" style={{ color: '#D9A441' }}>
                     {showPasswordForm ? '▲ Fechar' : '🔑 Alterar senha'}
                   </button>
 
                   {showPasswordForm && (
-                    <div className="space-y-2.5 pt-1">
-                      <input
-                        type="password"
-                        placeholder="Senha atual"
-                        value={currentPw}
-                        onChange={e => setCurrentPw(e.target.value)}
-                        className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-violet-500"
-                      />
-                      <input
-                        type="password"
-                        placeholder="Nova senha (mín. 8 caracteres)"
-                        value={newPw}
-                        onChange={e => setNewPw(e.target.value)}
-                        className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-violet-500"
-                      />
-                      <input
-                        type="password"
-                        placeholder="Confirmar nova senha"
-                        value={confirmPw}
-                        onChange={e => setConfirmPw(e.target.value)}
-                        className="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:ring-1 focus:ring-violet-500"
-                      />
-                      {pwMsg && (
-                        <p className={`text-xs ${pwMsg.type === 'success' ? 'text-green-400' : 'text-red-400'}`}>{pwMsg.text}</p>
-                      )}
-                      <button
-                        onClick={handleChangePassword}
-                        disabled={pwSaving || !currentPw || !newPw || !confirmPw}
-                        className="w-full py-2 bg-violet-600 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-lg transition-colors"
-                      >
-                        {pwSaving ? 'Salvando...' : 'Alterar senha'}
+                    <div className="space-y-2.5">
+                      {(['Senha atual', 'Nova senha (mín. 8 caracteres)', 'Confirmar nova senha'] as const).map((label, i) => (
+                        <div key={i}>
+                          <input type="password" placeholder={label}
+                            value={i === 0 ? currentPw : i === 1 ? newPw : confirmPw}
+                            onChange={(e) => i === 0 ? setCurrentPw(e.target.value) : i === 1 ? setNewPw(e.target.value) : setConfirmPw(e.target.value)}
+                            className="sb-input py-2.5" />
+                        </div>
+                      ))}
+                      {pwMsg && <p className={`text-xs ${pwMsg.type === 'success' ? 'text-hex-success' : 'text-hex-danger'}`}>{pwMsg.text}</p>}
+                      <button onClick={handleChangePassword} disabled={pwSaving || !currentPw || !newPw || !confirmPw} className="btn-gold w-full">
+                        {pwSaving ? 'Salvando…' : 'Alterar senha'}
                       </button>
                     </div>
                   )}
                 </div>
 
-                <div className="border-t border-gray-800 pt-4">
-                  <button
-                    onClick={handleLogout}
-                    className="w-full py-2.5 bg-gray-800 hover:bg-red-900/30 border border-gray-700 hover:border-red-700 text-gray-400 hover:text-red-400 text-sm font-medium rounded-xl transition-all"
-                  >
+                <div style={{ borderTop: '1px solid rgba(255,255,255,0.07)', paddingTop: '16px' }}>
+                  <button onClick={handleLogout} className="btn-outline w-full"
+                    style={{ borderColor: 'rgba(248,113,113,0.25)', color: 'rgba(248,113,113,0.70)' }}>
                     🔒 Sair da conta
                   </button>
                 </div>
               </section>
             )}
 
-            <section className="bg-gray-900 border border-gray-800 rounded-2xl p-6 space-y-4">
+            {/* Gerenciamento de usuários */}
+            <section className="sb-card overflow-hidden">
               <button
                 type="button"
                 onClick={() => setUsersSectionOpen((open) => !open)}
-                className="flex w-full items-center justify-between gap-3 rounded-xl border border-gray-800 bg-gray-950 px-4 py-3 text-left transition-colors hover:border-violet-500/60"
+                className="flex w-full items-center justify-between gap-3 px-6 py-4 text-left transition-colors"
+                style={{ borderBottom: usersSectionOpen ? '1px solid rgba(255,255,255,0.07)' : 'none' }}
                 aria-expanded={usersSectionOpen}
               >
                 <div>
-                  <h2 className="text-xl font-bold text-white">Gerenciamento de usuarios</h2>
-                  <p className="text-sm text-gray-500 mt-1">
-                    {currentUser?.role === 'admin'
-                      ? 'Abra para permitir usuarios, ajustar perfil e redefinir senhas.'
-                      : 'Somente administradores podem acessar os controles de liberação e permissões.'}
+                  <h2 className="text-base font-semibold" style={{ color: '#F8F8FC' }}>Gerenciamento de usuários</h2>
+                  <p className="text-xs mt-0.5" style={{ color: 'rgba(248,248,252,0.45)' }}>
+                    {currentUser?.role === 'admin' ? 'Abra para gerenciar usuários, planos e permissões.' : 'Somente administradores têm acesso.'}
                   </p>
                 </div>
-                <span className="text-2xl text-gray-400">{usersSectionOpen ? '▾' : '▸'}</span>
+                <span style={{ color: 'rgba(248,248,252,0.40)', fontSize: '18px' }}>{usersSectionOpen ? '▾' : '▸'}</span>
               </button>
 
               {usersSectionOpen && (
-                <div className="space-y-5">
+                <div className="p-6 space-y-5">
                   {currentUser?.role !== 'admin' ? (
-                    <div className="rounded-xl border border-gray-800 bg-gray-950 px-4 py-4 text-sm text-gray-400">
-                      Sua conta atual não tem permissão de administração. Entre com um usuário `admin` para ver os controles de
-                      liberação, perfil e senha dos demais usuários.
-                    </div>
+                    <p className="text-sm sb-card p-4" style={{ color: 'rgba(248,248,252,0.55)' }}>
+                      Sua conta não tem permissão de administração.
+                    </p>
                   ) : (
                     <>
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-sm text-gray-500">
-                          Permita novos usuarios, ajuste perfil e redefina senha sem deixar a pagina longa.
-                        </p>
-                        <button
-                          onClick={loadManagedUsers}
-                          disabled={usersLoading}
-                          className="px-3 py-2 rounded-lg border border-gray-700 text-sm text-gray-300 hover:border-violet-500 hover:text-white disabled:opacity-40"
-                        >
-                          {usersLoading ? 'Atualizando...' : 'Atualizar'}
+                        <p className="text-xs" style={{ color: 'rgba(248,248,252,0.50)' }}>Permita, desative ou exclua contas sem sair desta página.</p>
+                        <button onClick={loadManagedUsers} disabled={usersLoading} className="btn-outline text-xs px-3 py-1.5">
+                          {usersLoading ? 'Atualizando…' : 'Atualizar'}
                         </button>
                       </div>
 
-                      {usersMsg && (
-                        <p className={`text-sm ${usersMsg.type === 'success' ? 'text-green-400' : 'text-red-400'}`}>{usersMsg.text}</p>
-                      )}
+                      {usersMsg && <p className={`text-sm ${usersMsg.type === 'success' ? 'text-hex-success' : 'text-hex-danger'}`}>{usersMsg.text}</p>}
 
                       <div className="overflow-x-auto">
                         <table className="w-full text-sm">
                           <thead>
-                            <tr className="border-b border-gray-800 text-left text-xs uppercase tracking-wide text-gray-500">
-                              <th className="py-3 pr-4">Nome</th>
-                              <th className="py-3 pr-4">Email</th>
-                              <th className="py-3 pr-4">Perfil</th>
-                              <th className="py-3 pr-4">Plano</th>
-                              <th className="py-3 pr-4">Status</th>
-                              <th className="py-3 pr-4">Acoes</th>
+                            <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+                              {['Nome', 'Email', 'Perfil', 'Plano', 'Status', 'Ações'].map((h) => (
+                                <th key={h} className="text-left py-2.5 pr-4 text-xs font-medium uppercase tracking-wide" style={{ color: 'rgba(248,248,252,0.40)' }}>{h}</th>
+                              ))}
                             </tr>
                           </thead>
                           <tbody>
                             {managedUsers.map((user) => (
-                              <tr key={user.id} className="border-b border-gray-800/70 text-gray-300">
-                                <td className="py-3 pr-4 font-medium text-white">{user.name}</td>
-                                <td className="py-3 pr-4 text-gray-400">{user.email}</td>
+                              <tr key={user.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+                                <td className="py-3 pr-4 font-medium text-sm" style={{ color: '#F8F8FC' }}>{user.name}</td>
+                                <td className="py-3 pr-4 text-xs" style={{ color: 'rgba(248,248,252,0.55)' }}>{user.email}</td>
                                 <td className="py-3 pr-4">
-                                  <select
-                                    value={user.role}
-                                    onChange={(e) => updateManagedUser(user.id, { role: e.target.value }, 'Perfil atualizado.')}
+                                  <select value={user.role} onChange={(e) => updateManagedUser(user.id, { role: e.target.value }, 'Perfil atualizado.')}
                                     disabled={userActionId === user.id || user.id === currentUser?.id}
-                                    className="bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-gray-200 disabled:opacity-50"
-                                  >
+                                    className="sb-input py-1.5 text-xs" style={{ padding: '6px 10px', width: 'auto' }}>
                                     <option value="admin">Admin</option>
-                                    <option value="user">Usuario</option>
+                                    <option value="user">Usuário</option>
                                   </select>
                                 </td>
                                 <td className="py-3 pr-4">
-                                  <select
-                                    value={user.plan}
-                                    onChange={(e) => updateManagedUser(user.id, { plan: e.target.value }, 'Plano atualizado.')}
+                                  <select value={user.plan} onChange={(e) => updateManagedUser(user.id, { plan: e.target.value }, 'Plano atualizado.')}
                                     disabled={userActionId === user.id}
-                                    className="bg-gray-800 border border-gray-700 rounded-lg px-2 py-1.5 text-gray-200 disabled:opacity-50"
-                                  >
+                                    className="sb-input py-1.5 text-xs" style={{ padding: '6px 10px', width: 'auto' }}>
                                     <option value="free">Free</option>
                                     <option value="pro">Pro</option>
                                   </select>
                                 </td>
                                 <td className="py-3 pr-4">
-                                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                                    user.status === 'active'
-                                      ? 'bg-green-500/15 text-green-300'
-                                      : user.status === 'pending'
-                                        ? 'bg-yellow-500/15 text-yellow-300'
-                                        : 'bg-red-500/15 text-red-300'
-                                  }`}>
+                                  <span className={user.status === 'active' ? 'badge-success' : user.status === 'pending' ? 'badge-warning' : 'badge-muted'}>
                                     {user.status === 'active' ? 'Ativo' : user.status === 'pending' ? 'Aguardando' : 'Desativado'}
                                   </span>
                                 </td>
                                 <td className="py-3 pr-4">
-                                  <div className="flex flex-wrap gap-2">
+                                  <div className="flex flex-wrap gap-1.5">
                                     {user.status === 'pending' && (
-                                      <button
-                                        onClick={() => updateManagedUser(user.id, { status: 'active' }, 'Usuario permitido com sucesso.')}
-                                        disabled={userActionId === user.id}
-                                        className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-500 disabled:opacity-40"
-                                      >
-                                        Permitir usuario
+                                      <button onClick={() => updateManagedUser(user.id, { status: 'active' }, 'Usuário permitido.')} disabled={userActionId === user.id} className="btn-gold text-xs px-3 py-1.5">
+                                        Permitir
                                       </button>
                                     )}
                                     {user.status !== 'disabled' && user.id !== currentUser?.id && (
-                                      <button
-                                        onClick={() => updateManagedUser(user.id, { status: 'disabled' }, 'Usuario desativado.')}
-                                        disabled={userActionId === user.id}
-                                        className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:border-red-700 hover:text-red-300 disabled:opacity-40"
-                                      >
+                                      <button onClick={() => updateManagedUser(user.id, { status: 'disabled' }, 'Usuário desativado.')} disabled={userActionId === user.id} className="btn-danger-outline">
                                         Desativar
                                       </button>
                                     )}
                                     {user.status === 'disabled' && (
-                                      <button
-                                        onClick={() => updateManagedUser(user.id, { status: 'active' }, 'Usuario reativado.')}
-                                        disabled={userActionId === user.id}
-                                        className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:border-green-700 hover:text-green-300 disabled:opacity-40"
-                                      >
+                                      <button onClick={() => updateManagedUser(user.id, { status: 'active' }, 'Usuário reativado.')} disabled={userActionId === user.id} className="btn-outline text-xs px-3 py-1.5">
                                         Reativar
                                       </button>
                                     )}
-                                    <button
-                                      onClick={() => resetManagedUserPassword(user)}
-                                      disabled={userActionId === user.id}
-                                      className="rounded-lg border border-gray-700 px-3 py-1.5 text-xs font-semibold text-gray-300 hover:border-violet-500 hover:text-white disabled:opacity-40"
-                                    >
-                                      Redefinir senha
+                                    <button onClick={() => resetManagedUserPassword(user)} disabled={userActionId === user.id} className="btn-gold-outline text-xs px-3 py-1.5">
+                                      Senha
                                     </button>
                                     {user.id !== currentUser?.id && (
-                                      <button
-                                        onClick={() => deleteManagedUser(user)}
-                                        disabled={userActionId === user.id}
-                                        className="rounded-lg border border-red-900/70 px-3 py-1.5 text-xs font-semibold text-red-300 hover:border-red-500 hover:bg-red-950/30 disabled:opacity-40"
-                                      >
-                                        Excluir usuario
+                                      <button onClick={() => deleteManagedUser(user)} disabled={userActionId === user.id} className="btn-danger-outline">
+                                        Excluir
                                       </button>
                                     )}
                                   </div>
@@ -1358,7 +978,7 @@ export default function Home() {
                           </tbody>
                         </table>
                         {!usersLoading && managedUsers.length === 0 && (
-                          <p className="py-8 text-center text-sm text-gray-500">Nenhum usuario encontrado.</p>
+                          <p className="py-8 text-center text-sm" style={{ color: 'rgba(248,248,252,0.40)' }}>Nenhum usuário encontrado.</p>
                         )}
                       </div>
                     </>
@@ -1367,161 +987,32 @@ export default function Home() {
               )}
             </section>
 
-            {/* SOBRE */}
-            <section className="bg-gray-900 border border-gray-800 rounded-2xl p-6">
+            {/* Sobre */}
+            <section className="sb-card p-6">
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-violet-600 rounded-xl flex items-center justify-center">
-                  <span className="text-white font-bold">SB</span>
-                </div>
+                <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                  <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" stroke="#D9A441" strokeWidth="1.2" fill="rgba(217,164,65,0.10)" />
+                  <text x="20" y="25" textAnchor="middle" fill="#D9A441" fontSize="10" fontWeight="700" fontFamily="inherit">SB</text>
+                </svg>
                 <div>
-                  <h2 className="text-xl font-bold text-white">Second Brain</h2>
-                  <p className="text-xs text-gray-500">v1.0.0 · Base de Conhecimento Pessoal com IA</p>
+                  <h2 className="text-base font-semibold" style={{ color: '#F8F8FC' }}>Second Brain</h2>
+                  <p className="text-xs" style={{ color: 'rgba(248,248,252,0.40)' }}>v1.0.0 · Base de Conhecimento com IA</p>
                 </div>
               </div>
-              <p className="text-gray-400 text-sm leading-relaxed">
+              <p className="text-sm leading-relaxed" style={{ color: 'rgba(248,248,252,0.65)' }}>
                 Uma mente artificial pessoal que aprende o que você ensina e lembra tudo quando você perguntar.
                 Ensine com texto, voz, arquivos, URLs, vídeos do YouTube ou áudios.
-                O sistema fragmenta, vetoriza e conecta semanticamente. Quando você pergunta, ele busca por significado — não por palavra-chave — e sintetiza uma resposta citando as fontes.
+                O sistema fragmenta, vetoriza e conecta semanticamente — quando você pergunta, ele busca por significado.
               </p>
-              <div className="mt-4 pt-4 border-t border-gray-800 grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <span className="text-gray-600">Versão</span>
-                  <p className="text-gray-300 mt-0.5">1.0.0</p>
-                </div>
-                <div>
-                  <span className="text-gray-600">Fragmentos</span>
-                  <p className="text-gray-300 mt-0.5">{fragmentCount ?? '—'} armazenados</p>
-                </div>
+              <div className="mt-4 pt-4 grid grid-cols-2 gap-3 text-xs" style={{ borderTop: '1px solid rgba(255,255,255,0.07)' }}>
+                <div><span style={{ color: 'rgba(248,248,252,0.40)' }}>Versão</span><p className="mt-0.5" style={{ color: 'rgba(248,248,252,0.70)' }}>1.0.0</p></div>
+                <div><span style={{ color: 'rgba(248,248,252,0.40)' }}>Fragmentos</span><p className="mt-0.5" style={{ color: 'rgba(248,248,252,0.70)' }}>{fragmentCount ?? '—'} armazenados</p></div>
               </div>
-              <div className="mt-4 pt-4 border-t border-gray-800">
-                <p className="text-xs text-gray-600 text-center">
-                  Copyright &copy; 2026{' '}
-                  <span className="text-gray-500 font-medium">HEXAGON TECNOLOGIA</span>.
-                  {' '}Todos os direitos reservados.
-                </p>
-              </div>
+              <p className="text-xs text-center mt-4 pt-4" style={{ borderTop: '1px solid rgba(255,255,255,0.07)', color: 'rgba(248,248,252,0.28)' }}>
+                © 2026 <span style={{ color: 'rgba(248,248,252,0.45)' }}>HEXAGON TECNOLOGIA</span>. Todos os direitos reservados.
+              </p>
             </section>
 
-            {/* MANUAL DO USUARIO */}
-            <section>
-              <h3 className="text-lg font-bold text-white mb-4">📖 Manual do Usuário</h3>
-              <div className="space-y-4">
-
-                <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
-                  <h4 className="text-violet-400 font-semibold mb-3">📚 Aprender — como ensinar o sistema</h4>
-                  <div className="text-gray-400 text-sm space-y-3">
-                    <div>
-                      <p className="text-gray-200 font-medium mb-1">✍️ Texto livre</p>
-                      <p>Cole qualquer conteúdo no campo de texto — artigo, anotação, trecho de livro, ideia, resumo de reunião. Preencha a fonte (nome do livro, site, etc.) e clique em <span className="text-violet-300">Ensinar</span>.</p>
-                    </div>
-                    <div>
-                      <p className="text-gray-200 font-medium mb-1">🎤 Voz</p>
-                      <p>Clique no microfone e fale naturalmente em português. O texto é transcrito automaticamente. Ideal para capturar ideias rápidas sem digitar.</p>
-                    </div>
-                    <div>
-                      <p className="text-gray-200 font-medium mb-1">📄 Arquivo (Texto / PDF)</p>
-                      <p>Clique no card <span className="text-violet-300">Texto / PDF</span> ou arraste o arquivo. Formatos aceitos: <code className="text-xs bg-gray-800 px-1 rounded">.txt</code> <code className="text-xs bg-gray-800 px-1 rounded">.md</code> <code className="text-xs bg-gray-800 px-1 rounded">.pdf</code>. O conteúdo é quebrado em fragmentos automaticamente.</p>
-                    </div>
-                    <div>
-                      <p className="text-gray-200 font-medium mb-1">🎙️ Áudio / Vídeo</p>
-                      <p>Clique no card <span className="text-orange-300">Áudio / Vídeo</span> para enviar um arquivo de áudio ou vídeo. O sistema usa a IA Whisper para transcrever o conteúdo completo e ingeri-lo. Formatos aceitos: <code className="text-xs bg-gray-800 px-1 rounded">.mp3</code> <code className="text-xs bg-gray-800 px-1 rounded">.m4a</code> <code className="text-xs bg-gray-800 px-1 rounded">.wav</code> <code className="text-xs bg-gray-800 px-1 rounded">.mp4</code> <code className="text-xs bg-gray-800 px-1 rounded">.webm</code>. Limite: 25 MB.</p>
-                    </div>
-                    <div>
-                      <p className="text-gray-200 font-medium mb-1">🌐 URL</p>
-                      <p>Cole um link de qualquer site no campo com o ícone <span className="text-violet-300">🌐</span> e clique em <span className="text-violet-300">Ingerir URL</span>. O sistema acessa a página, extrai o texto principal (ignora menus e publicidade) e aprende o conteúdo.</p>
-                    </div>
-                    <div>
-                      <p className="text-gray-200 font-medium mb-1">▶️ YouTube</p>
-                      <p>Cole o link de um vídeo do YouTube no campo com o ícone <span className="text-red-400">▶️</span>. O sistema baixa a transcrição oficial do vídeo (em português quando disponível) e a ingere como conhecimento.</p>
-                    </div>
-                    <p className="text-xs text-gray-600 border-t border-gray-800 pt-2 mt-1">💡 Após cada ingestão, tópicos são gerados automaticamente por IA para categorizar o conteúdo — visíveis na aba <span className="text-violet-400">Grafo</span>.</p>
-                  </div>
-                </div>
-
-                <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
-                  <h4 className="text-violet-400 font-semibold mb-3">🔍 Perguntar — como consultar o conhecimento</h4>
-                  <div className="text-gray-400 text-sm space-y-3">
-                    <p>Escreva ou fale qualquer pergunta em linguagem natural. A busca é semântica — o sistema entende o significado, não depende de palavras exatas.</p>
-                    <div>
-                      <p className="text-gray-200 font-medium mb-1">Exemplos de perguntas eficazes</p>
-                      <ul className="space-y-1 text-gray-500 text-xs ml-2">
-                        <li>— "Me conta tudo que você sabe sobre marketing digital"</li>
-                        <li>— "Qual a diferença entre liderança e gestão que aprendi?"</li>
-                        <li>— "Tem alguma conexão entre psicologia e vendas?"</li>
-                        <li>— "O que aprendi sobre produtividade esse mês?"</li>
-                        <li>— "Resuma o conteúdo do livro X"</li>
-                      </ul>
-                    </div>
-                    <p>O Second Brain sempre cita as fontes na resposta — você sabe de onde veio cada informação.</p>
-                    <p className="text-xs text-gray-600 border-t border-gray-800 pt-2">⚠️ A qualidade da resposta depende do que foi ensinado. Se a base estiver vazia, vá para a aba Aprender primeiro.</p>
-                  </div>
-                </div>
-
-                <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
-                  <h4 className="text-violet-400 font-semibold mb-3">📜 Histórico — revisitar conversas</h4>
-                  <div className="text-gray-400 text-sm space-y-2">
-                    <p>Todas as perguntas e respostas são salvas automaticamente. Clique em qualquer pergunta para expandir a resposta completa.</p>
-                    <p><span className="text-gray-200 font-medium">Filtros disponíveis:</span> busca por palavra-chave no campo de texto + filtro por período (Hoje / 7 dias / 30 dias / Tudo).</p>
-                    <p><span className="text-gray-200 font-medium">Excluir:</span> use o ícone 🗑️ ao lado de cada conversa para apagar individualmente, ou <span className="text-red-400">Limpar tudo</span> para apagar todas (requer confirmação).</p>
-                  </div>
-                </div>
-
-                <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
-                  <h4 className="text-violet-400 font-semibold mb-3">🧩 Memória — base de conhecimento</h4>
-                  <div className="text-gray-400 text-sm space-y-2">
-                    <p>Visualize todos os fragmentos armazenados — cada pedaço de texto que o sistema aprendeu, com fonte, tipo e data.</p>
-                    <p><span className="text-gray-200 font-medium">Exportar:</span> botões <span className="text-violet-300">⬇️ JSON</span> e <span className="text-violet-300">⬇️ MD</span> no topo da aba para baixar toda a base em formato JSON ou Markdown.</p>
-                    <p><span className="text-gray-200 font-medium">Limpar tudo:</span> apaga toda a base de conhecimento. Exige confirmação dupla. Irreversível — exporte antes se necessário.</p>
-                  </div>
-                </div>
-
-                <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
-                  <h4 className="text-violet-400 font-semibold mb-3">🕸️ Grafo — mapa visual de tópicos</h4>
-                  <div className="text-gray-400 text-sm space-y-2">
-                    <p>Visualize as conexões entre os tópicos da sua base de conhecimento como uma rede interativa.</p>
-                    <ul className="space-y-1 text-gray-500 text-xs ml-2">
-                      <li>— Cada <span className="text-gray-300">esfera</span> é um tópico gerado automaticamente pela IA</li>
-                      <li>— O <span className="text-gray-300">tamanho</span> da esfera indica quantos fragmentos têm aquele tópico</li>
-                      <li>— As <span className="text-gray-300">linhas</span> ligam tópicos que aparecem juntos nos mesmos fragmentos</li>
-                      <li>— As <span className="text-gray-300">partículas</span> animadas indicam conexões mais fortes</li>
-                    </ul>
-                    <p>Use o scroll para zoom e arraste os nós para reorganizar. Passe o mouse sobre um nó para ver a contagem de fragmentos.</p>
-                  </div>
-                </div>
-
-                <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
-                  <h4 className="text-violet-400 font-semibold mb-3">⚙️ Configurações — perfil e usuários</h4>
-                  <div className="text-gray-400 text-sm space-y-2">
-                    <p>Na aba Configurações, você pode atualizar seu nome, trocar sua senha e encerrar a sessão com segurança.</p>
-                    <p>Se sua conta for <span className="text-gray-200 font-medium">admin</span>, o gerenciamento de usuários aparece como menu suspenso para manter a tela mais compacta.</p>
-                    <p>Nesse menu, é possível permitir usuários pendentes, desativar ou reativar contas, alterar o perfil entre usuário e admin, ajustar o plano, redefinir senha e excluir contas com segurança.</p>
-                    <p>Contas sem permissão administrativa veem apenas a mensagem de bloqueio e não acessam os controles internos.</p>
-                  </div>
-                </div>
-
-              </div>
-            </section>
-
-          </div>
-        )}
-
-        {/* GRAFO */}
-        {tab === 'grafo' && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <h2 className="text-xl font-bold text-white">🕸️ Grafo de Tópicos</h2>
-                <p className="text-xs text-gray-500 mt-1">Cada nó é um tópico. As arestas ligam tópicos que aparecem juntos nos mesmos fragmentos.</p>
-              </div>
-            </div>
-            <div className="bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden">
-              <TopicGraph />
-            </div>
-            <div className="flex gap-4 text-xs text-gray-600">
-              <span>● Tamanho do nó = número de fragmentos</span>
-              <span>● Espessura da aresta = força da co-ocorrência</span>
-              <span>● Partículas = conexão ativa</span>
-            </div>
           </div>
         )}
 

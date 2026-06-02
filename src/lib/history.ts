@@ -1,23 +1,5 @@
 import mysql from 'mysql2/promise'
-
-function getPool() {
-  return mysql.createPool({
-    host:     process.env.MYSQL_HOST     || '177.104.186.227',
-    port:     Number(process.env.MYSQL_PORT || 3306),
-    user:     process.env.MYSQL_USER     || 'fast5342_AV3D',
-    password: process.env.MYSQL_PASSWORD || '',
-    database: process.env.MYSQL_DATABASE || 'fast5342_AV3D',
-    waitForConnections: true,
-    connectionLimit: 3,
-    charset: 'utf8mb4',
-  })
-}
-
-let pool: mysql.Pool | null = null
-function db(): mysql.Pool {
-  if (!pool) pool = getPool()
-  return pool
-}
+import { db } from './db'
 
 async function ensureTable(): Promise<void> {
   await db().execute(`

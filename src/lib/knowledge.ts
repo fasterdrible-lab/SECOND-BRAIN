@@ -1,24 +1,6 @@
 import mysql from 'mysql2/promise'
 import type { Fragment, KnowledgeBase } from '@/types/knowledge'
-
-function getPool() {
-  return mysql.createPool({
-    host:     process.env.MYSQL_HOST     || '177.104.186.227',
-    port:     Number(process.env.MYSQL_PORT || 3306),
-    user:     process.env.MYSQL_USER     || 'fast5342_AV3D',
-    password: process.env.MYSQL_PASSWORD || '',
-    database: process.env.MYSQL_DATABASE || 'fast5342_AV3D',
-    waitForConnections: true,
-    connectionLimit: 5,
-    charset: 'utf8mb4',
-  })
-}
-
-let pool: mysql.Pool | null = null
-function db(): mysql.Pool {
-  if (!pool) pool = getPool()
-  return pool
-}
+import { db } from './db'
 
 // Adds user_id column if it doesn't exist yet (idempotent migration)
 async function ensureUserIdColumn(): Promise<void> {

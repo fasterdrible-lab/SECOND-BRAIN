@@ -27,7 +27,7 @@ async function verifyJWTEdge(token: string): Promise<{ sub: string; email: strin
   }
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
 
   // Public paths — no auth needed

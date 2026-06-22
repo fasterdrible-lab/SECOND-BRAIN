@@ -511,11 +511,12 @@ export default function Home() {
       <header style={{ background: 'rgba(8,6,18,0.90)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', borderBottom: `1px solid ${T.border}`, padding: '12px 24px', flexShrink: 0 }}>
         <div style={{ maxWidth: 896, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 12 }}>
           {/* Logo */}
-          <svg width="34" height="34" viewBox="0 0 34 34" fill="none" style={{ flexShrink: 0 }}>
-            <polygon points="17,2 30,9 30,25 17,32 4,25 4,9" stroke={T.gold} strokeWidth="1.2" fill="rgba(217,164,65,0.10)" />
-            <polygon points="17,7 25,12 25,22 17,27 9,22 9,12" stroke="rgba(217,164,65,0.28)" strokeWidth="0.8" fill="rgba(217,164,65,0.04)" />
-            <text x="17" y="21" textAnchor="middle" fill={T.gold} fontSize="8" fontWeight="700" fontFamily="inherit" letterSpacing="0.3">SB</text>
-          </svg>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo.png"
+            alt="Second Brain"
+            style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0, display: 'block' }}
+          />
           <div>
             <h1 style={{ fontSize: 14, fontWeight: 700, color: T.text, lineHeight: 1.2 }}>Second Brain</h1>
             <p style={{ fontSize: 11, color: 'rgba(248,248,252,0.38)', marginTop: 2 }}>sua mente artificial pessoal</p>
@@ -998,10 +999,12 @@ export default function Home() {
             {/* Sobre */}
             <Card style={{ padding: 24 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
-                <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-                  <polygon points="20,2 36,11 36,29 20,38 4,29 4,11" stroke={T.gold} strokeWidth="1.2" fill="rgba(217,164,65,0.10)" />
-                  <text x="20" y="25" textAnchor="middle" fill={T.gold} fontSize="10" fontWeight="700" fontFamily="inherit">SB</text>
-                </svg>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/logo.png"
+                  alt="Second Brain"
+                  style={{ width: 56, height: 56, borderRadius: 14, flexShrink: 0, display: 'block' }}
+                />
                 <div>
                   <h3 style={{ fontSize: 15, fontWeight: 600, color: T.text }}>Second Brain</h3>
                   <p style={{ fontSize: 12, color: T.text4, marginTop: 2 }}>v1.0.0 · Base de Conhecimento com IA</p>

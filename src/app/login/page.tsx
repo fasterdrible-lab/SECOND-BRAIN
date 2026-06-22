@@ -48,20 +48,17 @@ export default function LoginPage() {
       <div className="w-full max-w-sm fade-up">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center mx-auto mb-5">
-            <svg width="52" height="52" viewBox="0 0 52 52" fill="none">
-              <polygon points="26,3 47,15 47,37 26,49 5,37 5,15"
-                stroke="#D9A441" strokeWidth="1.5" fill="rgba(217,164,65,0.08)" />
-              <polygon points="26,10 40,18 40,34 26,42 12,34 12,18"
-                stroke="rgba(217,164,65,0.30)" strokeWidth="1" fill="rgba(217,164,65,0.04)" />
-              <text x="26" y="31" textAnchor="middle" fill="#D9A441"
-                fontSize="13" fontWeight="700" fontFamily="inherit" letterSpacing="0.5">SB</text>
-            </svg>
+          <div className="inline-flex items-center justify-center mx-auto mb-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo.png"
+              alt="Second Brain"
+              width={150}
+              height={150}
+              style={{ borderRadius: 28, display: 'block' }}
+            />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight" style={{ color: '#F8F8FC' }}>
-            Second Brain
-          </h1>
-          <p className="text-sm mt-1" style={{ color: 'rgba(248,248,252,0.45)' }}>
+          <p className="text-sm mt-2" style={{ color: 'rgba(248,248,252,0.45)' }}>
             sua mente artificial pessoal
           </p>
         </div>

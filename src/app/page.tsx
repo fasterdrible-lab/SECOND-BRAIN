@@ -48,12 +48,12 @@ const T = {
 } as const
 
 const card: React.CSSProperties = {
-  background: 'linear-gradient(135deg, rgba(13,10,36,0.90) 0%, rgba(21,16,56,0.65) 100%)',
-  backdropFilter: 'blur(14px)',
-  WebkitBackdropFilter: 'blur(14px)',
-  border: `1px solid ${T.border}`,
-  borderRadius: 16,
-  boxShadow: '0 4px 28px rgba(0,0,0,0.44)',
+  background: 'linear-gradient(135deg, rgba(10,8,20,0.96) 0%, rgba(15,12,32,0.85) 100%)',
+  backdropFilter: 'blur(20px)',
+  WebkitBackdropFilter: 'blur(20px)',
+  border: `1px solid rgba(217,164,65,0.12)`,
+  borderRadius: 18,
+  boxShadow: '0 4px 40px rgba(0,0,0,0.60), inset 0 1px 0 rgba(217,164,65,0.06)',
 }
 
 function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
@@ -505,34 +505,34 @@ export default function Home() {
 
   // ── RENDER ────────────────────────────────────────────────────────────
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'linear-gradient(160deg, #080612 0%, #0D0A24 50%, #080612 100%)', backgroundAttachment: 'fixed' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#050408', backgroundAttachment: 'fixed', backgroundImage: 'radial-gradient(ellipse 90% 50% at 50% -5%, rgba(217,164,65,0.07) 0%, transparent 65%)' }}>
 
       {/* HEADER */}
-      <header style={{ background: 'rgba(8,6,18,0.90)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', borderBottom: `1px solid ${T.border}`, padding: '12px 24px', flexShrink: 0 }}>
-        <div style={{ maxWidth: 896, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 12 }}>
+      <header style={{ background: 'rgba(5,4,8,0.97)', backdropFilter: 'blur(28px)', WebkitBackdropFilter: 'blur(28px)', borderBottom: `1px solid rgba(217,164,65,0.18)`, padding: '12px 32px', flexShrink: 0, boxShadow: '0 1px 48px rgba(0,0,0,0.72), 0 0 80px rgba(217,164,65,0.04)' }}>
+        <div style={{ maxWidth: 1040, margin: '0 auto', display: 'flex', alignItems: 'center', gap: 16 }}>
           {/* Logo */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/logo.png"
             alt="Second Brain"
-            style={{ width: 38, height: 38, borderRadius: 10, flexShrink: 0, display: 'block' }}
+            style={{ width: 52, height: 52, borderRadius: 14, flexShrink: 0, display: 'block', boxShadow: '0 0 24px rgba(217,164,65,0.30), 0 0 48px rgba(217,164,65,0.10)' }}
           />
           <div>
-            <h1 style={{ fontSize: 14, fontWeight: 700, color: T.text, lineHeight: 1.2 }}>Second Brain</h1>
-            <p style={{ fontSize: 11, color: 'rgba(248,248,252,0.38)', marginTop: 2 }}>sua mente artificial pessoal</p>
+            <h1 style={{ fontSize: 17, fontWeight: 800, color: T.text, lineHeight: 1.15, letterSpacing: '-0.02em' }}>Second Brain</h1>
+            <p style={{ fontSize: 10, color: T.gold, marginTop: 3, letterSpacing: '0.18em', fontWeight: 500, textTransform: 'uppercase', opacity: 0.75 }}>Memória · Inteligência · Evolução</p>
           </div>
-          {/* Right side — always pushed to the right */}
-          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 10 }}>
+          {/* Right side */}
+          <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
             {fragmentCount !== null && (
-              <span style={{ background: 'rgba(217,164,65,0.12)', border: `1px solid rgba(217,164,65,0.28)`, color: T.gold, fontSize: 11, fontWeight: 600, padding: '3px 10px', borderRadius: 20 }}>
+              <span style={{ background: 'rgba(217,164,65,0.08)', border: `1px solid rgba(217,164,65,0.22)`, color: T.gold, fontSize: 11, fontWeight: 600, padding: '5px 14px', borderRadius: 20, letterSpacing: '0.02em' }}>
                 {fragmentCount} fragmento{fragmentCount !== 1 ? 's' : ''}
               </span>
             )}
             <button
               onClick={handleLogout}
-              style={{ fontSize: 12, color: 'rgba(248,248,252,0.45)', border: `1px solid ${T.border}`, borderRadius: 8, padding: '6px 12px', background: 'transparent', cursor: 'pointer', transition: 'background 0.2s' }}
-              onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.06)'}
-              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+              style={{ fontSize: 12, color: 'rgba(248,248,252,0.38)', border: `1px solid rgba(255,255,255,0.07)`, borderRadius: 8, padding: '7px 16px', background: 'transparent', cursor: 'pointer', transition: 'all 0.2s', letterSpacing: '0.02em' }}
+              onMouseEnter={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; e.currentTarget.style.color = 'rgba(248,248,252,0.65)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.14)' }}
+              onMouseLeave={e => { e.currentTarget.style.background = 'transparent'; e.currentTarget.style.color = 'rgba(248,248,252,0.38)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)' }}
             >
               Sair
             </button>
@@ -541,24 +541,27 @@ export default function Home() {
       </header>
 
       {/* TABS */}
-      <div style={{ maxWidth: 896, margin: '20px auto 0', width: '100%', padding: '0 24px', flexShrink: 0 }}>
-        <div style={{ display: 'flex', gap: 2, padding: 4, borderRadius: 12, width: 'fit-content', overflowX: 'auto', background: 'rgba(13,10,36,0.82)', border: `1px solid ${T.border}`, backdropFilter: 'blur(12px)' }}>
+      <div style={{ maxWidth: 1040, margin: '32px auto 0', width: '100%', padding: '0 32px', flexShrink: 0 }}>
+        <div style={{ display: 'flex', gap: 2, padding: '5px', borderRadius: 16, width: 'fit-content', overflowX: 'auto', background: 'rgba(10,8,20,0.95)', border: `1px solid rgba(217,164,65,0.18)`, backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)', boxShadow: '0 4px 32px rgba(0,0,0,0.50), inset 0 1px 0 rgba(217,164,65,0.06)' }}>
           {tabs.map(t => (
             <button
               key={t.id}
               onClick={() => setTab(t.id)}
               style={{
-                padding: '8px 16px',
-                borderRadius: 9,
+                padding: '10px 22px',
+                borderRadius: 12,
                 fontSize: 13,
-                fontWeight: tab === t.id ? 600 : 500,
+                fontWeight: tab === t.id ? 700 : 400,
                 fontFamily: 'inherit',
                 border: 'none',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
-                transition: 'all 0.18s',
-                background: tab === t.id ? 'linear-gradient(135deg, #D9A441 0%, #F2C879 100%)' : 'transparent',
-                color: tab === t.id ? '#080612' : 'rgba(248,248,252,0.52)',
+                transition: 'all 0.22s',
+                letterSpacing: tab === t.id ? '0.01em' : '0.03em',
+                background: tab === t.id ? 'linear-gradient(135deg, #C8922A 0%, #D9A441 40%, #F2C879 100%)' : 'transparent',
+                color: tab === t.id ? '#050408' : 'rgba(248,248,252,0.38)',
+                boxShadow: tab === t.id ? '0 2px 16px rgba(217,164,65,0.35), 0 0 32px rgba(217,164,65,0.12)' : 'none',
+                textShadow: tab === t.id ? '0 1px 2px rgba(0,0,0,0.30)' : 'none',
               }}
             >
               {t.label}
@@ -568,11 +571,11 @@ export default function Home() {
       </div>
 
       {/* CONTENT */}
-      <main style={{ maxWidth: 896, margin: '0 auto', width: '100%', padding: '24px 24px 40px', flex: 1, display: 'flex', flexDirection: 'column' }}>
+      <main style={{ maxWidth: 1040, margin: '0 auto', width: '100%', padding: '36px 32px 72px', flex: 1, display: 'flex', flexDirection: 'column' }}>
 
         {/* ══ APRENDER ═══════════════════════════════════════════════════ */}
         {tab === 'aprender' && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             <div>
               <h2 style={{ fontSize: 20, fontWeight: 600, color: T.text, letterSpacing: '-0.02em' }}>Ensine algo novo</h2>
               <p style={{ fontSize: 13, color: T.text3, marginTop: 4 }}>Cole texto, fale por voz, cole um link, YouTube ou envie um arquivo.</p>

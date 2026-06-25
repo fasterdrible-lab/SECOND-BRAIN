@@ -25,7 +25,7 @@
 | Banco de dados | mysql2 (pool) + MariaDB 10.11 | `^3.22.3` |
 | PDF | pdf-parse | `^2.4.5` |
 | HTML scraping | @mozilla/readability + jsdom | `^0.6.0` / `^29.1.1` |
-| YouTube | youtube-transcript | `^1.3.1` |
+| YouTube | youtube_transcript_api (Python) + Webshare proxy | `>=1.0.0` |
 | Gráfico de tópicos | react-force-graph-2d | `^1.29.1` |
 | Markdown | react-markdown + remark-gfm | `^10.1.0` / `^4.0.1` |
 | Estilo | TailwindCSS v4 + @tailwindcss/postcss | `^4` |
@@ -378,7 +378,63 @@ MYSQL_PORT=3306
 MYSQL_USER=sb_user
 MYSQL_PASSWORD="B7f3j1b7@#"
 MYSQL_DATABASE=second_brain
+WEBSHARE_USER=<usuario_webshare>
+WEBSHARE_PASS=<senha_webshare>
 ```
+
+---
+
+## Transcrição YouTube — Python + Webshare Proxy
+
+O pacote npm `youtube-transcript` era bloqueado pelo YouTube ao rodar no IP da VPS.  
+A solução usa **Python `youtube_transcript_api`** com proxy rotativo da **Webshare**, idêntica à abordagem do projeto EasySub.
+
+### Como funciona
+
+A route handler `src/app/api/ingest/youtube/route.ts` embute um script Python inline e o executa via `execFileAsync("python3", ["-c", PYTHON_SCRIPT, videoId, user, pass])`:
+
+```python
+from youtube_transcript_api import YouTubeTranscriptApi
+from youtube_transcript_api.proxies import WebshareProxyConfig
+
+ytt = YouTubeTranscriptApi(
+    proxy_config=WebshareProxyConfig(proxy_username=username, proxy_password=password)
+)
+data = ytt.fetch(video_id, languages=["pt", "pt-BR", "pt-PT", "en"])
+```
+
+O resultado é JSON `[{text, start, duration}]`; o Node.js parseia e continua o fluxo normal de chunking → embeddings → saveFragments.
+
+### Pré-requisitos no VPS
+
+```bash
+pip3 install youtube-transcript-api --break-system-packages
+```
+
+> Ubuntu 24.04 impõe PEP 668 — o flag `--break-system-packages` é obrigatório para instalar pacotes globalmente. Alternativa segura: usar um venv em `/srv/venv` e apontar `python3` para ele.
+
+### Variáveis de ambiente necessárias
+
+| Variável | Descrição |
+|---|---|
+| `WEBSHARE_USER` | Username do proxy Webshare (proxy settings → General) |
+| `WEBSHARE_PASS` | Password do proxy Webshare |
+
+### Erros tratados
+
+| Exceção Python | Resposta HTTP | Mensagem |
+|---|---|---|
+| `NoTranscriptFound` | 422 | Sem legendas em português; lista idiomas disponíveis se existir |
+| `TranscriptsDisabled` | 422 | Vídeo sem legendas automáticas |
+| `IpBlocked` / `RequestBlocked` / `PoTokenRequired` | 422 | Bloqueio do YouTube |
+| `VideoUnavailable` / `CouldNotRetrieveTranscript` | 422 | Vídeo indisponível |
+| Sem `WEBSHARE_USER`/`WEBSHARE_PASS` | 503 | Transcrição não configurada |
+
+### Notas de manutenção
+
+- Atualizar `youtube-transcript-api` periodicamente: `pip3 install -U youtube-transcript-api --break-system-packages`
+- Credenciais Webshare ficam **somente** no `.env.local` do VPS — nunca commitar.
+- Após alterar `.env.local`, reiniciar com `pm2 restart second-brain --update-env`.
 
 ---
 
@@ -433,6 +489,7 @@ O Second Brain segue o padrão visual **NEX-ALS Dark Luxury UI**.
 | 7 — Multi-provider IA | DeepSeek + OpenAI, troca manual, roteamento inteligente |
 | 8 — Migração VPS | Banco migrado de hosting externo para MySQL 8.0.46 local na VPS |
 | 9 — NEX-ALS Design | Logo oficial, Dark Luxury UI, tab bar com glow dourado, paleta NEX-ALS |
+| 10 — YouTube Fix | Substituiu `youtube-transcript` npm (bloqueado) por Python `youtube_transcript_api` + proxy Webshare |
 
 ---
 

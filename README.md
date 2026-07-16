@@ -85,7 +85,7 @@ src/
 │   ├── history.ts                   # CRUD de histórico no MySQL
 │   ├── embeddings.ts                # embedText() / embedTexts() via OpenAI
 │   └── search.ts                    # cosineSimilarity, rankFragments
-├── middleware.ts                    # Auth middleware (Edge Runtime)
+├── proxy.ts                          # Auth proxy (Node.js runtime — renomeado de middleware.ts no Next 16)
 └── types/knowledge.ts               # Interfaces Fragment, KnowledgeBase
 
 public/
@@ -134,7 +134,7 @@ A tabela `sb_conversations` é criada automaticamente em `history.ts` na primeir
 
 Proteção por senha única via cookie httpOnly:
 
-- **Middleware** (`src/middleware.ts`) — Edge Runtime, verifica cookie `sb_session` em todas as rotas exceto `/login` e `/api/auth/`
+- **Proxy** (`src/proxy.ts`) — Node.js runtime (Next 16 não suporta Edge em `proxy`), verifica cookie `sb_session` em todas as rotas exceto `/login` e `/api/auth/`
 - **Token** = SHA-256(`AUTH_SECRET:sb-v1`) como hex — determinístico, sem estado no banco
 - **Login** (`/api/auth/login`) — compara senhas com hash SHA-256, validade 30 dias
 - **Logout** (`/api/auth/logout`) — limpa o cookie

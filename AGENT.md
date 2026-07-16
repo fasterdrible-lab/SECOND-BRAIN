@@ -67,7 +67,7 @@ _repo_SECOND-BRAIN/
 │   ├── sw.js              # Service Worker (cache offline)
 │   └── icons/             # 192x192 e 512x512
 └── src/
-    ├── middleware.ts       # Edge runtime — valida JWT em todas as rotas
+    ├── proxy.ts            # Node.js runtime — valida JWT em todas as rotas (renomeado de middleware.ts no Next 16; NUNCA recriar middleware.ts, ver Fase 11)
     ├── app/
     │   ├── layout.tsx      # Root layout: PWA meta + registro do SW
     │   ├── globals.css     # TailwindCSS
@@ -170,7 +170,7 @@ _repo_SECOND-BRAIN/
 1. `POST /api/auth/login` — valida email/senha (PBKDF2 100k iterações, Web Crypto).
 2. Cria JWT HS256 assinado com `JWT_SECRET`, expira em 30 dias.
 3. Armazena em cookie `sb_session` (httpOnly, sameSite=strict).
-4. `src/middleware.ts` (Edge Runtime) valida o JWT em **todas** as requisições.
+4. `src/proxy.ts` (Node.js runtime — Next 16 não permite `edge` em `proxy`) valida o JWT em **todas** as requisições.
 5. Injeta headers `x-user-id`, `x-user-plan`, `x-user-role` para as route handlers.
 6. Status `pending` ou `disabled` bloqueiam o acesso mesmo com JWT válido.
 
@@ -244,9 +244,11 @@ sb_users (
 - **AI SDK travado em `ai@4.3.19`** — não atualizar; v5+ quebra `useChat`.
 - Usar App Router (`src/app/`); não criar `pages/` directory.
 - `TopicGraph` e qualquer componente com `window`/`document` devem usar `dynamic(..., { ssr: false })`.
-- Rotas de API rodam em **Node.js runtime** (não Edge) — MySQL exige Node. Apenas `src/middleware.ts` usa Edge.
+- Rotas de API rodam em **Node.js runtime** (não Edge) — MySQL exige Node. `src/proxy.ts` também roda em Node.js (Next 16 não permite `edge` em `proxy`).
 - `maxDuration: 60` nas route handlers de ingest e query (operações longas).
 - Antes de escrever código Next.js, consultar `node_modules/next/dist/docs/` para APIs desta versão.
+- **Nunca criar `src/middleware.ts`.** Next 16 recusa o build se `middleware.ts` e `proxy.ts` coexistirem ("Both middleware file and proxy file are detected"). Editar sempre `src/proxy.ts`. Isso já quebrou todo deploy de produção por ~3 semanas (Fase 11).
+- `streamText()` em rotas de streaming (ex. `query/route.ts`) **deve** ter `onError` (loga a causa real no servidor) e usar `toDataStreamResponse({ getErrorMessage })` — nunca `toTextStreamResponse()`, que descarta silenciosamente qualquer erro do provider e devolve 200 OK vazio ao cliente (Fase 11). O client `useChat` deve usar o protocolo `data` (padrão — não setar `streamProtocol: 'text'`).
 
 ### Auth e segurança
 
@@ -274,7 +276,7 @@ sb_users (
 | `scripts/vps_upload.py` | Alto | Contém senha root VPS (`PWD = '...'`). Migrar para SSH key. |
 | `.env.local` | Crítico | Chaves de API e segredo JWT; já no `.gitignore`. Nunca commitar. |
 | `src/lib/auth.ts` | Crítico | JWT, PBKDF2 e CRUD de usuários; falha aqui expõe toda a base. |
-| `src/middleware.ts` | Crítico | Guarda de acesso Edge; bypass aqui dá acesso a todas as rotas. |
+| `src/proxy.ts` | Crítico | Guarda de acesso (Node.js runtime); bypass aqui dá acesso a todas as rotas. Nunca recriar `src/middleware.ts` ao lado dele — quebra o build (Fase 11). |
 | `src/lib/knowledge.ts` | Alto | Pool MySQL de fragmentos; credenciais via env — nunca hardcodar. |
 | `src/lib/history.ts` | Alto | Pool MySQL de conversas; idem. |
 | `src/app/api/admin/users/[id]/route.ts` | Alto | Atualiza role/status/plano; deve validar `x-user-role === 'admin'`. |
@@ -490,6 +492,36 @@ O Second Brain segue o padrão visual **NEX-ALS Dark Luxury UI**.
 | 8 — Migração VPS | Banco migrado de hosting externo para MySQL 8.0.46 local na VPS |
 | 9 — NEX-ALS Design | Logo oficial, Dark Luxury UI, tab bar com glow dourado, paleta NEX-ALS |
 | 10 — YouTube Fix | Substituiu `youtube-transcript` npm (bloqueado) por Python `youtube_transcript_api` + proxy Webshare |
+| 11 — Fix deploy travado + erros de IA silenciosos | Removeu `src/middleware.ts` duplicado (bloqueava todo build desde 25/06); trocou `toTextStreamResponse()` por `toDataStreamResponse()` em `query/route.ts` para não engolir falhas do provider |
+
+---
+
+## Incidente Fase 11 — "Perguntar não retorna resposta" (2026-07-16)
+
+### Sintoma relatado
+
+Usuário ensinava conteúdo normalmente (aba Aprender, fragmentos apareciam em Memória), mas a aba Perguntar não retornava nenhuma resposta — nem texto, nem mensagem de erro visível. Console/UI ficavam em silêncio.
+
+### Investigação
+
+1. **Hipótese descartada** — fragmentos órfãos com `user_id NULL` de antes da Fase 6 (multi-usuário). Descartada porque o usuário confirmou ter ensinado o conteúdo **no mesmo dia** do teste, e a aba Memória mostrava os 13 fragmentos corretamente vinculados à conta.
+2. **Evidência decisiva** — DevTools → Network mostrou a requisição `POST /api/query` retornando **200 OK com apenas 93 B transferidos** (praticamente vazio). Não era 404 (busca não achou nada) nem 422 (base vazia): a busca semântica funcionava, mas a geração de texto não produzia saída nem erro visível.
+3. **Causa raiz #1 — erro do provider engolido silenciosamente.** `query/route.ts` usava `result.toTextStreamResponse()`. Pela doc do SDK `ai@4.3.19`: *"Each text delta is encoded as UTF-8 and sent as a separate chunk. Non-text-delta events are ignored."* — ou seja, se a chamada ao DeepSeek falha **depois** que o header 200 já foi enviado (o que é o comportamento padrão de `streamText`, que não aguarda a geração antes de responder), o evento de erro do stream é descartado e o corpo da resposta fica vazio. Não havia `onError` no `streamText()`, então nem o servidor logava a causa.
+4. **Causa raiz #2 — pipeline de deploy quebrado há ~3 semanas.** Ao tentar publicar o fix acima, o build do Vercel falhou: `Error: Both middleware file "./src/middleware.ts" and proxy file "./src/proxy.ts" are detected.` O commit `b84bed9` (22/06) renomeou `middleware.ts` → `proxy.ts` para o Next 16, mas o commit `041949f` (25/06, "allow logo.png to bypass auth middleware") recriou `middleware.ts` por engano em vez de editar `proxy.ts`. Resultado: **todo deploy de produção falhou desde 25/06/2026 16:42** — o site em `second-brain-three-navy.vercel.app` ficou congelado nesse build por ~3 semanas, sem receber nenhuma mudança posterior (incluindo o fix de logo, o redesign de login/register, etc.).
+5. **Causa raiz #3 (gatilho do incidente específico) — créditos do DeepSeek esgotados.** Confirmado via chamada direta à API (`curl https://api.deepseek.com/chat/completions`) retornando erro antes do usuário recarregar o saldo; após recarregar, a mesma chamada retornou 200 com resposta válida.
+
+### Correções aplicadas
+
+| Commit | O que mudou |
+|---|---|
+| `576ac16` | `query/route.ts`: adiciona `onError` em `streamText()` (loga no servidor) e troca `toTextStreamResponse()` por `toDataStreamResponse({ getErrorMessage })`. `page.tsx`: remove `streamProtocol: 'text'` do `useChat` (usa o protocolo `data` padrão, compatível com `toDataStreamResponse`). |
+| `4d71205` | Remove `src/middleware.ts` duplicado; porta a exceção `/logo.png` (adicionada em `041949f` só em `middleware.ts`) para `src/proxy.ts`. Restaura deploys de produção. |
+
+### Como evitar recorrência
+
+- Ver as duas novas regras em "Regras obrigatórias → Frontend / Next.js" acima (nunca recriar `middleware.ts`; sempre `onError` + `toDataStreamResponse` em rotas de streaming).
+- Ao investigar "não retorna resposta" em qualquer rota de streaming, checar **primeiro** o Network tab: status 200 com poucos bytes = erro engolido no stream, não falha de busca/auth.
+- Ao investigar "mudanças não aparecem em produção", checar `vercel ls <project>` para confirmar se o último deploy está `Ready` — um build quebrado silenciosamente mantém o site no ar com código antigo, sem avisar ninguém.
 
 ---
 

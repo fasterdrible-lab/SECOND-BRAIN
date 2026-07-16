@@ -75,7 +75,7 @@ src/
 │   ├── history.ts                   # CRUD de histórico no MySQL
 │   ├── embeddings.ts                # embedText() / embedTexts() via OpenAI
 │   └── search.ts                    # cosineSimilarity, rankFragments
-├── middleware.ts                    # Auth (Edge Runtime)
+├── proxy.ts                          # Auth (Node.js runtime — renomeado de middleware.ts no Next 16)
 └── types/
     ├── knowledge.ts                 # Fragment, KnowledgeBase
     └── pdf-parse.d.ts
@@ -122,7 +122,7 @@ CREATE TABLE sb_conversations (
 
 Fluxo:
 
-1. Middleware (`src/middleware.ts`) roda no Edge Runtime em todas as requisições
+1. Proxy (`src/proxy.ts`) roda em Node.js runtime em todas as requisições (Next 16 não suporta Edge em `proxy`)
 2. Se `AUTH_PASSWORD` não está definida → acesso aberto
 3. Se não tem cookie `sb_session` válido → redireciona para `/login` (páginas) ou retorna 401 (API)
 4. Token de sessão = `SHA-256(AUTH_SECRET + ":sb-v1")` como hex
@@ -230,7 +230,7 @@ Env vars necessárias no painel Vercel → Settings → Environment Variables:
 
 ### Fase 5 — Histórico + Autenticação (atual)
 - `src/lib/history.ts` — CRUD de conversas no MySQL com `ensureTable()`
-- `src/middleware.ts` — proteção por senha via Edge Runtime
+- `src/proxy.ts` — proteção por senha (Node.js runtime)
 - `src/app/login/page.tsx` — página de login no tema escuro
 - `/api/auth/login` e `/api/auth/logout` — gerenciamento de cookie de sessão
 - `/api/history` e `/api/history/[id]` — rotas de histórico

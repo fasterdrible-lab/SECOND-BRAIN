@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-const PUBLIC = ['/login', '/register', '/api/auth/', '/_next/', '/icons/', '/favicon', '/manifest.json', '/sw.js']
+const PUBLIC = ['/login', '/register', '/api/auth/', '/_next/', '/icons/', '/favicon', '/manifest.json', '/sw.js', '/logo.png']
 
 // Inline JWT verification — does NOT import mysql2, safe for Edge runtime
 async function verifyJWTEdge(token: string): Promise<{ sub: string; email: string; name: string; plan: string; role?: string } | null> {
@@ -56,5 +56,5 @@ function deny(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icons|manifest.json|sw.js).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icons|manifest.json|sw.js|logo\\.png).*)'],
 }

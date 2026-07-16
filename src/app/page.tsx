@@ -317,7 +317,6 @@ export default function Home() {
   const { messages, input, handleInputChange, handleSubmit, isLoading, setInput, setMessages, append, reload } = useChat({
     api: '/api/query',
     body: { provider: selectedProvider },
-    streamProtocol: 'text',
     keepLastMessageOnError: true,
     onError: (err) => {
       let msg = `${activeProviderLabel} falhou.`

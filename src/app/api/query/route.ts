@@ -88,7 +88,15 @@ Responda em português, de forma clara e organizada. Use markdown para estrutura
     onFinish: ({ text }) => {
       after(saveConversation(question, text, userId).catch(() => {}))
     },
+    onError: ({ error }) => {
+      console.error('[api/query] streamText error', error)
+    },
   })
 
-  return result.toTextStreamResponse()
+  return result.toDataStreamResponse({
+    getErrorMessage: (error) => {
+      console.error('[api/query] stream response error', error)
+      return `Falha ao gerar resposta com ${chatProvider.label}. Tente trocar de API.`
+    },
+  })
 }

@@ -6,7 +6,8 @@
 
 | Ambiente | URL |
 |---|---|
-| VPS Ubuntu 24.04 | http://204.168.180.25:3001 (PM2 porta 3001) |
+| **Produção — VPS** | `77.42.30.4` (HTTPS via Nginx → Next em `172.20.0.1:3001`, PM2 `second-brain`) |
+| Cópia na Vercel (não é a produção) | https://second-brain-three-navy.vercel.app — redeploy automático a cada push em `main` |
 | Local dev | http://localhost:3000 |
 | Repositório | https://github.com/fasterdrible-lab/SECOND-BRAIN |
 
@@ -25,7 +26,7 @@
 | Banco de dados | mysql2 (pool) + MariaDB 10.11 | `^3.22.3` |
 | PDF | pdf-parse | `^2.4.5` |
 | HTML scraping | @mozilla/readability + jsdom | `^0.6.0` / `^29.1.1` |
-| YouTube | youtube_transcript_api (Python) + Webshare proxy | `>=1.0.0` |
+| YouTube | `src/lib/youtubeTranscript.ts` (InnerTube, sem Python) + proxy Webshare via undici | `undici ^7` |
 | Gráfico de tópicos | react-force-graph-2d | `^1.29.1` |
 | Markdown | react-markdown + remark-gfm | `^10.1.0` / `^4.0.1` |
 | Estilo | TailwindCSS v4 + @tailwindcss/postcss | `^4` |
@@ -50,17 +51,9 @@ _repo_SECOND-BRAIN/
 │   ├── SPEC-AI-PROVIDER-FALLBACK.md    # Arquitetura multi-provider
 │   └── TASKS-AI-PROVIDER-FALLBACK.md  # Tasks do fallback de IA
 ├── scripts/
-│   ├── vps_upload.py      # Deploy principal via SFTP + SSH
-│   ├── vps_deploy.py      # ⚠️ Variante com credenciais hardcoded
-│   ├── vps_deploy2.py     # ⚠️ Idem
-│   ├── vps_deploy3.py     # ⚠️ Idem
-│   ├── setup-vps.sh       # Provisionamento inicial do VPS
-│   ├── vps_check.py       # Health check
-│   ├── vps_status.py      # Status PM2
-│   ├── vps_restart.py     # Restart PM2
-│   ├── vps_fix_port.py    # Fix de bind de porta
-│   ├── mysql_setup.py     # Inicialização do banco
-│   ├── deploy.sh          # Build local
+│   ├── deploy.sh          # Deploy para a VPS de produção (rodar local; ver "Deploy VPS")
+│   ├── setup-vps.sh       # Provisionamento inicial de uma VPS nova (não rodar na VPS atual: ela é compartilhada)
+│   ├── mysql_setup.py     # Inicialização do banco (lê MYSQL_* do ambiente)
 │   └── gen-icons.mjs      # Geração de ícones PWA
 ├── public/
 │   ├── manifest.json      # PWA manifest
@@ -236,7 +229,7 @@ sb_users (
 
 ### Docker
 
-- Não há Dockerfile no projeto; deploy é via PM2 + Nginx no VPS ou Vercel.
+- Não há Dockerfile no projeto; produção é PM2 + Nginx na VPS `77.42.30.4` (deploy com `scripts/deploy.sh`).
 - Não criar `docker-compose` sem necessidade explícita.
 
 ### Frontend / Next.js
@@ -255,7 +248,7 @@ sb_users (
 - JWT assina com `JWT_SECRET` (mínimo 32 chars). Nunca usar o default `'second-brain-insecure-default'` em produção.
 - Senhas armazenadas como `salt:hash` com PBKDF2 100k iterações; nunca em texto puro.
 - Nunca commitar `.env.local` ou qualquer arquivo com chave de API.
-- Usar `vps_upload.py` para deploy; **nunca** os scripts `vps_deploy*.py` com credenciais hardcoded.
+- Deploy só com `scripts/deploy.sh` (SSH por chave). Nunca colocar senha, chave de API ou IP+senha em script ou doc versionado — os antigos `vps_*.py` fizeram isso e foram removidos (Fase 12).
 
 ### Código
 
@@ -270,10 +263,7 @@ sb_users (
 
 | Arquivo | Nível | Motivo |
 |---|---|---|
-| `scripts/vps_deploy.py` | Crítico | Contém API keys OpenAI/DeepSeek e senha root VPS hardcoded. Nunca executar nem commitar. |
-| `scripts/vps_deploy2.py` | Crítico | Idem. |
-| `scripts/vps_deploy3.py` | Crítico | Idem. |
-| `scripts/vps_upload.py` | Alto | Contém senha root VPS (`PWD = '...'`). Migrar para SSH key. |
+| `scripts/deploy.sh` | Alto | Troca a versão em produção. Sempre testar antes com `--dry-run`. |
 | `.env.local` | Crítico | Chaves de API e segredo JWT; já no `.gitignore`. Nunca commitar. |
 | `src/lib/auth.ts` | Crítico | JWT, PBKDF2 e CRUD de usuários; falha aqui expõe toda a base. |
 | `src/proxy.ts` | Crítico | Guarda de acesso (Node.js runtime); bypass aqui dá acesso a todas as rotas. Nunca recriar `src/middleware.ts` ao lado dele — quebra o build (Fase 11). |
@@ -299,26 +289,31 @@ npm start          # Iniciar servidor de produção
 npm run lint       # Rodar ESLint
 ```
 
-### Deploy VPS (via script seguro)
+### Deploy VPS
 
 ```bash
-# A partir da raiz do projeto
-python scripts/vps_upload.py
-# Requer .secrets/.env.local com as variáveis de ambiente
+# Na raiz do repo (Git Bash). Publica o commit atual (HEAD) — commit antes.
+bash scripts/deploy.sh --dry-run   # monta e faz o build no servidor, sem trocar nada
+bash scripts/deploy.sh             # publica de verdade
 ```
 
-### Verificação do VPS
+O script envia o HEAD via `git archive`, monta uma cópia em `/srv/second-brain.release` (mantendo `.env.local`, `ecosystem.config.js` e `node_modules`), roda `npm install` + `npm run build` na cópia e só então troca as pastas e reinicia o PM2. Se o build falhar, nada muda; se o app não responder 200 depois do restart, volta a versão anterior sozinho. Backups das 3 últimas versões ficam em `/root/sb-releases/`. Requer SSH por chave para `root@77.42.30.4`.
+
+> `/srv/second-brain` **não** é um clone git — não usar `git pull` lá. O arquivo `REVISION` na pasta indica o commit publicado.
+
+### Verificação da VPS
 
 ```bash
-python scripts/vps_status.py    # Status PM2
-python scripts/vps_check.py     # Health check HTTP
-python scripts/vps_restart.py   # Restart PM2
+ssh root@77.42.30.4 "pm2 status second-brain"
+ssh root@77.42.30.4 "pm2 logs second-brain --lines 50 --nostream"
+ssh root@77.42.30.4 "cat /srv/second-brain/REVISION"   # commit em produção
 ```
 
 ### Banco de dados
 
 ```bash
-python scripts/mysql_setup.py   # Inicializar tabelas (idempotente)
+# Na VPS (lê MYSQL_* do .env.local):
+cd /srv/second-brain && set -a && . ./.env.local && set +a && python3 mysql_setup.py
 ```
 
 ### Geração de ícones PWA
@@ -342,25 +337,28 @@ curl http://localhost:3000/api/ai/providers \
 
 ---
 
-## Infraestrutura VPS (204.168.180.25)
+## Infraestrutura VPS de produção (77.42.30.4)
 
-**Servidor:** Hetzner · Ubuntu 24.04.4 LTS · 4 GB RAM · 75 GB disco  
-**Runtime:** Node.js v20.20.2 · PM2 (process manager)  
-**Banco:** MySQL 8.0.46 local (instalado na própria VPS — **não** hosting externo)
+> A VPS antiga `204.168.180.25` não roda mais o Second Brain (hoje só hospeda o EGIDE). Não fazer deploy lá.
+
+**Servidor:** Ubuntu 26.04 LTS · ~4 GB RAM · 75 GB disco — **compartilhada** com outros apps (AV3D, EasySub, CoachPlay, AutoDirect)  
+**Runtime:** Node.js v22 · PM2, processo `second-brain` (`next start -p 3001 -H 172.20.0.1`, ver `/srv/second-brain/ecosystem.config.js`)  
+**Domínio:** `seconbrain.com.br` (Cloudflare) → Nginx do container `easysub-nginx-1` (`/opt/easysub/nginx/conf.d/seconbrain.conf`) → `172.20.0.1:3001`  
+**Banco:** MySQL 8.0 no container Docker `secondbrain-mysql`, exposto só em `127.0.0.1:3307`
+
+Como a VPS é compartilhada: não mexer no Nginx do host nem do container EasySub, não usar `default_server`, e não rodar `setup-vps.sh` nela.
 
 ### Banco de dados — configuração atual
 
 | Parâmetro | Valor |
 |---|---|
-| Host | `localhost` |
-| Porta | `3306` |
+| Host | `127.0.0.1` |
+| Porta | `3307` (container `secondbrain-mysql`) |
 | Database | `second_brain` |
 | Usuário app | `sb_user` |
 | Plugin auth | `mysql_native_password` (compatível com Node.js mysql2) |
-| Tabelas | 60 tabelas migradas de `177.104.186.227` em 2026-06-24 |
 
-> **Atenção senha no .env:** A senha contém `#` — deve ficar entre aspas no `.env.local`:  
-> `MYSQL_PASSWORD="B7f3j1b7@#"` — sem aspas o `#` é interpretado como comentário.
+> **Atenção senha no .env:** se a senha tiver `#`, ela deve ficar entre aspas no `.env.local` (`MYSQL_PASSWORD="..."`) — sem aspas o `#` é interpretado como comentário. A senha real fica **só** no `.env.local` da VPS.
 
 > **Plugin obrigatório:** Usar `mysql_native_password` ao criar o usuário. O padrão `caching_sha2_password` do MySQL 8 causa `Access denied` no mysql2 do Node.js.
 
@@ -375,67 +373,59 @@ FLUSH PRIVILEGES;
 ### Variáveis de ambiente VPS (.env.local em /srv/second-brain/)
 
 ```env
-MYSQL_HOST=localhost
-MYSQL_PORT=3306
+MYSQL_HOST=127.0.0.1
+MYSQL_PORT=3307
 MYSQL_USER=sb_user
-MYSQL_PASSWORD="B7f3j1b7@#"
+MYSQL_PASSWORD="<senha>"
 MYSQL_DATABASE=second_brain
 WEBSHARE_USER=<usuario_webshare>
 WEBSHARE_PASS=<senha_webshare>
+# + OPENAI_API_KEY, DEEPSEEK_API_KEY, AUTH_PASSWORD, AUTH_SECRET
 ```
+
+O `deploy.sh` preserva este arquivo; ele nunca é sobrescrito no deploy.
 
 ---
 
-## Transcrição YouTube — Python + Webshare Proxy
+## Transcrição YouTube — TypeScript + Webshare Proxy
 
-O pacote npm `youtube-transcript` era bloqueado pelo YouTube ao rodar no IP da VPS.  
-A solução usa **Python `youtube_transcript_api`** com proxy rotativo da **Webshare**, idêntica à abordagem do projeto EasySub.
+O YouTube bloqueia IPs de datacenter (VPS, Vercel). A transcrição passa por proxy residencial rotativo da **Webshare**.
 
 ### Como funciona
 
-A route handler `src/app/api/ingest/youtube/route.ts` embute um script Python inline e o executa via `execFileAsync("python3", ["-c", PYTHON_SCRIPT, videoId, user, pass])`:
+`src/app/api/ingest/youtube/route.ts` chama `fetchYoutubeTranscript()` de `src/lib/youtubeTranscript.ts`, que faz o mesmo fluxo da lib Python `youtube_transcript_api`, sem Python:
 
-```python
-from youtube_transcript_api import YouTubeTranscriptApi
-from youtube_transcript_api.proxies import WebshareProxyConfig
+1. Baixa a página `watch?v=` e extrai a `INNERTUBE_API_KEY`.
+2. `POST /youtubei/v1/player` com o client `ANDROID` → lista de legendas (`captionTracks`).
+3. Escolhe a legenda: para cada idioma em `["pt", "pt-BR", "pt-PT", "en"]`, prefere a manual e depois a automática (`kind: 'asr'`).
+4. Baixa o XML da legenda e converte em `[{text, start, duration}]` → chunking → embeddings → saveFragments.
 
-ytt = YouTubeTranscriptApi(
-    proxy_config=WebshareProxyConfig(proxy_username=username, proxy_password=password)
-)
-data = ytt.fetch(video_id, languages=["pt", "pt-BR", "pt-PT", "en"])
-```
+Todas as requisições passam por `http://<user>-rotate:<pass>@p.webshare.io:80` (`undici` `ProxyAgent`; cada requisição sai por um IP novo). Em bloqueio, tenta até 4 vezes. Sem `WEBSHARE_*`, faz a requisição direta (só funciona fora de datacenter, ex. dev local).
 
-O resultado é JSON `[{text, start, duration}]`; o Node.js parseia e continua o fluxo normal de chunking → embeddings → saveFragments.
+> Histórico: a versão anterior chamava `python3` + `youtube_transcript_api`. Ela quebrou ao migrar de VPS porque o pacote Python não foi instalado na VPS nova (Fase 12). A versão atual não depende de nada fora do `npm install`.
 
-### Pré-requisitos no VPS
-
-```bash
-pip3 install youtube-transcript-api --break-system-packages
-```
-
-> Ubuntu 24.04 impõe PEP 668 — o flag `--break-system-packages` é obrigatório para instalar pacotes globalmente. Alternativa segura: usar um venv em `/srv/venv` e apontar `python3` para ele.
-
-### Variáveis de ambiente necessárias
+### Variáveis de ambiente
 
 | Variável | Descrição |
 |---|---|
-| `WEBSHARE_USER` | Username do proxy Webshare (proxy settings → General) |
+| `WEBSHARE_USER` | Username do proxy Webshare (proxy settings → General), sem o sufixo `-rotate` |
 | `WEBSHARE_PASS` | Password do proxy Webshare |
 
-### Erros tratados
+### Erros tratados (`TranscriptError.code`)
 
-| Exceção Python | Resposta HTTP | Mensagem |
+| Código | HTTP | Mensagem ao usuário |
 |---|---|---|
-| `NoTranscriptFound` | 422 | Sem legendas em português; lista idiomas disponíveis se existir |
-| `TranscriptsDisabled` | 422 | Vídeo sem legendas automáticas |
-| `IpBlocked` / `RequestBlocked` / `PoTokenRequired` | 422 | Bloqueio do YouTube |
-| `VideoUnavailable` / `CouldNotRetrieveTranscript` | 422 | Vídeo indisponível |
-| Sem `WEBSHARE_USER`/`WEBSHARE_PASS` | 503 | Transcrição não configurada |
+| `NO_TRANSCRIPT` | 422 | Sem legendas em pt/en; lista os idiomas disponíveis |
+| `DISABLED` | 422 | Vídeo sem legendas |
+| `UNAVAILABLE` | 422 | Vídeo privado, removido ou com restrição de idade |
+| `BLOCKED` | 503 | YouTube bloqueou (captcha, 429, "not a bot") mesmo após as tentativas |
+| `UNKNOWN` | 500 | Erro genérico — a causa real fica no log `[ingest/youtube] UNKNOWN: ...` |
 
 ### Notas de manutenção
 
-- Atualizar `youtube-transcript-api` periodicamente: `pip3 install -U youtube-transcript-api --break-system-packages`
-- Credenciais Webshare ficam **somente** no `.env.local` do VPS — nunca commitar.
+- Se o YouTube mudar a API e tudo começar a cair em `UNKNOWN`, compare com a implementação atual de `youtube_transcript_api` (`_transcripts.py`): normalmente muda o `clientVersion` do `INNERTUBE_CONTEXT`.
+- Testar sem subir o app (na VPS): `cd /srv/second-brain && set -a && . ./.env.local && set +a && node teste.mts`, com um `teste.mts` que importa `fetchYoutubeTranscript` de `src/lib/youtubeTranscript.ts`.
+- Credenciais Webshare ficam **somente** no `.env.local` da VPS — nunca commitar.
 - Após alterar `.env.local`, reiniciar com `pm2 restart second-brain --update-env`.
 
 ---
@@ -493,6 +483,7 @@ O Second Brain segue o padrão visual **NEX-ALS Dark Luxury UI**.
 | 9 — NEX-ALS Design | Logo oficial, Dark Luxury UI, tab bar com glow dourado, paleta NEX-ALS |
 | 10 — YouTube Fix | Substituiu `youtube-transcript` npm (bloqueado) por Python `youtube_transcript_api` + proxy Webshare |
 | 11 — Fix deploy travado + erros de IA silenciosos | Removeu `src/middleware.ts` duplicado (bloqueava todo build desde 25/06); trocou `toTextStreamResponse()` por `toDataStreamResponse()` em `query/route.ts` para não engolir falhas do provider |
+| 12 — YouTube sem Python + deploy da VPS | Transcrição do YouTube reescrita em TypeScript (`src/lib/youtubeTranscript.ts`); removidos os `scripts/vps_*.py` (IP antigo + senha root no código); novo `scripts/deploy.sh` com build em cópia separada e rollback; docs passam a apontar a VPS real `77.42.30.4` |
 
 ---
 
@@ -521,7 +512,9 @@ Usuário ensinava conteúdo normalmente (aba Aprender, fragmentos apareciam em M
 
 - Ver as duas novas regras em "Regras obrigatórias → Frontend / Next.js" acima (nunca recriar `middleware.ts`; sempre `onError` + `toDataStreamResponse` em rotas de streaming).
 - Ao investigar "não retorna resposta" em qualquer rota de streaming, checar **primeiro** o Network tab: status 200 com poucos bytes = erro engolido no stream, não falha de busca/auth.
-- Ao investigar "mudanças não aparecem em produção", checar `vercel ls <project>` para confirmar se o último deploy está `Ready` — um build quebrado silenciosamente mantém o site no ar com código antigo, sem avisar ninguém.
+- Ao investigar "mudanças não aparecem em produção", comparar `cat /srv/second-brain/REVISION` na VPS com `git rev-parse --short HEAD` — a produção é a VPS, e push em `main` **não** a atualiza (só atualiza a cópia na Vercel).
+
+> **Nota (Fase 12):** este incidente foi investigado na cópia da Vercel. Os commits `576ac16` e `4d71205` nunca chegaram à VPS de produção — até 2026-12-13 ela ainda rodava `toTextStreamResponse()` e `src/middleware.ts`. Eles só chegam à produção no próximo `scripts/deploy.sh`.
 
 ---
 

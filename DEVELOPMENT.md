@@ -9,8 +9,8 @@
 | Síntese | DeepSeek `deepseek-v4-flash` via AI SDK 4 |
 | Banco de dados | MariaDB 10.11 via `mysql2` pool |
 | Auth | Middleware Edge + cookie httpOnly SHA-256 |
-| Deploy Vercel | https://second-brain-three-navy.vercel.app |
-| Deploy VPS | Ubuntu 24.04, PM2, Nginx — http://204.168.180.25 |
+| **Produção (VPS)** | `seconbrain.com.br` → VPS `77.42.30.4` (Ubuntu 26.04, PM2, Nginx) — deploy com `bash scripts/deploy.sh` |
+| Cópia Vercel (não é produção) | https://second-brain-three-navy.vercel.app — redeploy automático a cada push em `main` |
 | PWA | Service Worker manual + Web App Manifest |
 
 > **ATENÇÃO:** não atualizar `ai` para v5+ — a v5 removeu `useChat` de `ai/react`. Fixado em `^4.3.19`.
@@ -86,7 +86,10 @@ public/
 └── icons/
 
 scripts/
-└── vps_upload.py                    # Deploy SFTP via paramiko
+├── deploy.sh                        # Deploy para a VPS de produção (build em cópia + rollback)
+├── setup-vps.sh                     # Provisionamento de VPS nova (não usar na VPS atual, compartilhada)
+├── mysql_setup.py                   # Inicialização do banco (lê MYSQL_* do ambiente)
+└── gen-icons.mjs                    # Ícones PWA
 ```
 
 ---
@@ -141,56 +144,48 @@ Fluxo:
 
 ## Deploy VPS
 
+A produção roda na VPS `77.42.30.4`, **compartilhada** com outros apps (AV3D, EasySub, CoachPlay, AutoDirect). A VPS antiga `204.168.180.25` não roda mais o Second Brain.
+
 ### Estrutura no servidor
 ```
-/srv/second-brain/     # Código do app
-/srv/second-brain/.env.local  # Variáveis geradas pelo script de deploy
+/srv/second-brain/              # Código do app (NÃO é um clone git)
+/srv/second-brain/.env.local    # Variáveis de produção — o deploy preserva, nunca sobrescreve
+/srv/second-brain/REVISION      # Commit publicado (escrito pelo deploy.sh)
+/srv/second-brain/ecosystem.config.js  # PM2: next start -p 3001 -H 172.20.0.1
+/root/sb-releases/              # Backups das 3 últimas versões
 ```
 
 ### Processo de deploy
 ```bash
-python scripts/vps_upload.py
+# Na raiz do repo (Git Bash), com SSH por chave para root@77.42.30.4. Publica o HEAD — commit antes.
+bash scripts/deploy.sh --dry-run   # build no servidor sem trocar nada
+bash scripts/deploy.sh             # publica
 ```
-O script (`scripts/vps_upload.py`):
-1. Cria tarball local excluindo `node_modules`, `.next`, `.git`, `scripts`
-2. Envia via SFTP para `/tmp/second-brain.tar.gz`
-3. Executa remotamente via SSH:
-   - Extrai em `/srv/second-brain/`
-   - Escreve `.env.local` com todas as variáveis
-   - `npm install && npm run build`
-   - Reinicia PM2 (`second-brain` na porta 3001)
-4. Verifica status HTTP ao final
+O script:
+1. Envia o HEAD via `git archive` (sem `scripts/` e `docs/`)
+2. Copia o app atual para `/srv/second-brain.release` e troca só o código (mantém `.env.local`, `ecosystem.config.js`, `node_modules`)
+3. `npm install && npm run build` **na cópia** — se falhar, o app no ar não muda
+4. Troca as pastas, reinicia o PM2 e checa HTTP 200; sem 200, volta a versão anterior sozinho
 
-### Nginx (já configurado)
-```nginx
-# /etc/nginx/sites-enabled/second-brain
-server {
-    listen 80;
-    location / {
-        proxy_pass http://localhost:3001;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-    }
-}
-```
+### Nginx (já configurado — não mexer)
+`seconbrain.com.br` (Cloudflare) → Nginx do container `easysub-nginx-1`, config em `/opt/easysub/nginx/conf.d/seconbrain.conf` → `http://172.20.0.1:3001`.
+
+### Banco
+MySQL 8.0 no container Docker `secondbrain-mysql`, só em `127.0.0.1:3307`.
 
 ### PM2
 ```bash
-# Verificar status
-ssh root@204.168.180.25 "pm2 status"
-
-# Ver logs
-ssh root@204.168.180.25 "pm2 logs second-brain --lines 50"
-
-# Reiniciar manualmente
-ssh root@204.168.180.25 "pm2 restart second-brain"
+ssh root@77.42.30.4 "pm2 status second-brain"
+ssh root@77.42.30.4 "pm2 logs second-brain --lines 50 --nostream"
+ssh root@77.42.30.4 "pm2 restart second-brain --update-env"
+ssh root@77.42.30.4 "cat /srv/second-brain/REVISION"
 ```
 
 ---
 
-## Deploy Vercel
+## Cópia na Vercel (não é a produção)
 
-Push para `main` aciona redeploy automático.
+Push para `main` aciona redeploy automático **só** desta cópia; a produção (VPS) só muda com `scripts/deploy.sh`.
 
 Env vars necessárias no painel Vercel → Settings → Environment Variables:
 - `OPENAI_API_KEY`
@@ -216,7 +211,7 @@ Env vars necessárias no painel Vercel → Settings → Environment Variables:
 - Substituído `knowledge.json` por MariaDB (`sb_fragments`)
 - `src/lib/knowledge.ts` reescrito com pool `mysql2`
 - Todas as rotas de API atualizadas para async/await
-- Script `vps_upload.py` criado para deploy via SFTP
+- Script `vps_upload.py` criado para deploy via SFTP (removido na Fase 12, substituído por `scripts/deploy.sh`)
 
 ### Fase 3 — Melhorias de UI
 - Botão "Limpar tudo" na aba Aprender (limpa o campo de texto)

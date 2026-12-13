@@ -1,9 +1,16 @@
+import os
 import mysql.connector
 
+# Lê a conexão das variáveis de ambiente (as mesmas do .env.local do app).
+# Ex. na VPS:  cd /srv/second-brain && set -a && . ./.env.local && set +a && python3 mysql_setup.py
+missing = [k for k in ('MYSQL_HOST', 'MYSQL_USER', 'MYSQL_PASSWORD', 'MYSQL_DATABASE') if not os.environ.get(k)]
+if missing:
+  raise SystemExit(f'Faltam variáveis de ambiente: {", ".join(missing)}')
+
 c = mysql.connector.connect(
-  host='177.104.186.227', port=3306,
-  user='fast5342_AV3D', password='B7f3j1b7@#',
-  database='fast5342_AV3D', connection_timeout=10
+  host=os.environ['MYSQL_HOST'], port=int(os.environ.get('MYSQL_PORT', '3306')),
+  user=os.environ['MYSQL_USER'], password=os.environ['MYSQL_PASSWORD'].strip('"'),
+  database=os.environ['MYSQL_DATABASE'], connection_timeout=10
 )
 print('MySQL OK - versao:', c.get_server_info())
 cur = c.cursor()

@@ -14,8 +14,8 @@
 | Embeddings | OpenAI `text-embedding-3-small` (1536 dims) |
 | Síntese | DeepSeek `deepseek-v4-flash` via AI SDK 4 |
 | Banco de dados | MariaDB 10.11 (mysql2 pool) |
-| Deploy web | Vercel — https://second-brain-three-navy.vercel.app |
-| Deploy VPS | Ubuntu 24.04 / PM2 / Nginx — http://204.168.180.25 |
+| **Produção** | `seconbrain.com.br` — VPS `77.42.30.4` (PM2 / Nginx) |
+| Cópia Vercel | https://second-brain-three-navy.vercel.app (não é a produção) |
 | PWA | Service Worker manual + Web App Manifest |
 
 ---
@@ -47,11 +47,15 @@ OPENAI_API_KEY=sk-...
 DEEPSEEK_API_KEY=sk-...
 
 # MySQL / MariaDB — armazenamento de fragmentos e histórico
-MYSQL_HOST=177.104.186.227
+MYSQL_HOST=127.0.0.1
 MYSQL_PORT=3306
-MYSQL_USER=fast5342_AV3D
+MYSQL_USER=sb_user
 MYSQL_PASSWORD=
-MYSQL_DATABASE=fast5342_AV3D
+MYSQL_DATABASE=second_brain
+
+# Proxy Webshare para transcrição do YouTube (obrigatório em VPS/Vercel)
+WEBSHARE_USER=
+WEBSHARE_PASS=
 
 # Autenticação — se não definido, acesso aberto
 AUTH_PASSWORD=sua-senha-aqui
@@ -94,14 +98,17 @@ public/
 └── icons/                           # Ícones PWA (192x192, 512x512)
 
 scripts/
-└── vps_upload.py                    # Deploy via SFTP + paramiko
+├── deploy.sh                        # Deploy para a VPS de produção
+├── setup-vps.sh                     # Provisionamento de VPS nova
+├── mysql_setup.py                   # Inicialização do banco
+└── gen-icons.mjs                    # Ícones PWA
 ```
 
 ---
 
 ## Banco de dados
 
-Duas tabelas criadas no MariaDB `fast5342_AV3D`:
+Tabelas no MySQL `second_brain` (container `secondbrain-mysql` na VPS):
 
 ### `sb_fragments` — base de conhecimento
 ```sql
@@ -156,22 +163,17 @@ Proteção por senha única via cookie httpOnly:
 
 ## Deploy
 
-### Vercel (automático via GitHub)
-Push para `main` aciona redeploy automático.  
-Env vars necessárias no painel Vercel: `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `MYSQL_*`, `AUTH_PASSWORD`, `AUTH_SECRET`.
-
-### VPS manual
+### Produção — VPS `77.42.30.4`
 ```bash
-python scripts/vps_upload.py
+# Na raiz do repo (Git Bash), com SSH por chave. Publica o HEAD — commit antes.
+bash scripts/deploy.sh --dry-run   # build no servidor, sem trocar nada
+bash scripts/deploy.sh             # publica
 ```
-O script:
-1. Cria tarball do projeto (excluindo `node_modules`, `.next`, `.git`)
-2. Envia via SFTP para `/tmp/second-brain.tar.gz`
-3. Extrai em `/srv/second-brain/`
-4. Escreve `.env.local` com todas as variáveis
-5. Executa `npm install && npm run build`
-6. Reinicia via PM2 na porta 3001
-7. Nginx faz proxy `204.168.180.25:80` → `localhost:3001`
+O script monta uma cópia do app em `/srv/second-brain.release`, troca o código pelo HEAD (mantendo `.env.local` e `node_modules`), faz `npm install && npm run build` na cópia, troca as pastas, reinicia o PM2 e volta a versão anterior sozinho se o app não responder. Detalhes em [DEVELOPMENT.md](DEVELOPMENT.md#deploy-vps).
+
+### Cópia na Vercel (não é a produção)
+Push para `main` aciona redeploy automático só desta cópia.  
+Env vars no painel Vercel: `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `MYSQL_*`, `AUTH_PASSWORD`, `AUTH_SECRET`, `WEBSHARE_USER`, `WEBSHARE_PASS`.
 
 ---
 

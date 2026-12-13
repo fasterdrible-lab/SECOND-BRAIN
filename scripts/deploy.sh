@@ -1,26 +1,104 @@
-#!/bin/bash
+#!/usr/bin/env bash
 # =============================================================
-# Second Brain — Deploy de atualização (pull + build + restart)
-# Execute no VPS: bash /srv/second-brain/scripts/deploy.sh
+# Second Brain — deploy para a VPS de produção
+#
+# Rode na sua máquina (Git Bash no Windows), na raiz do repo:
+#   bash scripts/deploy.sh            # publica o commit atual (HEAD)
+#   bash scripts/deploy.sh --dry-run  # só monta e faz o build no servidor, sem trocar nada
+#
+# Requisitos: acesso SSH por chave (sem senha) a root@$VPS_HOST.
+#
+# Como funciona (sem derrubar o app se algo falhar):
+#   1. Envia o HEAD (git archive, só arquivos versionados) para a VPS.
+#   2. Monta uma cópia do app atual em $APP_DIR.release, substitui o código
+#      por esse HEAD e mantém .env.local, ecosystem.config.js e node_modules.
+#   3. npm install + npm run build NA CÓPIA. Se falhar, o app no ar não muda.
+#   4. Troca as pastas (o app atual vira backup) e reinicia o PM2.
+#      Se o app não responder depois do restart, volta o backup sozinho.
+#
+# Rollback manual: ver a pasta /root/sb-releases/ (últimos 3 backups).
 # =============================================================
-set -e
+set -euo pipefail
 
+VPS_HOST="${VPS_HOST:-77.42.30.4}"
 APP_DIR="/srv/second-brain"
-cd "$APP_DIR"
+PM2_NAME="second-brain"
+HEALTH_URL="http://172.20.0.1:3001/login"   # Next escuta só nessa interface (ver ecosystem.config.js)
+DRY_RUN=0
+[ "${1:-}" = "--dry-run" ] && DRY_RUN=1
 
-echo "==> Pull do repositório..."
-git pull origin main
+cd "$(git rev-parse --show-toplevel)"
 
-echo "==> Instalando novas dependências..."
-npm install --omit=dev
+if [ -n "$(git status --porcelain)" ]; then
+  echo "Aviso: há mudanças não commitadas — elas NÃO vão para o servidor (só o HEAD vai)."
+fi
+REV="$(git rev-parse --short HEAD)"
+TS="$(date +%Y%m%d-%H%M%S)"
+echo "==> Deploy de $REV para $VPS_HOST (dry-run=$DRY_RUN)"
 
-echo "==> Build..."
-npm run build
+echo "==> Enviando código..."
+git archive --format=tar.gz HEAD -- . ':!scripts' ':!docs' \
+  | ssh -o BatchMode=yes "root@$VPS_HOST" "cat > /tmp/sb-$REV.tar.gz"
 
-echo "==> Reiniciando PM2..."
-pm2 restart second-brain
+ssh -o BatchMode=yes "root@$VPS_HOST" \
+  APP_DIR="$APP_DIR" PM2_NAME="$PM2_NAME" HEALTH_URL="$HEALTH_URL" \
+  REV="$REV" TS="$TS" DRY_RUN="$DRY_RUN" bash -s <<'REMOTE'
+set -euo pipefail
+REL="$APP_DIR.release"
+BACKUPS=/root/sb-releases
+mkdir -p "$BACKUPS"
 
-echo "==> Status:"
-pm2 status second-brain
+echo "==> [1] Montando cópia em $REL..."
+rm -rf "$REL"
+cp -a "$APP_DIR" "$REL"
+# Remove o código antigo para que arquivos apagados no git sumam também.
+rm -rf "$REL/src" "$REL/public" "$REL/.next"
+tar -xzf "/tmp/sb-$REV.tar.gz" -C "$REL"
+rm -f "/tmp/sb-$REV.tar.gz"
+echo "$REV" > "$REL/REVISION"
 
-echo "==> Deploy concluído!"
+echo "==> [2] npm install..."
+cd "$REL"
+npm install --no-audit --no-fund 2>&1 | tail -2
+
+echo "==> [3] Build..."
+if ! npm run build > /tmp/sb-build.log 2>&1; then
+  tail -40 /tmp/sb-build.log
+  echo "!!! Build falhou. O app no ar NÃO foi alterado. Cópia mantida em $REL para análise."
+  exit 1
+fi
+tail -4 /tmp/sb-build.log
+
+if [ "$DRY_RUN" = "1" ]; then
+  rm -rf "$REL"
+  echo "==> Dry-run OK: build passou no servidor. Nada foi trocado."
+  exit 0
+fi
+
+echo "==> [4] Trocando versão e reiniciando..."
+PREV="$BACKUPS/$TS"
+mv "$APP_DIR" "$PREV"
+mv "$REL" "$APP_DIR"
+pm2 restart "$PM2_NAME" --update-env > /dev/null
+
+ok=0
+for _ in $(seq 1 15); do
+  sleep 2
+  code="$(curl -s -o /dev/null -w '%{http_code}' "$HEALTH_URL" || true)"
+  if [ "$code" = "200" ]; then ok=1; break; fi
+done
+
+if [ "$ok" != "1" ]; then
+  echo "!!! App não respondeu 200 em $HEALTH_URL. Voltando a versão anterior..."
+  mv "$APP_DIR" "$APP_DIR.failed-$TS"
+  mv "$PREV" "$APP_DIR"
+  pm2 restart "$PM2_NAME" --update-env > /dev/null
+  echo "Versão anterior restaurada. Versão com falha em $APP_DIR.failed-$TS"
+  exit 1
+fi
+
+# Mantém só os 3 backups mais recentes.
+ls -1dt "$BACKUPS"/* 2>/dev/null | tail -n +4 | xargs -r rm -rf
+pm2 save > /dev/null
+echo "==> Deploy de $REV concluído. Backup da versão anterior: $PREV"
+REMOTE

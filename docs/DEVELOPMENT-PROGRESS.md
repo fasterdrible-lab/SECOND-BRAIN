@@ -9,6 +9,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 0.2 Ambiente isolado | APROVADO (com 1 item NÃO VERIFICADO, ver abaixo) | `489abf6` |
 | 0.3 Infraestrutura de testes | APROVADO | `4764bf7`, `a43d316` |
 | 1.1 Corrigir autenticação JWT | APROVADO no código (produção depende do `JWT_SECRET`, ver pendências) | `e340572` |
+| Extra A — Chaves de API no admin (pedido do proprietário; antecipa parte da 11.1 e corrige B5) | APROVADO no código (produção depende do `AI_SETTINGS_KEY`, ver abaixo) | ver seção |
 | 1.2 Sessões revogáveis | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
@@ -154,4 +155,49 @@ Relatório completo: [audit/BASELINE-AUDIT.md](audit/BASELINE-AUDIT.md). Status 
 | Testes não executados | nenhum dos obrigatórios. O comportamento **em produção** não foi testado: nada foi publicado |
 | Riscos | **Ao publicar esta versão na VPS sem `JWT_SECRET`, ninguém entra** — por isso o `deploy.sh` agora bloqueia. Definir o segredo invalida todas as sessões atuais (todos precisam entrar de novo). Logout ainda não revoga o token (Tarefa 1.2) |
 | Pendências | autorização para criar o `JWT_SECRET` na VPS antes do próximo deploy |
+| Próxima tarefa | 1.2 — Sessões revogáveis |
+
+---
+
+## Extra A — Inserção e configuração de chaves de API pelo admin
+
+Pedido direto do proprietário (2026-12-14), fora da ordem do plano: as chaves de produção da OpenAI e da DeepSeek estão inválidas (auditoria B1) e trocá-las exigia editar o `.env` na VPS. Antecipa a parte "Inteligência artificial" da Tarefa 11.1, só para admin.
+
+| Campo | Informação |
+|---|---|
+| ID | EXTRA A (relacionada: 11.1, 5.5, achado B5) |
+| Objetivo | O admin insere, testa e troca chaves de API, modelos e o provedor principal pela tela Config, sem acesso ao servidor e sem expor as chaves |
+| Situação inicial | Chaves só em variáveis de ambiente; `aiProviders.ts`, `embeddings.ts`, `tagger.ts` e `ingest/audio` liam `process.env` direto; a preferência `AI_CHAT_PROVIDER` era ignorada quando os dois provedores tinham chave (B5); `requireAdmin` copiado em duas rotas |
+| Arquivos analisados | `src/lib/{aiProviders,embeddings,tagger,auth,db,rateLimit}.ts`, `src/proxy.ts`, `src/app/api/{ai/providers,query,ingest/audio,admin/users,admin/users/[id]}/route.ts`, `src/app/page.tsx`, `tests/**` |
+| Arquivos criados | `src/lib/secretBox.ts`, `src/lib/aiSettings.ts`, `src/lib/adminGuard.ts`, `src/app/api/admin/ai-settings/route.ts`, `src/app/api/admin/ai-settings/test/route.ts`, `tests/unit/{secretBox,aiSettings}.test.ts`, `tests/integration/api-admin-ai-settings.test.ts`, `tests/e2e/admin-ai-settings.spec.ts` |
+| Arquivos modificados | `src/lib/aiProviders.ts` (chave por parâmetro; B5 corrigido), `src/lib/embeddings.ts`, `src/lib/tagger.ts`, `src/app/api/{ai/providers,query,ingest/audio}/route.ts` (usam a configuração efetiva), `src/app/api/admin/users{,/[id]}/route.ts` (usam `adminGuard`), `src/app/page.tsx` (painel "Chaves de API (IA)"), `tests/unit/aiProviders.test.ts` (B5 deixa de ser falha esperada), `tests/integration/api-query.test.ts` (mock de `aiSettings`), `tests/setup/test-env.ts`, `.env.example` |
+| Implementação | Tabela nova `sb_settings` (nome, valor, autor, data), criada com `CREATE TABLE IF NOT EXISTS` como as demais; nada existente é alterado. Chaves cifradas com AES-256-GCM (`AI_SETTINGS_KEY`, mín. 32 caracteres; sem ela não se salva chave: falha fechada). Precedência: admin > env > padrão, com cache de 30 s invalidado ao salvar. A API devolve só `••••` + 4 últimos caracteres e a origem (admin/.env/sem chave), com `cache-control: no-store`. Teste de chave usa a lista de modelos do provedor (não gasta tokens), timeout 10 s, URL fixa por provedor (sem SSRF). Rate limit: 20 gravações e 10 testes por minuto por admin. Rotas revalidam admin ativo no banco a cada chamada |
+| Dependências novas | nenhuma (`node:crypto`) |
+
+### Testes executados (2026-12-14)
+
+| # | Teste | Onde | Resultado | Status |
+|---|---|---|---|---|
+| 1 | Só admin ativo acessa | integração: sem usuário, comum, pendente e desativado → 403 em GET, PUT e teste; nada gravado | passou | APROVADO |
+| 2 | Chave guardada só cifrada | integração: valor no banco começa com `v1:` e não contém a chave; `updated_by` = admin | passou | APROVADO |
+| 3 | Chave nunca volta inteira | integração: corpo do GET não contém a chave, só `••••a9a8`; e2e: a página não contém a chave e o campo é limpo após salvar | passou | APROVADO |
+| 4 | A chave salva vale no app | integração: `/api/ai/providers` passa a mostrar DeepSeek configurado; `getAiEnv()` devolve a chave | passou | APROVADO |
+| 5 | Provedor principal e modelo (B5) | unit + integração: escolha do admin respeitada; preferido sem chave é ignorado | passou | APROVADO |
+| 6 | Remover chave | integração + e2e: volta a "Sem chave" / ao `.env`; linhas removidas do banco | passou | APROVADO |
+| 7 | Entrada inválida | unit (8 casos) + integração: 400, nada gravado, mensagem não repete a chave | passou | APROVADO |
+| 8 | Servidor sem `AI_SETTINGS_KEY` | unit: não cifra nem decifra (< 32 caracteres); integração: salvar chave → 503, nada gravado; chave salva ilegível é ignorada e o `.env` continua valendo | passou | APROVADO |
+| 9 | Cifra adulterada / chave de cifra trocada | unit: devolve `null`, sem lançar | passou | APROVADO |
+| 10 | Teste de chave | unit (fetch simulado): 200, 401, 402, 429, 500, timeout, falha de rede, sem ecoar a chave; integração: chave digitada, chave salva, provedor sem chave (não chama a rede), provedor inválido 400 | passou | APROVADO |
+| 11 | Usuário comum não vê o painel | e2e desktop | passou | APROVADO |
+| 12 | Os testes pegam regressão | mutações temporárias: (a) devolver a chave inteira no GET → 2 testes falham; (b) `requireAdmin` sem checar papel/status → 3 testes falham. Arquivos restaurados | confirmado | APROVADO |
+| — | Suíte completa | `npm run test:all` | Vitest 118 passam + 4 falhas esperadas (eram 71 + 5; B5 deixou de ser falha esperada); Playwright 12 ok, 2 pulados (painel no celular, B11), 2 falhas esperadas B11; exit 0 | APROVADO |
+| — | Regressão | `tsc --noEmit`, `next build`, `env:check` | sem erros | APROVADO |
+
+| Campo | Informação |
+|---|---|
+| Testes não executados | e2e do painel no celular (pulado: B11 impede chegar à aba Config). Teste com chave **real** de provedor: nenhuma chave válida disponível (todas as do `.secrets` deram 401 em 2026-12-14). ESLint: continua BLOQUEADO (auditoria) |
+| Riscos | Quem tiver acesso de admin pode trocar as chaves: a segurança depende do login de admin (Tarefas 1.2/1.3). `AI_SETTINGS_KEY` precisa ficar estável: se mudar, as chaves salvas ficam ilegíveis (o painel avisa). O cache de 30 s é por processo (hoje há um só, PM2 fork) |
+| Pendências | Criar `AI_SETTINGS_KEY` no `.env.local` da VPS antes do deploy (sem ela o painel abre, mas não salva chaves). Deploy depende também do `JWT_SECRET` (1.1) |
+| Commit | ver `git log` (registrado no próximo commit de documentação) |
+| Status | APROVADO no código; NÃO VERIFICADO em produção |
 | Próxima tarefa | 1.2 — Sessões revogáveis |

@@ -1,21 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { countActiveAdmins, deleteUser, getUserById, updateUserAccess, updateUserPassword } from '@/lib/auth'
+import { requireAdmin } from '@/lib/adminGuard'
 
 export const runtime = 'nodejs'
 
 const ROLES = new Set(['admin', 'user'])
 const STATUSES = new Set(['pending', 'active', 'disabled'])
 const PLANS = new Set(['free', 'pro'])
-
-async function requireAdmin(req: NextRequest) {
-  const userId = req.headers.get('x-user-id')
-  if (!userId) return null
-
-  const user = await getUserById(userId)
-  if (!user || user.role !== 'admin' || user.status !== 'active') return null
-
-  return user
-}
 
 export async function PATCH(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const admin = await requireAdmin(req)

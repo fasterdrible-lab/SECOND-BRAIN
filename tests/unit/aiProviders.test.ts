@@ -23,8 +23,18 @@ describe('aiProviders', () => {
     }
   })
 
-  // BUG B5: o laço de prioridade roda antes da preferência, então AI_CHAT_PROVIDER é ignorado.
-  it.fails('B5: respeita AI_CHAT_PROVIDER quando os dois estão configurados', () => {
+  // B5 (corrigido): a preferência vem antes da prioridade fixa.
+  it('B5: respeita AI_CHAT_PROVIDER quando os dois estão configurados', () => {
     expect(getDefaultProviderId(env({ OPENAI_API_KEY: 'x', DEEPSEEK_API_KEY: 'y', AI_CHAT_PROVIDER: 'openai' }))).toBe('openai')
+  })
+
+  it('ignora AI_CHAT_PROVIDER quando o preferido não tem chave', () => {
+    expect(getDefaultProviderId(env({ OPENAI_API_KEY: 'x', AI_CHAT_PROVIDER: 'deepseek' }))).toBe('openai')
+  })
+
+  it('usa a chave do env recebido (não a do process.env) ao criar o modelo', () => {
+    const r = resolveChatProvider('openai', env({ OPENAI_API_KEY: 'chave-do-env-passado', OPENAI_MODEL: 'modelo-x' }))
+    expect(r.ok).toBe(true)
+    if (r.ok) expect(r.modelName).toBe('modelo-x')
   })
 })

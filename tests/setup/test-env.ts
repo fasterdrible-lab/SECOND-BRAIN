@@ -7,6 +7,7 @@ import { dbConfig, assertIsolated } from '../../scripts/dev/db-lib.mjs'
 
 export const TEST_JWT_SECRET = 'segredo-de-teste-local-nao-usar-em-producao-0123456789abcdef'
 export const SEED_PASSWORD = 'Senha-Teste-123'
+export const TEST_AI_SETTINGS_KEY = 'chave-de-cifra-de-teste-local-nao-usar-em-producao-0123'
 
 export function testEnv(): Record<string, string> {
   const fromFile = existsSync('.env.local') ? parseEnv(readFileSync('.env.local', 'utf8')) : {}
@@ -18,6 +19,8 @@ export function testEnv(): Record<string, string> {
     MYSQL_PASSWORD: base.MYSQL_PASSWORD ?? 'sb_dev_local_only',
     MYSQL_DATABASE: 'second_brain_test',
     JWT_SECRET: TEST_JWT_SECRET,
+    AI_SETTINGS_KEY: TEST_AI_SETTINGS_KEY,
+    AI_CHAT_PROVIDER: '',
     // Testes nunca chamam provedores de IA reais.
     OPENAI_API_KEY: '',
     DEEPSEEK_API_KEY: '',

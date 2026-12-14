@@ -4,6 +4,7 @@ import { chunkText } from '@/lib/chunker'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
 import { generateTopics } from '@/lib/tagger'
+import { getAiEnv } from '@/lib/aiSettings'
 import type { Fragment } from '@/types/knowledge'
 
 export const runtime = 'nodejs'
@@ -39,9 +40,9 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const apiKey = process.env.OPENAI_API_KEY
+    const apiKey = (await getAiEnv()).OPENAI_API_KEY
     if (!apiKey) {
-      return NextResponse.json({ error: 'OPENAI_API_KEY não configurada' }, { status: 500 })
+      return NextResponse.json({ error: 'Chave da OpenAI não configurada (necessária para transcrever áudio)' }, { status: 503 })
     }
 
     const client = new OpenAI({ apiKey })

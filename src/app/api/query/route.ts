@@ -7,6 +7,7 @@ import { rankRelevantFragments } from '@/lib/search'
 import { readKnowledge } from '@/lib/knowledge'
 import { saveConversation } from '@/lib/history'
 import { resolveChatProvider } from '@/lib/aiProviders'
+import { getAiEnv } from '@/lib/aiSettings'
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit'
 
 export const runtime = 'nodejs'
@@ -27,7 +28,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Pergunta vazia' }, { status: 400 })
   }
 
-  const chatProvider = resolveChatProvider(provider)
+  const chatProvider = resolveChatProvider(provider, await getAiEnv())
 
   if (!chatProvider.ok) {
     return NextResponse.json(

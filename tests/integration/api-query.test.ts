@@ -30,6 +30,8 @@ function mockModel() {
 vi.mock('@/lib/aiProviders', () => ({
   resolveChatProvider: () => ({ ok: true, providerId: 'deepseek', label: 'Mock', modelName: 'mock', model: mockModel() }),
 }))
+// A configuração efetiva (admin > env) é testada em api-admin-ai-settings; aqui não importa.
+vi.mock('@/lib/aiSettings', () => ({ getAiEnv: async () => ({}) }))
 // Sem embedding da pergunta → a rota usa a busca lexical (caminho de fallback real).
 vi.mock('@/lib/embeddings', () => ({ embedTextOrNull: async () => null }))
 // after() só funciona dentro de uma requisição do Next; no teste, executa direto.

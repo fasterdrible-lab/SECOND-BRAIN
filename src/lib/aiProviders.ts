@@ -1,16 +1,20 @@
-import { createOpenAI, openai } from '@ai-sdk/openai'
+import { createOpenAI } from '@ai-sdk/openai'
 
-function createDeepseekProvider() {
+// As funções aceitam um "env" para que a configuração efetiva (variáveis de
+// ambiente + chaves salvas pelo admin, ver aiSettings.ts) seja passada pelo chamador.
+type Env = Record<string, string | undefined>
+
+export function createDeepSeekModel(model: string, apiKey: string | undefined = process.env.DEEPSEEK_API_KEY) {
   return createOpenAI({
-    apiKey: process.env.DEEPSEEK_API_KEY,
+    apiKey,
     baseURL: 'https://api.deepseek.com',
     compatibility: 'compatible',
     name: 'deepseek',
-  })
+  }).chat(model)
 }
 
-export function createDeepSeekModel(model: string) {
-  return createDeepseekProvider().chat(model)
+export function createOpenAiModel(model: string, apiKey: string | undefined = process.env.OPENAI_API_KEY) {
+  return createOpenAI({ apiKey, compatibility: 'strict' })(model)
 }
 
 export const AI_PROVIDERS = [
@@ -20,7 +24,9 @@ export const AI_PROVIDERS = [
     envKey: 'DEEPSEEK_API_KEY',
     modelEnvKey: 'DEEPSEEK_MODEL',
     defaultModel: 'deepseek-v4-flash',
-    createModel: (model: string) => createDeepSeekModel(model),
+    // Lista de modelos: valida a chave sem gastar tokens.
+    keyCheckUrl: 'https://api.deepseek.com/models',
+    createModel: (model: string, apiKey?: string) => createDeepSeekModel(model, apiKey),
   },
   {
     id: 'openai',
@@ -28,20 +34,19 @@ export const AI_PROVIDERS = [
     envKey: 'OPENAI_API_KEY',
     modelEnvKey: 'OPENAI_MODEL',
     defaultModel: 'gpt-4o-mini',
-    createModel: (model: string) => openai(model),
+    keyCheckUrl: 'https://api.openai.com/v1/models',
+    createModel: (model: string, apiKey?: string) => createOpenAiModel(model, apiKey),
   },
 ] as const
 
 export type AiProviderId = (typeof AI_PROVIDERS)[number]['id']
 const DEFAULT_PROVIDER_PRIORITY: AiProviderId[] = ['deepseek', 'openai']
 
-type Env = NodeJS.ProcessEnv
-
 export function isAiProviderId(value: unknown): value is AiProviderId {
   return typeof value === 'string' && AI_PROVIDERS.some((provider) => provider.id === value)
 }
 
-function getProviderConfig(providerId: AiProviderId) {
+export function getProviderConfig(providerId: AiProviderId) {
   return AI_PROVIDERS.find((provider) => provider.id === providerId)
 }
 
@@ -55,19 +60,19 @@ export function getProviderStatuses(env: Env = process.env) {
 }
 
 export function getDefaultProviderId(env: Env = process.env): AiProviderId {
+  // A preferência (AI_CHAT_PROVIDER ou a escolha do admin) vem primeiro, se tiver chave.
   const preferred = env.AI_CHAT_PROVIDER
+  if (isAiProviderId(preferred)) {
+    const preferredConfig = getProviderConfig(preferred)
+    if (preferredConfig && env[preferredConfig.envKey]) {
+      return preferred
+    }
+  }
 
   for (const providerId of DEFAULT_PROVIDER_PRIORITY) {
     const providerConfig = getProviderConfig(providerId)
     if (providerConfig && env[providerConfig.envKey]) {
       return providerId
-    }
-  }
-
-  if (isAiProviderId(preferred)) {
-    const preferredConfig = getProviderConfig(preferred)
-    if (preferredConfig && env[preferredConfig.envKey]) {
-      return preferred
     }
   }
 
@@ -99,8 +104,9 @@ export function resolveChatProvider(preferredProvider: unknown, env: Env = proce
   }
 
   const model = env[provider.modelEnvKey] || provider.defaultModel
+  const apiKey = env[provider.envKey]
 
-  if (!env[provider.envKey]) {
+  if (!apiKey) {
     return {
       ok: false as const,
       providerId,
@@ -114,6 +120,6 @@ export function resolveChatProvider(preferredProvider: unknown, env: Env = proce
     providerId,
     label: provider.label,
     modelName: model,
-    model: provider.createModel(model),
+    model: provider.createModel(model, apiKey),
   }
 }

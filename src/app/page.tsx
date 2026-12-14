@@ -171,6 +171,184 @@ function Divider({ label }: { label: string }) {
   )
 }
 
+// ── Admin: chaves de API ─────────────────────────────────────────────
+type AdminAiProvider = {
+  id: AiProviderId; label: string; source: 'admin' | 'env' | 'none'; keyHint: string | null
+  unreadable: boolean; model: string; defaultModel: string
+}
+type AdminAiSettings = {
+  encryptionReady: boolean; defaultProvider: AiProviderId; preferredProvider: AiProviderId | null
+  providers: AdminAiProvider[]
+}
+type Msg = { type: 'success' | 'error'; text: string } | null
+
+const SOURCE_LABEL: Record<AdminAiProvider['source'], { text: string; color: string; bg: string }> = {
+  admin: { text: 'Chave salva pelo admin', color: T.gold, bg: 'rgba(217,164,65,0.12)' },
+  env:   { text: 'Chave do servidor (.env)', color: T.text2, bg: 'rgba(255,255,255,0.07)' },
+  none:  { text: 'Sem chave', color: T.danger, bg: 'rgba(248,113,113,0.10)' },
+}
+
+function AiSettingsPanel({ onSaved }: { onSaved: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [settings, setSettings] = useState<AdminAiSettings | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [msg, setMsg] = useState<Msg>(null)
+  const [keyInput, setKeyInput] = useState<Record<string, string>>({})
+  const [modelInput, setModelInput] = useState<Record<string, string>>({})
+  const [showKey, setShowKey] = useState<Record<string, boolean>>({})
+  const [busy, setBusy] = useState<string | null>(null)
+  const [testResult, setTestResult] = useState<Record<string, Msg>>({})
+  const [preferred, setPreferred] = useState<string>('')
+
+  const load = useCallback(async () => {
+    setLoading(true); setMsg(null)
+    try {
+      const res = await fetch('/api/admin/ai-settings', { cache: 'no-store' })
+      const d = await res.json() as AdminAiSettings & { error?: string }
+      if (!res.ok) { setMsg({ type: 'error', text: d.error ?? 'Erro ao carregar' }); return }
+      setSettings(d)
+      setModelInput(Object.fromEntries(d.providers.map(p => [p.id, p.model === p.defaultModel ? '' : p.model])))
+      setPreferred(d.preferredProvider ?? '')
+    } catch { setMsg({ type: 'error', text: 'Erro de rede' }) }
+    finally { setLoading(false) }
+  }, [])
+  useEffect(() => { if (open) load() }, [open, load])
+
+  const save = async (body: Record<string, unknown>, okText: string, id: string) => {
+    setBusy(id); setMsg(null)
+    try {
+      const res = await fetch('/api/admin/ai-settings', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      const d = await res.json() as { error?: string; settings?: AdminAiSettings }
+      if (!res.ok) { setMsg({ type: 'error', text: d.error ?? 'Erro ao salvar' }); return false }
+      if (d.settings) { setSettings(d.settings); setPreferred(d.settings.preferredProvider ?? '') }
+      setMsg({ type: 'success', text: okText }); onSaved(); return true
+    } catch { setMsg({ type: 'error', text: 'Erro de rede' }); return false }
+    finally { setBusy(null) }
+  }
+
+  const saveProvider = async (p: AdminAiProvider) => {
+    const entry: Record<string, string | null> = {}
+    const key = (keyInput[p.id] ?? '').trim()
+    if (key) entry.apiKey = key
+    const model = (modelInput[p.id] ?? '').trim()
+    const currentCustom = p.model === p.defaultModel ? '' : p.model
+    if (model !== currentCustom) entry.model = model || null
+    if (Object.keys(entry).length === 0) { setMsg({ type: 'error', text: `Nada para salvar em ${p.label}.` }); return }
+    if (await save({ providers: { [p.id]: entry } }, `${p.label} atualizado.`, p.id)) {
+      setKeyInput(k => ({ ...k, [p.id]: '' })); setShowKey(s => ({ ...s, [p.id]: false }))
+    }
+  }
+
+  const removeKey = async (p: AdminAiProvider) => {
+    if (!window.confirm(`Remover a chave de ${p.label} salva pelo admin? Se houver chave no .env do servidor, ela volta a valer.`)) return
+    await save({ providers: { [p.id]: { apiKey: null } } }, `Chave de ${p.label} removida.`, p.id)
+  }
+
+  const testKey = async (p: AdminAiProvider) => {
+    const key = (keyInput[p.id] ?? '').trim()
+    setBusy(`test-${p.id}`); setTestResult(r => ({ ...r, [p.id]: null }))
+    try {
+      const res = await fetch('/api/admin/ai-settings/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(key ? { provider: p.id, apiKey: key } : { provider: p.id }) })
+      const d = await res.json() as { ok?: boolean; message?: string; error?: string }
+      setTestResult(r => ({ ...r, [p.id]: { type: res.ok && d.ok ? 'success' : 'error', text: d.message ?? d.error ?? 'Falha no teste' } }))
+    } catch { setTestResult(r => ({ ...r, [p.id]: { type: 'error', text: 'Erro de rede' } })) }
+    finally { setBusy(null) }
+  }
+
+  const selectStyle: React.CSSProperties = { background: 'rgba(13,10,36,0.70)', border: `1px solid ${T.border2}`, borderRadius: 10, padding: '9px 12px', color: T.text, fontFamily: 'inherit', fontSize: 13 }
+  const labelStyle: React.CSSProperties = { display: 'block', fontSize: 11, fontWeight: 500, color: T.text3, marginBottom: 6 }
+
+  return (
+    <Card style={{ overflow: 'hidden' }}>
+      <button onClick={() => setOpen(v => !v)} aria-expanded={open}
+        style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: 24, textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'inherit', borderBottom: open ? `1px solid ${T.border}` : 'none' }}>
+        <div>
+          <h3 style={{ fontSize: 15, fontWeight: 600, color: T.text }}>Chaves de API (IA)</h3>
+          <p style={{ fontSize: 12, color: T.text3, marginTop: 4 }}>Insira, teste e troque as chaves e modelos dos provedores de IA.</p>
+        </div>
+        <span style={{ color: T.text4, fontSize: 18 }}>{open ? '▾' : '▸'}</span>
+      </button>
+
+      {open && (
+        <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 20 }}>
+          {loading && !settings && <p style={{ fontSize: 13, color: T.text3 }}>Carregando…</p>}
+          {msg && <p role="status" style={{ fontSize: 13, color: msg.type === 'success' ? T.success : T.danger }}>{msg.text}</p>}
+
+          {settings && !settings.encryptionReady && (
+            <p style={{ fontSize: 12, lineHeight: 1.6, color: T.goldL, padding: '10px 14px', borderRadius: 10, border: '1px solid rgba(242,200,121,0.25)', background: 'rgba(242,200,121,0.08)' }}>
+              O servidor não tem <code>AI_SETTINGS_KEY</code> configurada, então não é possível guardar chaves com segurança.
+              Ainda dá para testar chaves e trocar modelo e provedor principal.
+            </p>
+          )}
+
+          {settings && (
+            <>
+              <div>
+                <label style={labelStyle} htmlFor="ai-preferred">Provedor principal</label>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <select id="ai-preferred" value={preferred} onChange={e => setPreferred(e.target.value)} style={selectStyle}>
+                    <option value="">Automático (DeepSeek, depois OpenAI)</option>
+                    {settings.providers.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
+                  </select>
+                  <BtnGold onClick={() => save({ defaultProvider: preferred || null }, 'Provedor principal atualizado.', 'preferred')} disabled={busy !== null || preferred === (settings.preferredProvider ?? '')} style={{ padding: '9px 18px', fontSize: 13 }}>
+                    {busy === 'preferred' ? '…' : 'Salvar'}
+                  </BtnGold>
+                </div>
+                <p style={{ fontSize: 11, color: T.text4, marginTop: 6 }}>Em uso agora: {settings.providers.find(p => p.id === settings.defaultProvider)?.label}. Um provedor sem chave nunca é escolhido.</p>
+              </div>
+
+              {settings.providers.map(p => {
+                const src = SOURCE_LABEL[p.source]
+                const typedKey = (keyInput[p.id] ?? '').trim()
+                return (
+                  <section key={p.id} aria-label={`Configuração ${p.label}`} style={{ borderTop: `1px solid ${T.border}`, paddingTop: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                      <h4 style={{ fontSize: 14, fontWeight: 600, color: T.text }}>{p.label}</h4>
+                      <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 10px', borderRadius: 20, background: src.bg, color: src.color }}>{src.text}</span>
+                      {p.keyHint && <span style={{ fontSize: 12, color: T.text3, fontFamily: 'monospace' }}>{p.keyHint}</span>}
+                    </div>
+                    {p.unreadable && <p style={{ fontSize: 12, color: T.danger }}>Há uma chave salva que o servidor não consegue decifrar (AI_SETTINGS_KEY mudou). Salve a chave de novo.</p>}
+
+                    <div>
+                      <label style={labelStyle} htmlFor={`key-${p.id}`}>{p.source === 'none' ? 'Chave de API' : 'Nova chave de API (substitui a atual)'}</label>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <Input id={`key-${p.id}`} type={showKey[p.id] ? 'text' : 'password'} autoComplete="off" spellCheck={false} placeholder="sk-…" value={keyInput[p.id] ?? ''} onChange={e => setKeyInput(k => ({ ...k, [p.id]: e.target.value }))} style={{ padding: '9px 14px', fontFamily: 'monospace' }} />
+                        <BtnOutline onClick={() => setShowKey(s => ({ ...s, [p.id]: !s[p.id] }))} disabled={!typedKey} aria-label={showKey[p.id] ? 'Ocultar chave' : 'Mostrar chave'} style={{ fontSize: 12, padding: '7px 12px' }}>{showKey[p.id] ? 'Ocultar' : 'Mostrar'}</BtnOutline>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label style={labelStyle} htmlFor={`model-${p.id}`}>Modelo</label>
+                      <Input id={`model-${p.id}`} type="text" spellCheck={false} placeholder={`${p.defaultModel} (padrão)`} value={modelInput[p.id] ?? ''} onChange={e => setModelInput(m => ({ ...m, [p.id]: e.target.value }))} style={{ padding: '9px 14px' }} />
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <BtnOutline gold onClick={() => testKey(p)} disabled={busy !== null || (!typedKey && p.source === 'none')} style={{ fontSize: 12, padding: '7px 14px' }}>
+                        {busy === `test-${p.id}` ? 'Testando…' : typedKey ? 'Testar chave digitada' : 'Testar chave atual'}
+                      </BtnOutline>
+                      <BtnGold onClick={() => saveProvider(p)} disabled={busy !== null || (!!typedKey && !settings.encryptionReady)} style={{ fontSize: 12, padding: '7px 16px' }}>
+                        {busy === p.id ? 'Salvando…' : 'Salvar'}
+                      </BtnGold>
+                      {p.source === 'admin' && (
+                        <BtnOutline onClick={() => removeKey(p)} disabled={busy !== null} style={{ fontSize: 12, padding: '7px 14px', borderColor: 'rgba(248,113,113,0.25)', color: 'rgba(248,113,113,0.70)' }}>Remover chave salva</BtnOutline>
+                      )}
+                    </div>
+                    {testResult[p.id] && <p role="status" style={{ fontSize: 12, color: testResult[p.id]!.type === 'success' ? T.success : T.danger }}>{testResult[p.id]!.text}</p>}
+                  </section>
+                )
+              })}
+
+              <p style={{ fontSize: 11, lineHeight: 1.6, color: T.text4 }}>
+                As chaves ficam criptografadas no banco e nunca são mostradas inteiras. A da OpenAI também é usada para buscas (embeddings) e transcrição de áudio.
+              </p>
+            </>
+          )}
+        </div>
+      )}
+    </Card>
+  )
+}
+
 // ── Main component ───────────────────────────────────────────────────
 export default function Home() {
   const [tab, setTab] = useState<Tab>('aprender')
@@ -997,6 +1175,9 @@ export default function Home() {
                 </div>
               )}
             </Card>
+
+            {/* Chaves de API — só para admin */}
+            {currentUser?.role === 'admin' && <AiSettingsPanel onSaved={loadAiProviders} />}
 
             {/* Sobre */}
             <Card style={{ padding: 24 }}>

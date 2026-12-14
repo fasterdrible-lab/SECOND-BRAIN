@@ -12,7 +12,7 @@ assertIsolated(cfg)
 
 const conn = await connect(cfg, { multipleStatements: true })
 try {
-  await conn.query('DROP TABLE IF EXISTS sb_conversations, sb_fragments, sb_users')
+  await conn.query('DROP TABLE IF EXISTS sb_fragment_embeddings, sb_conversations, sb_fragments, sb_users')
   const dir = 'db/schema'
   const files = readdirSync(dir).filter((f) => f.endsWith('.sql')).sort()
   for (const f of files) {

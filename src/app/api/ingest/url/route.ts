@@ -74,14 +74,15 @@ export async function POST(req: NextRequest) {
     // Generate topics from first chunk (representative)
     const topics = await generateTopics(chunks[0])
 
-    const embeddings = await embedTextsOrEmpty(chunks)
+    const emb = await embedTextsOrEmpty(chunks)
 
     const fragments: Fragment[] = chunks.map((chunk, i) => ({
       id: crypto.randomUUID(),
       text: chunk,
       source,
       sourceType: 'url',
-      embedding: embeddings[i],
+      embedding: emb.vectors[i] ?? [],
+      embeddingModel: emb.model,
       createdAt: new Date().toISOString(),
       topics,
     }))

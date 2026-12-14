@@ -10,6 +10,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 0.3 Infraestrutura de testes | APROVADO | `4764bf7`, `a43d316` |
 | 1.1 Corrigir autenticação JWT | APROVADO no código (produção depende do `JWT_SECRET`, ver pendências) | `e340572` |
 | Extra A — Chaves de API no admin (pedido do proprietário; antecipa parte da 11.1 e corrige B5) | APROVADO no código (produção depende do `AI_SETTINGS_KEY`, ver abaixo) | `cf6d98a` |
+| Extra B — Vetores locais via Ollama (pedido do proprietário; antecipa 4.3, portado do SALEIA) | APROVADO no código; infraestrutura no ar; deploy do código aguarda autorização | (este commit) |
 | 1.2 Sessões revogáveis | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
@@ -212,3 +213,44 @@ Pedido direto do proprietário (2026-12-14), fora da ordem do plano: as chaves d
 | Commit | `cf6d98a` |
 | Status | APROVADO no código; NÃO VERIFICADO em produção |
 | Próxima tarefa | 1.2 — Sessões revogáveis |
+
+---
+
+## Extra B — Busca semântica com vetores locais (Ollama)
+
+Pedido do proprietário (2026-12-14): reaproveitar o que o SALEIA já tem maduro. A chave OpenAI de produção está inválida, então a busca semântica não funcionava (só a busca por palavras). Antecipa a Tarefa 4.3.
+
+| Campo | Informação |
+|---|---|
+| ID | EXTRA B (relacionada: 4.3, 4.4) |
+| Objetivo | Gerar os vetores de busca sem OpenAI, com modelo local (`embeddinggemma`), sem perder nem misturar os vetores OpenAI existentes |
+| Situação inicial | `embeddings.ts` só OpenAI; 101 de 158 fragmentos de produção com vetor OpenAI (1536 números); `cosineSimilarity` comparava vetores de tamanhos diferentes usando o menor tamanho (resultado sem sentido se os modelos fossem misturados) |
+| Origem reaproveitada | SALEIA `services/embeddings/ollama_provider.py` e `docs/EMBEDDINGS_LOCAL.md`: `/api/embed` com `truncate`, retentativa em erro transitório, cache LRU por (modelo, texto) |
+| Arquivos criados | `src/app/api/admin/embeddings/route.ts`, `tests/unit/embeddings.test.ts`, `tests/integration/embeddings-index.test.ts` |
+| Arquivos modificados | `src/lib/embeddings.ts` (provedor configurável, Ollama, lotes de 16, cache, prefixos do EmbeddingGemma), `src/lib/knowledge.ts` (tabela `sb_fragment_embeddings`, leitura por modelo, indexação, remoção), `src/lib/search.ts` (vetores de tamanhos diferentes valem 0), `src/types/knowledge.ts`, `src/app/api/query/route.ts`, `src/app/api/{ingest,ingest/audio,ingest/url,ingest/youtube,upload}/route.ts` (gravam o modelo do vetor), `src/app/page.tsx` (card "Índice de busca" do admin), `scripts/dev/db-reset.mjs`, `tests/unit/search.test.ts`, `tests/integration/api-query.test.ts`, `tests/e2e/admin-ai-settings.spec.ts`, `.env.example` |
+| Implementação | `EMBEDDING_PROVIDER=openai` (padrão, comportamento antigo) ou `ollama`. Tabela **nova** `sb_fragment_embeddings` (fragmento, modelo, dimensão, vetor), criada com `CREATE TABLE IF NOT EXISTS`; `sb_fragments.embedding` (OpenAI) não é alterado — vetor de outro modelo nunca vai para essa coluna. A pergunta só é comparada com vetores do mesmo modelo; fragmentos sem vetor do modelo ativo continuam achados pela busca por palavras. Admin indexa os pendentes em lotes de 32 (botão real, chamado em sequência até zerar). Prefixos do EmbeddingGemma (`task: search result | query:` / `title: none | text:`) |
+| Infraestrutura (feita em 2026-12-14, autorizada) | Ollama 0.40.22 na VPS **200.141.20.12** (systemd, só `127.0.0.1:11434`, `MemoryMax=2G`, `CPUQuota=150%`, 1 modelo e 1 requisição por vez, descarrega após 10 min). Produção (77.42.30.4) chega até ele por túnel SSH (`sb-ollama-tunnel.service`, `127.0.0.1:11434` → VPS do Ollama), com usuário `sbtunnel` sem shell e chave restrita a `permitopen="127.0.0.1:11434"` (encaminhar para a porta 22 → "administratively prohibited"). Nenhuma porta nova aberta na internet |
+| Dependências novas | nenhuma (`fetch`) |
+
+### Testes executados (2026-12-14)
+
+| # | Teste | Onde | Resultado | Status |
+|---|---|---|---|---|
+| 1 | Configuração e padrões | unit | passou | APROVADO |
+| 2 | Chamada ao Ollama: corpo, retentativa (503 e rede), 404 com instrução, resposta malformada | unit (fetch simulado) | passou | APROVADO |
+| 3 | Lotes de 16, cache, prefixos por tipo, falha → `null` / vetores vazios | unit | passou | APROVADO |
+| 4 | Vetor local vai só para a tabela nova; coluna legada fica `[]`; leitura por modelo; remoção apaga vetores; outro usuário não apaga | integração | passou | APROVADO |
+| 5 | Rota do admin: 403 para não admin; 409 no provedor legado; Ollama fora → 502 sem gravar; indexa até zerar | integração | passou | APROVADO |
+| 6 | Card do admin (provedor legado, sem botão) e invisível para usuário comum | e2e desktop | passou | APROVADO |
+| 7 | Os testes pegam regressão | mutações: (a) gravar vetor local na coluna legada → 2 falham; (b) tirar a trava de tamanho do cosseno → 1 falha. Restaurados | confirmado | APROVADO |
+| 8 | Ollama real | VPS 200.141.20.12: 768 dimensões; 1ª chamada 3 s (carga), seguintes 0,04 s; pela produção via túnel → vetor OK | passou | APROVADO |
+| 9 | Qualidade em português (6 trechos, 5 perguntas) | VPS: o trecho certo em 1º lugar nas 4 perguntas com resposta; com prefixos, relevantes 0,38–0,52 e irrelevantes ≤ 0,25 ("capital da mongólia" ≤ 0,08); sem prefixos irrelevantes chegavam a 0,37 | passou | APROVADO |
+| — | Suíte completa | Vitest 139 passam + 4 falhas esperadas; Playwright 13 ok, 2 pulados (B11), 2 falhas esperadas B11; `tsc`, `next build`, `env:check` OK | | APROVADO |
+
+| Campo | Informação |
+|---|---|
+| Testes não executados | Pergunta real no chat de produção com vetores locais (depende do deploy). Avaliação com conjunto maior (Recall@K) fica para a 4.4 |
+| Riscos | A VPS do Ollama vira dependência da busca semântica: se cair ou o túnel cair, a busca volta para palavras (sem erro para o usuário). Trocar de modelo exige reindexar (o botão do admin faz isso) |
+| Pendências | Deploy com autorização: publicar o código, pôr `EMBEDDING_PROVIDER=ollama` no `.env.local` da VPS de produção e indexar os 158 fragmentos pelo botão do admin |
+| Status | APROVADO no código; NÃO VERIFICADO em produção |
+| Próxima tarefa | deploy do Extra B (se autorizado); depois 1.2 — Sessões revogáveis |

@@ -33,7 +33,7 @@ vi.mock('@/lib/aiProviders', () => ({
 // A configuração efetiva (admin > env) é testada em api-admin-ai-settings; aqui não importa.
 vi.mock('@/lib/aiSettings', () => ({ getAiEnv: async () => ({}) }))
 // Sem embedding da pergunta → a rota usa a busca lexical (caminho de fallback real).
-vi.mock('@/lib/embeddings', () => ({ embedTextOrNull: async () => null }))
+vi.mock('@/lib/embeddings', async (orig) => ({ ...(await orig<typeof import('@/lib/embeddings')>()), embedTextOrNull: async () => null }))
 // after() só funciona dentro de uma requisição do Next; no teste, executa direto.
 vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: (p: unknown) => p }))
 

@@ -22,6 +22,15 @@ test.describe('admin: chaves de API', () => {
     await entrar(page, 'alice.sintetica@example.test')
     await expect(page.getByRole('button', { name: /Gerenciamento de usuários/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /Chaves de API/ })).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Índice de busca semântica' })).toHaveCount(0)
+  })
+
+  test('admin vê o índice de busca (provedor legado: sem botão de indexar)', async ({ page }) => {
+    await entrar(page, 'admin.sintetico@example.test')
+    const indice = page.getByRole('region', { name: 'Índice de busca semântica' })
+    await expect(indice.getByText('openai:text-embedding-3-small')).toBeVisible()
+    await expect(indice.getByText(/EMBEDDING_PROVIDER=ollama/)).toBeVisible()
+    await expect(indice.getByRole('button')).toHaveCount(0)
   })
 
   test('admin salva, vê só a máscara e remove a chave', async ({ page }) => {

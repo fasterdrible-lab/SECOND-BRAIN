@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 import { after } from 'next/server'
 import { streamText } from 'ai'
-import { embedTextOrNull } from '@/lib/embeddings'
+import { embedTextOrNull, getEmbeddingConfig } from '@/lib/embeddings'
 import { rankRelevantFragments } from '@/lib/search'
 import { readKnowledge } from '@/lib/knowledge'
 import { saveConversation } from '@/lib/history'
@@ -40,7 +40,8 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const kb = await readKnowledge(userId)
+  const embeddingCfg = getEmbeddingConfig()
+  const kb = await readKnowledge(userId, embeddingCfg.model)
 
   if (kb.fragments.length === 0) {
     return NextResponse.json(
@@ -49,11 +50,11 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const queryEmbedding = await embedTextOrNull(question)
+  const queryEmbedding = await embedTextOrNull(question, embeddingCfg)
   if (!queryEmbedding) {
     console.warn('[api/query] embedding lookup failed, using lexical fallback')
   }
-  const relevant = rankRelevantFragments(question, queryEmbedding, kb.fragments, 6)
+  const relevant = rankRelevantFragments(question, queryEmbedding?.vector ?? null, kb.fragments, 6)
 
   if (relevant.length === 0) {
     return NextResponse.json(

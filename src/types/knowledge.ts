@@ -4,6 +4,8 @@ export interface Fragment {
   source: string
   sourceType: 'text' | 'voice' | 'file' | 'url'
   embedding: number[]
+  /** Modelo que gerou `embedding` (ex.: "ollama:embeddinggemma"). Ausente = legado OpenAI. */
+  embeddingModel?: string
   createdAt: string
   topics: string[]
   similarity?: number

@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Texto muito curto para aprender' }, { status: 400 })
   }
 
-  const [embeddings, topics] = await Promise.all([
+  const [emb, topics] = await Promise.all([
     embedTextsOrEmpty(chunks),
     generateTopics(chunks[0]),
   ])
@@ -38,7 +38,8 @@ export async function POST(req: NextRequest) {
     text: chunk,
     source: source || 'anotação manual',
     sourceType: sourceType || 'text',
-    embedding: embeddings[i],
+    embedding: emb.vectors[i] ?? [],
+    embeddingModel: emb.model,
     createdAt: new Date().toISOString(),
     topics,
   }))

@@ -188,6 +188,63 @@ const SOURCE_LABEL: Record<AdminAiProvider['source'], { text: string; color: str
   none:  { text: 'Sem chave', color: T.danger, bg: 'rgba(248,113,113,0.10)' },
 }
 
+type EmbeddingStatus = { provider: string; model: string; indexable: boolean; total?: number; indexed?: number }
+
+function EmbeddingIndexPanel() {
+  const [status, setStatus] = useState<EmbeddingStatus | null>(null)
+  const [running, setRunning] = useState(false)
+  const [msg, setMsg] = useState<Msg>(null)
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/embeddings', { cache: 'no-store' })
+      const d = await res.json() as EmbeddingStatus & { error?: string }
+      if (!res.ok) { setMsg({ type: 'error', text: d.error ?? 'Erro ao carregar' }); return }
+      setStatus(d)
+    } catch { setMsg({ type: 'error', text: 'Erro de rede' }) }
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const run = async () => {
+    setRunning(true); setMsg(null)
+    try {
+      for (let guard = 0; guard < 1000; guard++) {
+        const res = await fetch('/api/admin/embeddings', { method: 'POST' })
+        const d = await res.json() as { error?: string; indexed?: number; total?: number; done?: number; remaining?: number }
+        if (!res.ok) { setMsg({ type: 'error', text: d.error ?? 'Falha ao indexar' }); return }
+        setStatus(s => s && { ...s, total: d.total, indexed: d.done })
+        if (!d.remaining) { setMsg({ type: 'success', text: 'Todos os fragmentos estão indexados.' }); return }
+        if (!d.indexed) { setMsg({ type: 'error', text: `${d.remaining} fragmento(s) não puderam ser indexados.` }); return }
+      }
+    } catch { setMsg({ type: 'error', text: 'Erro de rede' }) }
+    finally { setRunning(false) }
+  }
+
+  const pending = status?.indexable ? (status.total ?? 0) - (status.indexed ?? 0) : 0
+  return (
+    <Card style={{ padding: 24 }}>
+      <section aria-label="Índice de busca semântica">
+        <h3 style={{ fontSize: 15, fontWeight: 600, color: T.text }}>Índice de busca</h3>
+        {!status && !msg && <p style={{ fontSize: 13, color: T.text3, marginTop: 8 }}>Carregando…</p>}
+        {status && (
+          <p style={{ fontSize: 12, color: T.text3, marginTop: 6, lineHeight: 1.6 }}>
+            Modelo de vetores: <code>{status.model}</code>
+            {status.indexable
+              ? <> · {status.indexed} de {status.total} fragmentos indexados</>
+              : <> · indexação manual só com vetores locais (EMBEDDING_PROVIDER=ollama)</>}
+          </p>
+        )}
+        {status?.indexable && pending > 0 && (
+          <BtnGold onClick={run} disabled={running} style={{ padding: '9px 18px', fontSize: 13, marginTop: 12 }}>
+            {running ? 'Indexando…' : `Indexar ${pending} pendente(s)`}
+          </BtnGold>
+        )}
+        {msg && <p role="status" style={{ fontSize: 13, marginTop: 10, color: msg.type === 'success' ? T.success : T.danger }}>{msg.text}</p>}
+      </section>
+    </Card>
+  )
+}
+
 function AiSettingsPanel({ onSaved }: { onSaved: () => void }) {
   const [open, setOpen] = useState(false)
   const [settings, setSettings] = useState<AdminAiSettings | null>(null)
@@ -1178,6 +1235,7 @@ export default function Home() {
 
             {/* Chaves de API — só para admin */}
             {currentUser?.role === 'admin' && <AiSettingsPanel onSaved={loadAiProviders} />}
+            {currentUser?.role === 'admin' && <EmbeddingIndexPanel />}
 
             {/* Sobre */}
             <Card style={{ padding: 24 }}>

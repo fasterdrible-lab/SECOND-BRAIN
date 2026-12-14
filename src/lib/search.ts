@@ -1,7 +1,8 @@
 import type { Fragment } from '@/types/knowledge'
 
 export function cosineSimilarity(a: number[], b: number[]): number {
-  if (a.length === 0 || b.length === 0) return 0
+  // Vetores de tamanhos diferentes vêm de modelos diferentes: não são comparáveis.
+  if (a.length === 0 || b.length === 0 || a.length !== b.length) return 0
 
   let dot = 0
   let magA = 0

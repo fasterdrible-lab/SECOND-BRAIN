@@ -15,6 +15,9 @@ describe('cosineSimilarity', () => {
     expect(cosineSimilarity([], [1, 2])).toBe(0)
     expect(cosineSimilarity([1, 2], [])).toBe(0)
   })
+  it('vale 0 para vetores de tamanhos diferentes (modelos diferentes não se comparam)', () => {
+    expect(cosineSimilarity([1, 2, 3], [1, 2])).toBe(0)
+  })
 })
 
 describe('semanticSearch', () => {

@@ -23,10 +23,13 @@
 git clone https://github.com/fasterdrible-lab/SECOND-BRAIN.git
 cd SECOND-BRAIN
 npm install
-cp .env.example .env.local
-# Preencher .env.local com as variáveis abaixo
-npm run dev   # http://localhost:3000
+cp .env.example .env.local   # valores de dev; gere o JWT_SECRET
+npm run db:up && npm run db:reset && npm run db:seed   # MySQL local em Docker + dados sintéticos
+npm run env:check            # confere que nada aponta para produção
+npm run dev                  # http://localhost:3000
 ```
+
+Detalhes (bancos, dados sintéticos, trava de isolamento, backup/restauração): [docs/DEV-ENVIRONMENT.md](docs/DEV-ENVIRONMENT.md).
 
 ---
 
@@ -34,17 +37,15 @@ npm run dev   # http://localhost:3000
 
 | Variável | Obrigatória | Uso |
 |---|---|---|
-| `OPENAI_API_KEY` | Sim | Embeddings (`text-embedding-3-small`) |
-| `DEEPSEEK_API_KEY` | Sim | Respostas (`deepseek-v4-flash`) |
-| `MYSQL_HOST` | Sim | Host do banco MariaDB |
-| `MYSQL_PORT` | Não | Porta (padrão 3306) |
-| `MYSQL_USER` | Sim | Usuário do banco |
-| `MYSQL_PASSWORD` | Sim | Senha do banco |
-| `MYSQL_DATABASE` | Sim | Nome do banco |
-| `AUTH_PASSWORD` | Não | Senha de acesso ao app (se vazio = aberto) |
-| `AUTH_SECRET` | Não | String secreta para geração do token de sessão |
+| `MYSQL_HOST`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` | Sim | Banco MySQL 8 |
+| `MYSQL_PORT` | Não | Porta (padrão 3306; dev local 3317; produção 3307) |
+| `JWT_SECRET` | **Sim** | Assina as sessões. Sem ele o código usa um texto fixo público (ver auditoria, S1) |
+| `OPENAI_API_KEY` | Sim | Embeddings, Whisper e chat OpenAI |
+| `DEEPSEEK_API_KEY` | Sim | Chat e geração de tópicos |
+| `OPENAI_MODEL`, `DEEPSEEK_MODEL`, `AI_CHAT_PROVIDER` | Não | Modelos e provedor preferido (`AI_CHAT_PROVIDER` hoje é ignorado — bug B5) |
+| `WEBSHARE_USER`, `WEBSHARE_PASS` | Em VPS/Vercel | Proxy da transcrição do YouTube |
 
-O `.env.local` no projeto é um symlink para `OneDrive\SECON BRAIN\.secrets\.env.local`. Nunca commitar — já está no `.gitignore`.
+`AUTH_PASSWORD` e `AUTH_SECRET` aparecem em docs antigos, mas **não são lidos pelo código**. O `.env.local` do projeto é um arquivo comum e ignorado pelo git, separado de `OneDrive\SECON BRAIN\.secrets\.env.local`.
 
 ---
 

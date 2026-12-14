@@ -35,6 +35,9 @@ yarn-error.log*
 .env.local
 .env.*.local
 
+# backups de banco (podem conter dados pessoais)
+/backups/
+
 # vercel
 .vercel
 

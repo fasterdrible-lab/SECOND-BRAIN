@@ -6,7 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:up": "docker compose -f docker-compose.dev.yml up -d --wait",
+    "db:down": "docker compose -f docker-compose.dev.yml down",
+    "db:reset": "node scripts/dev/db-reset.mjs",
+    "db:seed": "node scripts/dev/db-seed.mjs",
+    "db:backup": "bash scripts/db-backup.sh dev",
+    "db:restore": "bash scripts/db-restore.sh",
+    "env:check": "node scripts/dev/env-check.mjs"
   },
   "dependencies": {
     "@ai-sdk/openai": "^1.3.24",

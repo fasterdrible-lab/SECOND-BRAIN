@@ -10,7 +10,6 @@
 | Banco de dados | MariaDB 10.11 via `mysql2` pool |
 | Auth | Middleware Edge + cookie httpOnly SHA-256 |
 | **Produção (VPS)** | `seconbrain.com.br` → VPS `77.42.30.4` (Ubuntu 26.04, PM2, Nginx) — deploy com `bash scripts/deploy.sh` |
-| Cópia Vercel (não é produção) | https://second-brain-three-navy.vercel.app — redeploy automático a cada push em `main` |
 | PWA | Service Worker manual + Web App Manifest |
 
 > **ATENÇÃO:** não atualizar `ai` para v5+ — a v5 removeu `useChat` de `ai/react`. Fixado em `^4.3.19`.
@@ -43,7 +42,7 @@ Detalhes (bancos, dados sintéticos, trava de isolamento, backup/restauração):
 | `OPENAI_API_KEY` | Sim | Embeddings, Whisper e chat OpenAI |
 | `DEEPSEEK_API_KEY` | Sim | Chat e geração de tópicos |
 | `OPENAI_MODEL`, `DEEPSEEK_MODEL`, `AI_CHAT_PROVIDER` | Não | Modelos e provedor preferido (`AI_CHAT_PROVIDER` hoje é ignorado — bug B5) |
-| `WEBSHARE_USER`, `WEBSHARE_PASS` | Em VPS/Vercel | Proxy da transcrição do YouTube |
+| `WEBSHARE_USER`, `WEBSHARE_PASS` | Na VPS | Proxy da transcrição do YouTube |
 
 `AUTH_PASSWORD` e `AUTH_SECRET` aparecem em docs antigos, mas **não são lidos pelo código**. O `.env.local` do projeto é um arquivo comum e ignorado pelo git, separado de `OneDrive\SECON BRAIN\.secrets\.env.local`.
 
@@ -181,19 +180,6 @@ ssh root@77.42.30.4 "pm2 logs second-brain --lines 50 --nostream"
 ssh root@77.42.30.4 "pm2 restart second-brain --update-env"
 ssh root@77.42.30.4 "cat /srv/second-brain/REVISION"
 ```
-
----
-
-## Cópia na Vercel (não é a produção)
-
-Push para `main` aciona redeploy automático **só** desta cópia; a produção (VPS) só muda com `scripts/deploy.sh`.
-
-Env vars necessárias no painel Vercel → Settings → Environment Variables:
-- `OPENAI_API_KEY`
-- `DEEPSEEK_API_KEY`
-- `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE`
-- `AUTH_PASSWORD`
-- `AUTH_SECRET`
 
 ---
 

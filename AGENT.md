@@ -7,7 +7,6 @@
 | Ambiente | URL |
 |---|---|
 | **Produção — VPS** | `77.42.30.4` (HTTPS via Nginx → Next em `172.20.0.1:3001`, PM2 `second-brain`) |
-| Cópia na Vercel (não é a produção) | https://second-brain-three-navy.vercel.app — redeploy automático a cada push em `main` |
 | Local dev | http://localhost:3000 |
 | Repositório | https://github.com/fasterdrible-lab/SECOND-BRAIN |
 
@@ -390,7 +389,7 @@ O `deploy.sh` preserva este arquivo; ele nunca é sobrescrito no deploy.
 
 ## Transcrição YouTube — TypeScript + Webshare Proxy
 
-O YouTube bloqueia IPs de datacenter (VPS, Vercel). A transcrição passa por proxy residencial rotativo da **Webshare**.
+O YouTube bloqueia IPs de datacenter (como a VPS). A transcrição passa por proxy residencial rotativo da **Webshare**.
 
 ### Como funciona
 
@@ -499,7 +498,7 @@ Usuário ensinava conteúdo normalmente (aba Aprender, fragmentos apareciam em M
 1. **Hipótese descartada** — fragmentos órfãos com `user_id NULL` de antes da Fase 6 (multi-usuário). Descartada porque o usuário confirmou ter ensinado o conteúdo **no mesmo dia** do teste, e a aba Memória mostrava os 13 fragmentos corretamente vinculados à conta.
 2. **Evidência decisiva** — DevTools → Network mostrou a requisição `POST /api/query` retornando **200 OK com apenas 93 B transferidos** (praticamente vazio). Não era 404 (busca não achou nada) nem 422 (base vazia): a busca semântica funcionava, mas a geração de texto não produzia saída nem erro visível.
 3. **Causa raiz #1 — erro do provider engolido silenciosamente.** `query/route.ts` usava `result.toTextStreamResponse()`. Pela doc do SDK `ai@4.3.19`: *"Each text delta is encoded as UTF-8 and sent as a separate chunk. Non-text-delta events are ignored."* — ou seja, se a chamada ao DeepSeek falha **depois** que o header 200 já foi enviado (o que é o comportamento padrão de `streamText`, que não aguarda a geração antes de responder), o evento de erro do stream é descartado e o corpo da resposta fica vazio. Não havia `onError` no `streamText()`, então nem o servidor logava a causa.
-4. **Causa raiz #2 — pipeline de deploy quebrado há ~3 semanas.** Ao tentar publicar o fix acima, o build do Vercel falhou: `Error: Both middleware file "./src/middleware.ts" and proxy file "./src/proxy.ts" are detected.` O commit `b84bed9` (22/06) renomeou `middleware.ts` → `proxy.ts` para o Next 16, mas o commit `041949f` (25/06, "allow logo.png to bypass auth middleware") recriou `middleware.ts` por engano em vez de editar `proxy.ts`. Resultado: **todo deploy de produção falhou desde 25/06/2026 16:42** — o site em `second-brain-three-navy.vercel.app` ficou congelado nesse build por ~3 semanas, sem receber nenhuma mudança posterior (incluindo o fix de logo, o redesign de login/register, etc.).
+4. **Causa raiz #2 — pipeline de deploy quebrado há ~3 semanas.** Ao tentar publicar o fix acima, o build da cópia antiga (hospedagem externa, desativada em 2026-12-14) falhou: `Error: Both middleware file "./src/middleware.ts" and proxy file "./src/proxy.ts" are detected.` O commit `b84bed9` (22/06) renomeou `middleware.ts` → `proxy.ts` para o Next 16, mas o commit `041949f` (25/06, "allow logo.png to bypass auth middleware") recriou `middleware.ts` por engano em vez de editar `proxy.ts`. Resultado: **todo deploy de produção falhou desde 25/06/2026 16:42** — essa cópia ficou congelada nesse build por ~3 semanas, sem receber nenhuma mudança posterior (incluindo o fix de logo, o redesign de login/register, etc.).
 5. **Causa raiz #3 (gatilho do incidente específico) — créditos do DeepSeek esgotados.** Confirmado via chamada direta à API (`curl https://api.deepseek.com/chat/completions`) retornando erro antes do usuário recarregar o saldo; após recarregar, a mesma chamada retornou 200 com resposta válida.
 
 ### Correções aplicadas
@@ -513,9 +512,9 @@ Usuário ensinava conteúdo normalmente (aba Aprender, fragmentos apareciam em M
 
 - Ver as duas novas regras em "Regras obrigatórias → Frontend / Next.js" acima (nunca recriar `middleware.ts`; sempre `onError` + `toDataStreamResponse` em rotas de streaming).
 - Ao investigar "não retorna resposta" em qualquer rota de streaming, checar **primeiro** o Network tab: status 200 com poucos bytes = erro engolido no stream, não falha de busca/auth.
-- Ao investigar "mudanças não aparecem em produção", comparar `cat /srv/second-brain/REVISION` na VPS com `git rev-parse --short HEAD` — a produção é a VPS, e push em `main` **não** a atualiza (só atualiza a cópia na Vercel).
+- Ao investigar "mudanças não aparecem em produção", comparar `cat /srv/second-brain/REVISION` na VPS com `git rev-parse --short HEAD` — a produção é a VPS, e push em `main` **não** a atualiza.
 
-> **Nota (Fase 12):** este incidente foi investigado na cópia da Vercel. Os commits `576ac16` e `4d71205` nunca chegaram à VPS de produção — até 2026-12-13 ela ainda rodava `toTextStreamResponse()` e `src/middleware.ts`. Eles só chegam à produção no próximo `scripts/deploy.sh`.
+> **Nota (Fase 12):** este incidente foi investigado na cópia antiga (desativada). Os commits `576ac16` e `4d71205` nunca chegaram à VPS de produção — até 2026-12-13 ela ainda rodava `toTextStreamResponse()` e `src/middleware.ts`. Eles só chegam à produção no próximo `scripts/deploy.sh`.
 
 ---
 

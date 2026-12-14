@@ -38,8 +38,6 @@ yarn-error.log*
 # backups de banco (podem conter dados pessoais)
 /backups/
 
-# vercel
-.vercel
 
 # typescript
 *.tsbuildinfo

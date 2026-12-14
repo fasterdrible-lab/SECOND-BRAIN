@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
 
     const wsUser = process.env.WEBSHARE_USER
     const wsPass = process.env.WEBSHARE_PASS
-    // Without a proxy, YouTube blocks most cloud IPs (Vercel included); a direct request only works locally.
+    // Without a proxy, YouTube blocks most cloud/datacenter IPs; a direct request only works locally.
     const proxy = wsUser && wsPass ? { user: wsUser, pass: wsPass } : undefined
 
     let segments: TranscriptSegment[]

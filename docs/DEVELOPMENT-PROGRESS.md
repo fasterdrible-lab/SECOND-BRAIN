@@ -24,7 +24,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 
 | Item | Resultado |
 |---|---|
-| O que foi publicado | branch `feature/second-brain-v2`, HEAD `d232fe8` (Tarefas 0.1–1.1 + Extra A). **A `main` não foi alterada** (a cópia na Vercel, que publica a `main`, continua na versão antiga) |
+| O que foi publicado | branch `feature/second-brain-v2`, HEAD `d232fe8` (Tarefas 0.1–1.1 + Extra A). **A `main` não foi alterada.** A cópia antiga em hospedagem externa foi desativada pelo proprietário em 2026-12-14 |
 | Antes | backup do banco (acima); cópia do `.env.local` em `/root/env.local.bak-20261214`; `JWT_SECRET` e `AI_SETTINGS_KEY` criados; `.env.local` passou de 644 para 600 |
 | Dry-run | 1ª tentativa: build falhou no typecheck de `tests/` (o deploy enviava os testes, mas não `scripts/dev`, que eles importam) — produção não foi alterada; corrigido em `d232fe8` (testes não vão mais para produção). 2ª: OK |
 | Verificação em produção | `REVISION` = `d232fe8`; PM2 online; `/login` 200 (interno e via https); `/api/admin/ai-settings` sem sessão 401; token forjado com o segredo antigo 401; dados idênticos à linha de base (8 usuários, 158 fragmentos, 13 conversas, último fragmento 2026-12-13 21:31:19); usuário do banco tem `ALL` em `second_brain` (cria `sb_settings`) |

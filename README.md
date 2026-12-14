@@ -15,7 +15,6 @@
 | Síntese | DeepSeek `deepseek-v4-flash` via AI SDK 4 |
 | Banco de dados | MariaDB 10.11 (mysql2 pool) |
 | **Produção** | `seconbrain.com.br` — VPS `77.42.30.4` (PM2 / Nginx) |
-| Cópia Vercel | https://second-brain-three-navy.vercel.app (não é a produção) |
 | PWA | Service Worker manual + Web App Manifest |
 
 ---
@@ -53,7 +52,7 @@ MYSQL_USER=sb_user
 MYSQL_PASSWORD=
 MYSQL_DATABASE=second_brain
 
-# Proxy Webshare para transcrição do YouTube (obrigatório em VPS/Vercel)
+# Proxy Webshare para transcrição do YouTube (obrigatório na VPS)
 WEBSHARE_USER=
 WEBSHARE_PASS=
 
@@ -170,10 +169,6 @@ bash scripts/deploy.sh --dry-run   # build no servidor, sem trocar nada
 bash scripts/deploy.sh             # publica
 ```
 O script monta uma cópia do app em `/srv/second-brain.release`, troca o código pelo HEAD (mantendo `.env.local` e `node_modules`), faz `npm install && npm run build` na cópia, troca as pastas, reinicia o PM2 e volta a versão anterior sozinho se o app não responder. Detalhes em [DEVELOPMENT.md](DEVELOPMENT.md#deploy-vps).
-
-### Cópia na Vercel (não é a produção)
-Push para `main` aciona redeploy automático só desta cópia.  
-Env vars no painel Vercel: `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `MYSQL_*`, `AUTH_PASSWORD`, `AUTH_SECRET`, `WEBSHARE_USER`, `WEBSHARE_PASS`.
 
 ---
 

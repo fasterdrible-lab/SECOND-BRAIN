@@ -32,7 +32,9 @@ case "$TARGET" in
   prod)
     [ "${2:-}" = "--confirm" ] || { echo "Backup de produção exige: bash scripts/db-backup.sh prod --confirm"; exit 2; }
     VPS_HOST="${VPS_HOST:-77.42.30.4}"
-    ssh -o BatchMode=yes "root@$VPS_HOST" TS="$TS" TABLES="$TABLES" DUMP_OPTS="$DUMP_OPTS" bash -s <<'REMOTE'
+    # O ssh junta os argumentos num só texto: valores com espaço precisam de aspas para o shell remoto.
+    ssh -o BatchMode=yes "root@$VPS_HOST" \
+      "TS=$(printf %q "$TS") TABLES=$(printf %q "$TABLES") DUMP_OPTS=$(printf %q "$DUMP_OPTS") bash -s" <<'REMOTE'
 set -euo pipefail
 cd /srv/second-brain
 set -a; . ./.env.local; set +a

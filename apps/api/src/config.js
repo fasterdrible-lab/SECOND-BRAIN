@@ -36,6 +36,8 @@ export function parseClients(env) {
 export function loadConfig(env = process.env) {
   return {
     port: readNumber(env.PORT, 3333),
+    // Empty = Node default (all interfaces). Set HOST=127.0.0.1 in production behind a proxy.
+    host: (env.HOST || "").trim(),
     authPassword: env.AUTH_PASSWORD || "",
     clients: parseClients(env),
     providerOrder: readProviderOrder(env.AI_PROVIDER_ORDER),

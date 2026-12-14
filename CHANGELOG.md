@@ -2,6 +2,24 @@
 
 ---
 
+## [0.7.0] — 2026-12-14
+
+### Adicionado — Issue 8: Deploy (artefatos, ainda não executado)
+
+- `scripts/deploy-api.sh` — deploy via SSH + PM2 do `HEAD:apps/api`
+  - Releases versionadas em `<DEPLOY_PATH>/releases/<UTC>-<sha>`, symlink `current`, `shared/.env` e `shared/logs` persistentes
+  - Health check em `/health`; rollback automático para a release anterior se falhar
+  - Flags `--dry-run`, `--skip-tests`, `--rollback`; `DEPLOY_HOST` obrigatório (sem IP fixo no script)
+- `apps/api/ecosystem.config.cjs` — config PM2 (fork, `wait_ready`, `--env-file=shared/.env`)
+- `apps/api/env.example` — modelo do `.env` de produção (sem `.` inicial porque o `.gitignore` ignora `.env*`)
+- `apps/api/src/config.js` — nova variável `HOST` (vazia = comportamento anterior, todas as interfaces)
+- `apps/api/src/index.js` — escuta em `HOST`, sinaliza `ready` ao PM2, encerramento gracioso em `SIGINT`/`SIGTERM` (timeout 10 s)
+- `apps/api/test/config.test.js` — 2 testes de `HOST`
+- `docs/DEPLOY.md` — setup do servidor, deploy, rollback e verificação
+- `apps/api/package.json` — versão alinhada para 0.7.0 (estava em 0.4.0)
+
+---
+
 ## [0.6.0] — 2026-06-22
 
 ### Adicionado — Issue 7: Autenticação multiusuário

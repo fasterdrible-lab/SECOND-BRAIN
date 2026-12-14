@@ -1,7 +1,7 @@
 # CURRENT STATE — Second Brain AI API
 
-**Data:** 2026-06-22
-**Versão:** 0.6.0
+**Data:** 2026-12-14
+**Versão:** 0.7.0
 **Branch:** main
 
 ---
@@ -62,7 +62,10 @@ SECON BRAIN/
 │   ├── TASKS-AI-PROVIDER-FALLBACK.md
 │   ├── CURRENT_STATE.md          — este arquivo
 │   ├── TASKS.md
-│   └── ARCHITECTURE.md
+│   ├── ARCHITECTURE.md
+│   └── DEPLOY.md                 — setup do servidor, deploy, rollback
+├── scripts/
+│   └── deploy-api.sh             — deploy SSH + PM2
 ├── 00-INBOX/ … 09-DASHBOARDS/    — vault Obsidian
 └── START-HERE.md
 ```
@@ -92,6 +95,7 @@ Auth: header `x-api-password` com valor de `AUTH_PASSWORD`.
 - [x] Issue 5 — Streaming SSE: `/api/ai/chat/stream`, fallback antes do primeiro chunk, 3 providers
 - [x] Issue 6 — Dashboard de custos: `GET /api/ai/logs/stats?window=`, agrega NDJSON por provider/model/janela
 - [x] Issue 7 — Autenticação multiusuário: `AUTH_CLIENTS=id:senha,...`, rate limit e logs por identidade de cliente
+- [x] Issue 8 — Artefatos de deploy: `scripts/deploy-api.sh` (SSH + PM2, rollback), `ecosystem.config.cjs`, `env.example`, `docs/DEPLOY.md`; `HOST` e encerramento gracioso
 - [x] Ordem de providers configurável via `AI_PROVIDER_ORDER`
 - [x] Override de ordem por request (`body.providerOrder`)
 - [x] Auth por senha (`x-api-password`)
@@ -103,7 +107,7 @@ Auth: header `x-api-password` com valor de `AUTH_PASSWORD`.
 
 ## Funcionalidades pendentes
 
-- [ ] Deploy (CI/CD definido para SFTP segundo commits históricos)
+- [ ] Primeiro deploy real: script pronto, destino ainda não definido (ver `docs/DEPLOY.md`)
 - [ ] Frontend / dashboard de visualização (fora de escopo da API atual)
 
 ---
@@ -124,6 +128,7 @@ Auth: header `x-api-password` com valor de `AUTH_PASSWORD`.
 
 ```
 PORT=3333
+HOST=127.0.0.1               # opcional; vazio = todas as interfaces
 AUTH_PASSWORD=...            # cliente único (retrocompatível)
 AUTH_CLIENTS=obs:senha1,mcp:senha2  # multiusuário — substitui AUTH_PASSWORD
 AI_PROVIDER_ORDER=openai,anthropic,gemini

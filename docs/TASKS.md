@@ -1,6 +1,6 @@
 # TASKS — Second Brain AI API
 
-**Atualizado:** 2026-06-22 (quinta atualização)
+**Atualizado:** 2026-12-14 (sexta atualização)
 
 ---
 
@@ -58,18 +58,28 @@
 - `providerRouter.js` — `clientId` incluído em todos os `logAttempt`
 - 7 testes unitários de config + 3 testes de integração HTTP
 
+### Issue 8 — Deploy (artefatos)
+- `scripts/deploy-api.sh` — SSH + PM2, releases versionadas, health check, rollback automático e manual, `--dry-run`
+- `apps/api/ecosystem.config.cjs`, `apps/api/env.example`, `docs/DEPLOY.md`
+- `HOST` configurável e encerramento gracioso (`SIGINT`/`SIGTERM`) em `index.js`
+- 2 testes novos (49 no total, todos passando)
+- **Não executado contra servidor**: destino ainda não definido
+
+---
+
 ## Pendente
 
 ## Próxima tarefa recomendada
 
-**Todas as Issues planejadas estão concluídas.** Único passo restante:
-- Deploy (SFTP/CI, mencionado em commits históricos)
+**Primeiro deploy real** (depende de decisão do usuário):
+1. Definir destino: servidor, `DEPLOY_PATH`, nome PM2 e se a API fica atrás de proxy HTTPS
+2. Fazer o setup inicial do servidor (`docs/DEPLOY.md`)
+3. `DEPLOY_HOST=... bash scripts/deploy-api.sh --dry-run`, depois sem `--dry-run`
 
 ---
 
 ## Backlog / fora de escopo atual
 
 - Frontend / dashboard de custos
-- Autenticação multiusuário
-- Deploy automatizado (CI/CD)
+- Deploy automatizado (CI/CD disparado por push)
 - Integração MCP direta

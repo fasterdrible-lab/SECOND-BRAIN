@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseClients } from "../src/config.js";
+import { loadConfig, parseClients } from "../src/config.js";
+
+test("loadConfig leaves host empty by default (Node binds all interfaces)", () => {
+  assert.equal(loadConfig({}).host, "");
+});
+
+test("loadConfig reads HOST and trims whitespace", () => {
+  assert.equal(loadConfig({ HOST: " 127.0.0.1 " }).host, "127.0.0.1");
+});
 
 test("parseClients returns empty map when no env vars are set", () => {
   const clients = parseClients({});

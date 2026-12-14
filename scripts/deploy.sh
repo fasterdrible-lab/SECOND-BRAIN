@@ -37,7 +37,9 @@ TS="$(date +%Y%m%d-%H%M%S)"
 echo "==> Deploy de $REV para $VPS_HOST (dry-run=$DRY_RUN)"
 
 echo "==> Enviando código..."
-git archive --format=tar.gz HEAD -- . ':!scripts' ':!docs' \
+# Testes e suas configurações não vão para produção: importam scripts/dev (não enviado)
+# e o `next build` faria o typecheck deles.
+git archive --format=tar.gz HEAD -- . ':!scripts' ':!docs' ':!tests' ':!playwright.config.ts' ':!vitest.config.mts' \
   | ssh -o BatchMode=yes "root@$VPS_HOST" "cat > /tmp/sb-$REV.tar.gz"
 
 ssh -o BatchMode=yes "root@$VPS_HOST" \
@@ -65,7 +67,7 @@ echo "==> [1] Montando cópia em $REL..."
 rm -rf "$REL"
 cp -a "$APP_DIR" "$REL"
 # Remove o código antigo para que arquivos apagados no git sumam também.
-rm -rf "$REL/src" "$REL/public" "$REL/.next"
+rm -rf "$REL/src" "$REL/public" "$REL/.next" "$REL/tests" "$REL/playwright.config.ts" "$REL/vitest.config.mts"
 tar -xzf "/tmp/sb-$REV.tar.gz" -C "$REL"
 rm -f "/tmp/sb-$REV.tar.gz"
 echo "$REV" > "$REL/REVISION"

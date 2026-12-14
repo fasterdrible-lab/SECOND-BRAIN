@@ -45,6 +45,8 @@ test.describe('admin: chaves de API', () => {
     const openai = page.getByRole('region', { name: 'Configuração OpenAI' })
     await expect(deepseek.getByText('Sem chave')).toBeVisible()
     await expect(openai.getByText('Sem chave')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Configuração Groq' }).getByText('Sem chave')).toBeVisible()
+    await expect(page.getByLabel('Provedor principal').getByRole('option', { name: 'Groq', exact: true })).toHaveCount(1)
 
     const campo = deepseek.getByLabel('Chave de API', { exact: true })
     await campo.fill(CHAVE)

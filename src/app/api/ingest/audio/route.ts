@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
-import OpenAI from 'openai'
 import { chunkText } from '@/lib/chunker'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
 import { generateTopics } from '@/lib/tagger'
 import { getAiEnv } from '@/lib/aiSettings'
+import { chooseTranscriber, transcribe, TranscriptionError } from '@/lib/transcription'
 import type { Fragment } from '@/types/knowledge'
 
 export const runtime = 'nodejs'
 export const maxDuration = 120
 
-// Whisper aceita até 25 MB
+// Whisper (Groq e OpenAI) aceita até 25 MB
 const MAX_BYTES = 25 * 1024 * 1024
 
 const SUPPORTED = ['mp3', 'mp4', 'm4a', 'wav', 'webm', 'ogg', 'flac']
@@ -40,26 +40,22 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const apiKey = (await getAiEnv()).OPENAI_API_KEY
-    if (!apiKey) {
-      return NextResponse.json({ error: 'Chave da OpenAI não configurada (necessária para transcrever áudio)' }, { status: 503 })
+    const transcriber = chooseTranscriber(await getAiEnv())
+    if (!transcriber) {
+      return NextResponse.json({ error: 'Nenhuma chave para transcrever áudio. Cadastre a da Groq (ou da OpenAI) em Config → Chaves de API.' }, { status: 503 })
     }
 
-    const client = new OpenAI({ apiKey })
-
-    // Converter File para objeto compatível com OpenAI SDK
-    const buffer = Buffer.from(await file.arrayBuffer())
-    const blob = new Blob([buffer], { type: file.type || `audio/${ext}` })
-    const audioFile = new File([blob], file.name, { type: blob.type })
-
-    const transcription = await client.audio.transcriptions.create({
-      model: 'whisper-1',
-      file: audioFile,
-      language: 'pt',
-      response_format: 'text',
-    })
-
-    const text = (transcription as unknown as string).trim()
+    const audioFile = new File([await file.arrayBuffer()], file.name, { type: file.type || `audio/${ext}` })
+    let text: string
+    try {
+      text = await transcribe(transcriber, audioFile)
+    } catch (err) {
+      if (err instanceof TranscriptionError) {
+        console.error('[ingest/audio]', err.message)
+        return NextResponse.json({ error: err.message }, { status: err.status })
+      }
+      throw err
+    }
 
     if (!text || text.length < 50) {
       return NextResponse.json({ error: 'Transcrição muito curta ou vazia' }, { status: 422 })

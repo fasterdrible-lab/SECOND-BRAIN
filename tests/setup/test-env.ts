@@ -24,6 +24,7 @@ export function testEnv(): Record<string, string> {
     // Testes nunca chamam provedores de IA reais.
     OPENAI_API_KEY: '',
     DEEPSEEK_API_KEY: '',
+    GROQ_API_KEY: '',
     WEBSHARE_USER: '',
     WEBSHARE_PASS: '',
   }

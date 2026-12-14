@@ -11,6 +11,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 1.1 Corrigir autenticação JWT | APROVADO no código (produção depende do `JWT_SECRET`, ver pendências) | `e340572` |
 | Extra A — Chaves de API no admin (pedido do proprietário; antecipa parte da 11.1 e corrige B5) | APROVADO no código (produção depende do `AI_SETTINGS_KEY`, ver abaixo) | `cf6d98a` |
 | Extra B — Vetores locais via Ollama (pedido do proprietário; antecipa 4.3, portado do SALEIA) | APROVADO (em produção desde 2026-12-14) | `7e4e75a`, `88ea2bf` |
+| Extra C — Groq no admin + transcrição de áudio pela Groq (portado do MeLembraAI) | APROVADO no código; deploy aguarda autorização | (ver seção) |
 | 1.2 Sessões revogáveis | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
@@ -265,3 +266,37 @@ Pedido do proprietário (2026-12-14): reaproveitar o que o SALEIA já tem maduro
 | Busca real nos dados de produção | 12 fragmentos sorteados, pergunta = 12 palavras do próprio fragmento, comparada só com os fragmentos do mesmo usuário: o fragmento de origem ficou entre os 6 enviados ao chat em 11 de 12 (posições 1,1,1,2,2,1,4,1,3,2,1,8). Só posições foram impressas, nenhum conteúdo |
 | Rollback | versão anterior em `/root/sb-releases/20261214-194010`; tirar `EMBEDDING_PROVIDER` do `.env.local` volta ao comportamento antigo sem perder nada |
 
+---
+
+## Extra C — Groq: chave no admin e transcrição de áudio
+
+Pedido do proprietário (2026-12-14): "não tem opção da Groq" no painel de chaves. A transcrição de áudio dependia só do Whisper da OpenAI, cuja chave de produção está inválida.
+
+| Campo | Informação |
+|---|---|
+| ID | EXTRA C (relacionada: 3.3, 5.5, 11.1, 12.3) |
+| Objetivo | Admin cadastra e testa a chave da Groq; o áudio passa a ser transcrito pela Groq (`whisper-large-v3-turbo`), com a OpenAI (`whisper-1`) como reserva; a Groq também fica disponível para o chat |
+| Origem reaproveitada | MeLembraAI `server/ai_command_server/transcricao.py` (Groq Whisper, idioma pt, temperatura 0, erros 429/HTTP tratados) e `providers.py` (modelos gpt-oss na Groq) |
+| Arquivos criados | `src/lib/transcription.ts`, `tests/unit/transcription.test.ts`, `tests/integration/api-ingest-audio.test.ts` |
+| Arquivos modificados | `src/lib/aiProviders.ts` (provedor `groq`, compatível com OpenAI; último na ordem automática), `src/app/api/ingest/audio/route.ts` (usa `transcription.ts`; erros claros 503/502/413/429 em vez de 500 com a mensagem crua), `src/app/page.tsx` (texto do "Automático"), `tests/unit/aiProviders.test.ts`, `tests/e2e/admin-ai-settings.spec.ts`, `tests/setup/test-env.ts`, `.env.example` |
+| Implementação | O painel de chaves é genérico: a Groq aparece sozinha (salvar cifrado, máscara, teste pela lista de modelos `https://api.groq.com/openai/v1/models`, modelo editável). Transcrição por `fetch` + `FormData` (sem SDK), timeout 110 s |
+| Dependências novas | nenhuma. O pacote `openai` deixou de ser usado em `src/` (remoção fica como pendência, para não mexer em `package-lock` nesta tarefa) |
+
+### Testes executados (2026-12-14)
+
+| # | Teste | Onde | Resultado | Status |
+|---|---|---|---|---|
+| 1 | Escolha do transcritor: Groq > OpenAI > nenhum; modelo configurável | unit | passou | APROVADO |
+| 2 | Requisição multipart (modelo, idioma, chave no cabeçalho) e erros 401/413/429/500/rede/JSON inválido, sem expor a chave | unit (fetch simulado) | passou | APROVADO |
+| 3 | Groq como provedor de chat: ordem automática, preferido, modelo padrão, URL de teste | unit | passou | APROVADO |
+| 4 | Rota de áudio: sem chave → 503 sem chamar a rede; com Groq → transcreve pela Groq e salva como `voice`; chave recusada → 502 e nada salvo | integração | passou | APROVADO |
+| 5 | Painel mostra a Groq ("Sem chave") e a opção no provedor principal | e2e desktop | passou | APROVADO |
+| 6 | Os testes pegam regressão | mutação: preferir OpenAI à Groq → 2 testes falham. Restaurado | confirmado | APROVADO |
+| — | Suíte completa | Vitest 151 passam + 4 falhas esperadas; Playwright 13 ok, 3 pulados (B11), 2 falhas esperadas B11; `tsc` e `next build` OK | | APROVADO |
+
+| Campo | Informação |
+|---|---|
+| Testes não executados | Chamada real à Groq: não há chave da Groq disponível (o proprietário vai cadastrá-la pelo painel) |
+| Riscos | Plano gratuito da Groq tem limite por minuto (429 vira mensagem clara) |
+| Status | APROVADO no código; NÃO VERIFICADO em produção |
+| Próxima tarefa | deploy do Extra C (se autorizado); depois 1.2 — Sessões revogáveis |

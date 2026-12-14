@@ -344,7 +344,7 @@ function AiSettingsPanel({ onSaved }: { onSaved: () => void }) {
                 <label style={labelStyle} htmlFor="ai-preferred">Provedor principal</label>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   <select id="ai-preferred" value={preferred} onChange={e => setPreferred(e.target.value)} style={selectStyle}>
-                    <option value="">Automático (DeepSeek, depois OpenAI)</option>
+                    <option value="">Automático (DeepSeek, depois OpenAI, depois Groq)</option>
                     {settings.providers.map(p => <option key={p.id} value={p.id}>{p.label}</option>)}
                   </select>
                   <BtnGold onClick={() => save({ defaultProvider: preferred || null }, 'Provedor principal atualizado.', 'preferred')} disabled={busy !== null || preferred === (settings.preferredProvider ?? '')} style={{ padding: '9px 18px', fontSize: 13 }}>

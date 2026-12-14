@@ -17,6 +17,17 @@ export function createOpenAiModel(model: string, apiKey: string | undefined = pr
   return createOpenAI({ apiKey, compatibility: 'strict' })(model)
 }
 
+export const GROQ_BASE_URL = 'https://api.groq.com/openai/v1'
+
+export function createGroqModel(model: string, apiKey: string | undefined = process.env.GROQ_API_KEY) {
+  return createOpenAI({
+    apiKey,
+    baseURL: GROQ_BASE_URL,
+    compatibility: 'compatible',
+    name: 'groq',
+  }).chat(model)
+}
+
 export const AI_PROVIDERS = [
   {
     id: 'deepseek',
@@ -37,10 +48,20 @@ export const AI_PROVIDERS = [
     keyCheckUrl: 'https://api.openai.com/v1/models',
     createModel: (model: string, apiKey?: string) => createOpenAiModel(model, apiKey),
   },
+  {
+    // Também transcreve áudio (Whisper na Groq), mais barato e rápido que o da OpenAI.
+    id: 'groq',
+    label: 'Groq',
+    envKey: 'GROQ_API_KEY',
+    modelEnvKey: 'GROQ_MODEL',
+    defaultModel: 'openai/gpt-oss-120b',
+    keyCheckUrl: `${GROQ_BASE_URL}/models`,
+    createModel: (model: string, apiKey?: string) => createGroqModel(model, apiKey),
+  },
 ] as const
 
 export type AiProviderId = (typeof AI_PROVIDERS)[number]['id']
-const DEFAULT_PROVIDER_PRIORITY: AiProviderId[] = ['deepseek', 'openai']
+const DEFAULT_PROVIDER_PRIORITY: AiProviderId[] = ['deepseek', 'openai', 'groq']
 
 export function isAiProviderId(value: unknown): value is AiProviderId {
   return typeof value === 'string' && AI_PROVIDERS.some((provider) => provider.id === value)

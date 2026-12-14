@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getDefaultProviderId, getProviderStatuses, resolveChatProvider } from '@/lib/aiProviders'
+import { getDefaultProviderId, getProviderConfig, getProviderStatuses, resolveChatProvider } from '@/lib/aiProviders'
 
 const env = (vars: Record<string, string>) => vars as unknown as NodeJS.ProcessEnv
 
@@ -36,5 +36,14 @@ describe('aiProviders', () => {
     const r = resolveChatProvider('openai', env({ OPENAI_API_KEY: 'chave-do-env-passado', OPENAI_MODEL: 'modelo-x' }))
     expect(r.ok).toBe(true)
     if (r.ok) expect(r.modelName).toBe('modelo-x')
+  })
+
+  it('Groq: entra por último na ordem automática e pode ser o preferido', () => {
+    expect(getDefaultProviderId(env({ GROQ_API_KEY: 'g' }))).toBe('groq')
+    expect(getDefaultProviderId(env({ GROQ_API_KEY: 'g', OPENAI_API_KEY: 'o' }))).toBe('openai')
+    expect(getDefaultProviderId(env({ GROQ_API_KEY: 'g', DEEPSEEK_API_KEY: 'd', AI_CHAT_PROVIDER: 'groq' }))).toBe('groq')
+    const r = resolveChatProvider('groq', env({ GROQ_API_KEY: 'g' }))
+    expect(r.ok && r.modelName).toBe('openai/gpt-oss-120b')
+    expect(getProviderConfig('groq')?.keyCheckUrl).toBe('https://api.groq.com/openai/v1/models')
   })
 })

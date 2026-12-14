@@ -8,7 +8,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 0.1 Auditoria | APROVADO | `7a59813` |
 | 0.2 Ambiente isolado | APROVADO (com 1 item NÃO VERIFICADO, ver abaixo) | `489abf6` |
 | 0.3 Infraestrutura de testes | APROVADO | `4764bf7`, `a43d316` |
-| 1.1 Corrigir autenticação JWT | APROVADO no código (produção depende do `JWT_SECRET`, ver pendências) | ver registro |
+| 1.1 Corrigir autenticação JWT | APROVADO no código (produção depende do `JWT_SECRET`, ver pendências) | `e340572` |
 | 1.2 Sessões revogáveis | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)

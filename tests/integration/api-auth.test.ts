@@ -8,6 +8,8 @@ import { proxy } from '@/proxy'
 import { TEST_JWT_SECRET, SEED_PASSWORD } from '../setup/test-env'
 import { req, routeCtx, signToken, USERS } from './helpers'
 
+// Senha incorreta usada de propósito nos testes de login (não é um segredo).
+const SENHA_ERRADA = 'senha-incorreta-de-teste'
 const now = () => Math.floor(Date.now() / 1000)
 const claims = (sub: string, extra: Record<string, unknown> = {}) =>
   ({ sub, email: 'x@example.test', name: 'x', plan: 'free', role: 'user', iat: now(), exp: now() + 3600, ...extra })
@@ -21,12 +23,12 @@ describe('POST /api/auth/login', () => {
     expect(cookie?.httpOnly).toBe(true)
   })
   it('senha errada → 401 com mensagem genérica', async () => {
-    const res = await login(req('/api/auth/login', { method: 'POST', body: { email: USERS.alice.email, password: 'errada' } }))
+    const res = await login(req('/api/auth/login', { method: 'POST', body: { email: USERS.alice.email, password: SENHA_ERRADA } }))
     expect(res.status).toBe(401)
     expect((await res.json()).error).toBe('E-mail ou senha incorretos')
   })
   it('e-mail inexistente → mesma resposta que senha errada (não revela cadastro)', async () => {
-    const res = await login(req('/api/auth/login', { method: 'POST', body: { email: 'ninguem@example.test', password: 'x' } }))
+    const res = await login(req('/api/auth/login', { method: 'POST', body: { email: 'ninguem@example.test', password: SENHA_ERRADA } }))
     expect(res.status).toBe(401)
     expect((await res.json()).error).toBe('E-mail ou senha incorretos')
   })

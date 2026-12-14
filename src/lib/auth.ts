@@ -44,16 +44,6 @@ export interface User {
   createdAt: string
 }
 
-export interface JWTPayload {
-  sub: string   // userId
-  email: string
-  name: string
-  plan: string
-  role: string
-  iat: number
-  exp: number
-}
-
 // ─── Password (PBKDF2 via Web Crypto — no extra deps) ────────────────────────
 
 export async function hashPassword(password: string): Promise<string> {
@@ -89,56 +79,10 @@ export async function verifyPassword(password: string, stored: string): Promise<
   }
 }
 
-// ─── JWT (HS256 via Web Crypto — no extra deps) ───────────────────────────────
-
-function b64url(data: string | ArrayBuffer): string {
-  const bytes = typeof data === 'string'
-    ? new TextEncoder().encode(data)
-    : new Uint8Array(data)
-  return btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-}
-
-function fromB64url(str: string): string {
-  return atob(str.replace(/-/g, '+').replace(/_/g, '/'))
-}
-
-async function getHmacKey(): Promise<CryptoKey> {
-  const secret = process.env.JWT_SECRET ?? 'second-brain-insecure-default'
-  return crypto.subtle.importKey(
-    'raw', new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']
-  )
-}
-
-export async function signJWT(payload: Omit<JWTPayload, 'iat' | 'exp'>): Promise<string> {
-  const now = Math.floor(Date.now() / 1000)
-  const full: JWTPayload = { ...payload, iat: now, exp: now + 60 * 60 * 24 * 30 } // 30 days
-  const header = b64url(JSON.stringify({ alg: 'HS256', typ: 'JWT' }))
-  const body   = b64url(JSON.stringify(full))
-  const key    = await getHmacKey()
-  const sig    = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`${header}.${body}`))
-  return `${header}.${body}.${b64url(sig)}`
-}
-
-export async function verifyJWT(token: string): Promise<JWTPayload | null> {
-  try {
-    const parts = token.split('.')
-    if (parts.length !== 3) return null
-    const [header, body, sig] = parts
-    const key = await getHmacKey()
-    const sigBytes = Uint8Array.from(fromB64url(sig), c => c.charCodeAt(0))
-    const valid = await crypto.subtle.verify(
-      'HMAC', key, sigBytes, new TextEncoder().encode(`${header}.${body}`)
-    )
-    if (!valid) return null
-    const payload = JSON.parse(fromB64url(body)) as JWTPayload
-    if (payload.exp < Date.now() / 1000) return null
-    return payload
-  } catch {
-    return null
-  }
-}
+// ─── JWT ─────────────────────────────────────────────────────────────────────
+// Toda a lógica de sessão vive em ./jwt (sem mysql2, usável pelo Proxy).
+export { signJWT, verifyJWT, isJwtConfigured, JwtConfigError } from './jwt'
+export type { JWTPayload } from './jwt'
 
 // ─── User DB Operations ───────────────────────────────────────────────────────
 

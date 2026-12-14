@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createUser, signJWT, countUsers } from '@/lib/auth'
+import { createUser, signJWT, countUsers, isJwtConfigured } from '@/lib/auth'
 
 export const runtime = 'nodejs'
 
@@ -7,6 +7,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export async function POST(req: NextRequest) {
   try {
+    if (!isJwtConfigured()) {
+      return NextResponse.json({ error: 'Autenticação indisponível. Avise o administrador.' }, { status: 500 })
+    }
     const body = await req.json() as { name?: string; email?: string; password?: string }
     const { name, email, password } = body
 

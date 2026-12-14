@@ -1,6 +1,8 @@
 // Testes de API: login, Proxy (guarda de acesso) e rotas protegidas, contra second_brain_test.
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { POST as login } from '@/app/api/auth/login/route'
+import { POST as register } from '@/app/api/auth/register/route'
+import { GET as me } from '@/app/api/auth/me/route'
 import { GET as fragmentsGet } from '@/app/api/fragments/route'
 import { DELETE as fragmentDelete } from '@/app/api/fragments/[id]/route'
 import { GET as adminUsers } from '@/app/api/admin/users/route'
@@ -74,6 +76,58 @@ describe('proxy (guarda de acesso)', () => {
     const res = await proxy(r)
     expect(res.headers.get('x-middleware-request-x-user-id')).toBe(USERS.alice.id)
   })
+})
+
+describe('sessão real: cookie do login funciona no proxy e em /api/auth/me', () => {
+  it('nome com acento (Alice Sintética) sobrevive à ida e volta do token', async () => {
+    const res = await login(req('/api/auth/login', { method: 'POST', body: { email: USERS.alice.email, password: SEED_PASSWORD } }))
+    const cookie = `sb_session=${res.cookies.get('sb_session')?.value}`
+    const passou = await proxy(req('/api/fragments', { cookie }))
+    expect(passou.headers.get('x-middleware-request-x-user-id')).toBe(USERS.alice.id)
+    expect(passou.headers.get('x-middleware-request-x-user-role')).toBe('user')
+    const eu = await me(req('/api/auth/me', { cookie }))
+    expect(eu.status).toBe(200)
+    expect((await eu.json()).user.id).toBe(USERS.alice.id)
+  })
+  it('token com alg diferente de HS256 → 401', async () => {
+    const t = signToken(TEST_JWT_SECRET, claims(USERS.alice.id), { alg: 'HS512', typ: 'JWT' })
+    expect((await proxy(req('/api/fragments', { cookie: `sb_session=${t}` }))).status).toBe(401)
+  })
+})
+
+describe('sem JWT_SECRET no servidor → falha fechada', () => {
+  const semSegredo = async (fn: () => Promise<void>) => {
+    vi.stubEnv('JWT_SECRET', '')
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try { await fn() } finally { vi.unstubAllEnvs(); log.mockRestore() }
+  }
+
+  it('login com credenciais válidas → 500 genérico, sem cookie e sem detalhes internos', () => semSegredo(async () => {
+    const res = await login(req('/api/auth/login', { method: 'POST', body: { email: USERS.alice.email, password: SEED_PASSWORD } }))
+    expect(res.status).toBe(500)
+    expect(res.cookies.get('sb_session')).toBeUndefined()
+    const { error } = await res.json()
+    expect(error).toBe('Autenticação indisponível. Avise o administrador.')
+    expect(error).not.toMatch(/JWT|secret/i)
+  }))
+  it('cadastro → 500 antes de criar qualquer usuário', () => semSegredo(async () => {
+    const email = 'novo.sem.segredo@example.test'
+    const res = await register(req('/api/auth/register', { method: 'POST', body: { name: 'Novo', email, password: 'Senha-Teste-123' } }))
+    expect(res.status).toBe(500)
+    vi.unstubAllEnvs()
+    const depois = await login(req('/api/auth/login', { method: 'POST', body: { email, password: 'Senha-Teste-123' } }))
+    expect(depois.status).toBe(401) // não existe
+  }))
+  it('proxy recusa token assinado com o segredo de teste, com o segredo padrão antigo e com segredo vazio', () => semSegredo(async () => {
+    for (const segredo of [TEST_JWT_SECRET, 'second-brain-insecure-default', '']) {
+      const t = signToken(segredo, claims(USERS.admin.id, { role: 'admin' }))
+      expect((await proxy(req('/api/fragments', { cookie: `sb_session=${t}` }))).status).toBe(401)
+    }
+  }))
+  it('/api/auth/me com token antes válido → 401', () => semSegredo(async () => {
+    const t = signToken(TEST_JWT_SECRET, claims(USERS.alice.id))
+    expect((await me(req('/api/auth/me', { cookie: `sb_session=${t}` }))).status).toBe(401)
+  }))
 })
 
 describe('rotas protegidas (isolamento)', () => {

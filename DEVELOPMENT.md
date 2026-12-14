@@ -39,7 +39,7 @@ Detalhes (bancos, dados sintéticos, trava de isolamento, backup/restauração):
 |---|---|---|
 | `MYSQL_HOST`, `MYSQL_USER`, `MYSQL_PASSWORD`, `MYSQL_DATABASE` | Sim | Banco MySQL 8 |
 | `MYSQL_PORT` | Não | Porta (padrão 3306; dev local 3317; produção 3307) |
-| `JWT_SECRET` | **Sim** | Assina as sessões. Sem ele o código usa um texto fixo público (ver auditoria, S1) |
+| `JWT_SECRET` | **Sim** | Assina as sessões; mínimo 32 caracteres. Sem ele ninguém consegue entrar (falha fechada) e o `deploy.sh` recusa publicar |
 | `OPENAI_API_KEY` | Sim | Embeddings, Whisper e chat OpenAI |
 | `DEEPSEEK_API_KEY` | Sim | Chat e geração de tópicos |
 | `OPENAI_MODEL`, `DEEPSEEK_MODEL`, `AI_CHAT_PROVIDER` | Não | Modelos e provedor preferido (`AI_CHAT_PROVIDER` hoje é ignorado — bug B5) |

@@ -23,9 +23,9 @@ export function req(path: string, init: { method?: string; body?: unknown; userI
 }
 
 /** JWT HS256 assinado com um segredo qualquer (para testar forja e expiração). */
-export function signToken(secret: string, payload: Record<string, unknown>) {
+export function signToken(secret: string, payload: Record<string, unknown>, header: Record<string, unknown> = { alg: 'HS256', typ: 'JWT' }) {
   const b = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url')
-  const head = `${b({ alg: 'HS256', typ: 'JWT' })}.${b(payload)}`
+  const head = `${b(header)}.${b(payload)}`
   return `${head}.${createHmac('sha256', secret).update(head).digest('base64url')}`
 }
 

@@ -55,6 +55,7 @@ export async function PATCH(req: NextRequest) {
   const res = NextResponse.json({ ok: true, user: updated })
   res.cookies.set('sb_session', newToken, {
     httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
     path: '/',
     maxAge: 60 * 60 * 24 * 30,

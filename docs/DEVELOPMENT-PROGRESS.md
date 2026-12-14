@@ -7,15 +7,16 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 |---|---|---|
 | 0.1 Auditoria | APROVADO | `7a59813` |
 | 0.2 Ambiente isolado | APROVADO (com 1 item NÃO VERIFICADO, ver abaixo) | `489abf6` |
-| 0.3 Infraestrutura de testes | APROVADO | ver registro |
-| 1.1 Corrigir autenticação JWT | PENDENTE | — |
+| 0.3 Infraestrutura de testes | APROVADO | `4764bf7`, `a43d316` |
+| 1.1 Corrigir autenticação JWT | APROVADO no código (produção depende do `JWT_SECRET`, ver pendências) | ver registro |
+| 1.2 Sessões revogáveis | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
 
 | Item | Origem | Situação |
 |---|---|---|
 | Chaves OpenAI e DeepSeek inválidas (HTTP 401) | Auditoria B1 | aguardando chaves novas do proprietário |
-| `JWT_SECRET` ausente na VPS | Auditoria S1 | aguardando autorização (desloga todos os usuários) |
+| `JWT_SECRET` ausente na VPS | Auditoria S1 | aguardando autorização (desloga todos os usuários). **Desde a 1.1 é pré-requisito do deploy**: o `deploy.sh` recusa publicar sem ele, e o código novo sem ele não deixa ninguém entrar |
 | Primeiro backup de produção | Tarefa 0.2 | script pronto; não executado sem autorização |
 
 ---
@@ -116,3 +117,41 @@ Relatório completo: [audit/BASELINE-AUDIT.md](audit/BASELINE-AUDIT.md). Status 
 | Testes não executados | nenhum dos obrigatórios. O ESLint continua bloqueado (auditoria) — fora do escopo da 0.3 |
 | Riscos | Os testes e2e dependem do Docker local e de um `next build` (~40 s). O rate limit em memória do app é compartilhado entre testes do mesmo processo (hoje não atrapalha) |
 | Próxima tarefa | 1.1 — Corrigir autenticação JWT |
+
+---
+
+## 1.1 — Corrigir autenticação JWT
+
+| Campo | Informação |
+|---|---|
+| ID | FASE 1 — TAREFA 1.1 |
+| Objetivo | Sessões impossíveis de forjar: sem segredo padrão, validação completa do token, falha fechada sem configuração |
+| Situação inicial | Dois códigos de JWT duplicados (`auth.ts` e `proxy.ts`), ambos com o segredo fixo `'second-brain-insecure-default'` quando `JWT_SECRET` falta (S1, e falta em produção); só conferia assinatura e `exp`; aceitava qualquer `alg` no header; payload decodificado com `atob` (nomes com acento corrompidos); `role` ausente virava `user` no Proxy; login devolvia `err.message` cru no 500; cookie do `/api/auth/profile` sem `secure` |
+| Arquivos analisados | `src/lib/auth.ts`, `src/proxy.ts`, `src/app/api/auth/{login,register,me,profile}/route.ts`, `scripts/deploy.sh` |
+| Arquivos criados | `src/lib/jwt.ts`, `tests/unit/jwt.test.ts` |
+| Arquivos modificados | `src/lib/auth.ts` (JWT removido, só reexporta), `src/proxy.ts` (usa `jwt.ts`), `login`/`register` (checam `isJwtConfigured()` antes de tudo; login não vaza mais a mensagem interna), `profile` (cookie `secure` em produção), `scripts/deploy.sh` (passo [0]), `tests/integration/{api-auth.test.ts,helpers.ts}`, `AGENT.md`, `DEVELOPMENT.md`, `.env.example` |
+| Implementação | `jwt.ts` sem `mysql2` (usável no Proxy). Segredo < 32 caracteres ou ausente → `signJWT` lança `JwtConfigError`, `verifyJWT` devolve `null` sempre, um aviso no log (sem o valor). Aceita só header `{alg:HS256, typ:JWT}`; exige `sub` não vazio, `email`/`name`/`plan` texto, `role` ∈ {admin,user}, `iat`/`exp` inteiros, `exp` > agora, `iat` ≤ agora + 60 s, `exp` > `iat`. Base64url decodificado como UTF-8 |
+| Dependências novas | nenhuma |
+
+### Testes executados (2026-12-14)
+
+| # | Teste obrigatório | Onde | Resultado | Status |
+|---|---|---|---|---|
+| 1 | Login válido | `api-auth`: login da Alice → cookie → Proxy injeta `x-user-id`/`x-user-role` → `/api/auth/me` 200 com o id dela (nome com acento atravessa o token) | passou | APROVADO |
+| 2 | Login inválido | senha errada e e-mail inexistente → 401 com a mesma mensagem; pendente/desativado 403; vazio 400 | passou | APROVADO |
+| 3 | Token expirado | unit: válido 1 s antes do `exp`, recusado no `exp`; integração: Proxy 401 | passou | APROVADO |
+| 4 | Token adulterado | payload trocado, assinatura alterada, outro segredo, segredo padrão antigo, `alg: none`, `alg: HS512`, 2/4 partes, base64 e JSON inválidos, 10 variações de campos inválidos (unit); payload trocado e HS512 no Proxy (integração) | todos recusados | APROVADO |
+| 5 | Token ausente | `verifyJWT(undefined/null/'')` → null; Proxy sem cookie: API 401, página → `/login` | passou | APROVADO |
+| 6 | Configuração sem `JWT_SECRET` | ausente, vazio e com 31 caracteres: não assina, não valida (nem token feito com o próprio valor curto); 32 caracteres aceito. Integração: login com senha certa → 500 "Autenticação indisponível…" sem cookie e sem citar JWT/secret; cadastro → 500 **sem criar o usuário**; Proxy recusa tokens do segredo de teste, do padrão antigo e de segredo vazio; `/api/auth/me` 401 | passou | APROVADO |
+| 7 | Acesso sem autenticação | Proxy: sem cookie 401/307; `x-user-id` enviado pelo cliente é sobrescrito | passou | APROVADO |
+| 8 | Os testes pegam regressão | mutações temporárias em `jwt.ts`: (a) sem checar `alg` → 2 testes falham; (b) volta do segredo padrão → 6 testes falham. Arquivo restaurado depois | confirmado | APROVADO |
+| 9 | Pré-checagem do deploy | o trecho `awk` do passo [0] rodado localmente em arquivos de exemplo: sem a linha → vazio (recusa), `JWT_SECRET=` → 0, valor com aspas de 40 → 40, `'abc=def'` → 7, linha comentada ignorada; `bash -n` ok | passou | APROVADO localmente; **NÃO VERIFICADO na VPS** (exigiria rodar o deploy) |
+| — | Suíte completa | `npm run test:all` | Vitest 71 passam + 5 falhas esperadas (eram 39); Playwright 10/10 (inclui 2 esperadas B11); exit 0; 78 s | APROVADO |
+| — | Regressão | `tsc --noEmit`, `next build` (dentro do `test:e2e`), `env:check` | sem erros | APROVADO |
+
+| Campo | Informação |
+|---|---|
+| Testes não executados | nenhum dos obrigatórios. O comportamento **em produção** não foi testado: nada foi publicado |
+| Riscos | **Ao publicar esta versão na VPS sem `JWT_SECRET`, ninguém entra** — por isso o `deploy.sh` agora bloqueia. Definir o segredo invalida todas as sessões atuais (todos precisam entrar de novo). Logout ainda não revoga o token (Tarefa 1.2) |
+| Pendências | autorização para criar o `JWT_SECRET` na VPS antes do próximo deploy |
+| Próxima tarefa | 1.2 — Sessões revogáveis |

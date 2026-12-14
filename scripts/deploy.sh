@@ -48,6 +48,19 @@ REL="$APP_DIR.release"
 BACKUPS=/root/sb-releases
 mkdir -p "$BACKUPS"
 
+# [0] Pré-checagem: desde a v2 o app NÃO tem segredo padrão; sem JWT_SECRET (>= 32
+# caracteres) ninguém consegue entrar. Mede só o tamanho — o valor nunca é impresso.
+echo "==> [0] Verificando JWT_SECRET em $APP_DIR/.env.local..."
+JWT_LEN="$(awk -F= '/^[[:space:]]*JWT_SECRET[[:space:]]*=/ { v = substr($0, index($0, "=") + 1); gsub(/^[[:space:]"'"'"']+|[[:space:]"'"'"']+$/, "", v); print length(v) }' "$APP_DIR/.env.local" 2>/dev/null | tail -1)"
+if [ "${JWT_LEN:-0}" -lt 32 ]; then
+  echo "!!! JWT_SECRET ausente ou com menos de 32 caracteres em $APP_DIR/.env.local (tamanho: ${JWT_LEN:-0})."
+  echo "    Esta versão exige o segredo: sem ele, login e todas as rotas ficam bloqueados."
+  echo "    Gere com: openssl rand -base64 48 — e adicione JWT_SECRET=... ao .env.local da VPS."
+  echo "    (Trocar/definir o segredo desconecta todas as sessões abertas.) Nada foi alterado."
+  rm -f "/tmp/sb-$REV.tar.gz"
+  exit 1
+fi
+
 echo "==> [1] Montando cópia em $REL..."
 rm -rf "$REL"
 cp -a "$APP_DIR" "$REL"

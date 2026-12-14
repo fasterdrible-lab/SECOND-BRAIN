@@ -161,7 +161,7 @@ _repo_SECOND-BRAIN/
 ### Fluxo de autenticação
 
 1. `POST /api/auth/login` — valida email/senha (PBKDF2 100k iterações, Web Crypto).
-2. Cria JWT HS256 assinado com `JWT_SECRET`, expira em 30 dias.
+2. Cria JWT HS256 assinado com `JWT_SECRET`, expira em 30 dias. Toda a lógica de token está em `src/lib/jwt.ts` (usado pelo Proxy e pelas rotas; `auth.ts` só reexporta).
 3. Armazena em cookie `sb_session` (httpOnly, sameSite=strict).
 4. `src/proxy.ts` (Node.js runtime — Next 16 não permite `edge` em `proxy`) valida o JWT em **todas** as requisições.
 5. Injeta headers `x-user-id`, `x-user-plan`, `x-user-role` para as route handlers.
@@ -245,7 +245,8 @@ sb_users (
 
 ### Auth e segurança
 
-- JWT assina com `JWT_SECRET` (mínimo 32 chars). Nunca usar o default `'second-brain-insecure-default'` em produção.
+- JWT assina com `JWT_SECRET` (mínimo 32 chars). **Não existe segredo padrão**: sem `JWT_SECRET` válido o app falha fechado (login/cadastro respondem 500 genérico, o Proxy recusa todo token). O `deploy.sh` se recusa a publicar se a VPS não tiver o segredo.
+- Só tokens com header `alg: HS256` e campos `sub`/`role`/`iat`/`exp` válidos são aceitos.
 - Senhas armazenadas como `salt:hash` com PBKDF2 100k iterações; nunca em texto puro.
 - Nunca commitar `.env.local` ou qualquer arquivo com chave de API.
 - Deploy só com `scripts/deploy.sh` (SSH por chave). Nunca colocar senha, chave de API ou IP+senha em script ou doc versionado — os antigos `vps_*.py` fizeram isso e foram removidos (Fase 12).

@@ -6,8 +6,9 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | Tarefa | Status | Commit |
 |---|---|---|
 | 0.1 Auditoria | APROVADO | `7a59813` |
-| 0.2 Ambiente isolado | APROVADO (com 1 item NÃO VERIFICADO, ver abaixo) | ver registro |
-| 0.3 Infraestrutura de testes | PENDENTE | — |
+| 0.2 Ambiente isolado | APROVADO (com 1 item NÃO VERIFICADO, ver abaixo) | `489abf6` |
+| 0.3 Infraestrutura de testes | APROVADO | ver registro |
+| 1.1 Corrigir autenticação JWT | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
 
@@ -69,3 +70,49 @@ Relatório completo: [audit/BASELINE-AUDIT.md](audit/BASELINE-AUDIT.md). Status 
 | Riscos | As credenciais do container de dev estão versionadas de propósito (só valem para `127.0.0.1:3317`). O banco de dev guarda os dados num volume Docker (`sb-dev-mysql-data`) |
 | Pendências | primeiro backup de produção (autorização) |
 | Próxima tarefa | 0.3 — Infraestrutura de testes |
+
+---
+
+## 0.3 — Infraestrutura de testes
+
+| Campo | Informação |
+|---|---|
+| ID | FASE 0 — TAREFA 0.3 |
+| Objetivo | Testes unitários, de API, de banco e de navegação, executáveis isoladamente e em conjunto, com IA simulada |
+| Situação inicial | Nenhum teste, nenhum framework, nenhum script `test` |
+| Dependências novas (dev) | `vitest@^5.1.2`: unit + integração, roda TypeScript e o alias `@/` sem build. `@playwright/test@^1.66.0`: navegação real no Chromium, desktop e celular. Mock de IA via `ai/test`, que já vem com o pacote `ai` (sem dependência nova). Navegador Chromium baixado com `npx playwright install chromium` (fora do repo) |
+| Arquivos criados | `vitest.config.mts`, `playwright.config.ts`, `tests/setup/{test-env,integration-global,integration-env}.ts`, `tests/unit/{search,chunker,aiProviders,youtubeTranscript}.test.ts`, `tests/integration/{helpers.ts,db-knowledge,api-auth,api-query}.test.ts`, `tests/e2e/{global-setup.ts,navigation.spec.ts}`, `docs/TESTING.md` |
+| Arquivos modificados | `package.json` (scripts `test*`, devDependencies), `package-lock.json`, `.gitignore` (`/test-results/`, `/playwright-report/`), `docs/DEVELOPMENT-PROGRESS.md` |
+| **Código da aplicação alterado** | **nenhum** (`src/` intocado) |
+
+### Testes executados (2026-12-14)
+
+| # | Teste obrigatório | Comando | Resultado | Status |
+|---|---|---|---|---|
+| 1 | Teste unitário | `npm run test:unit` | 4 arquivos; 15 passam + 4 falhas esperadas (B4×2, B5, B10) | APROVADO |
+| 2 | Teste de API | `npm run test:integration` (`api-auth`, `api-query`) | login 200/401/403/400; proxy: sem cookie 401/307, token válido injeta `x-user-id`, token adulterado 401, expirado 401, **forjado com o segredo padrão 401 quando `JWT_SECRET` existe**, `x-user-id` do cliente é sobrescrito; admin 403/200; `/api/query` com IA simulada: streaming, conversa gravada, contexto sem fragmentos de outro usuário, 400, 422, erro do provedor vira mensagem no stream | APROVADO |
+| 3 | Teste de banco | `npm run test:integration` (`db-knowledge`) | conectado a `second_brain_test`; isolamento por usuário; órfão invisível; embeddings só no `readKnowledge`; gravar/contar/apagar com acentos; apagar fragmento alheio não apaga; histórico isolado | APROVADO |
+| 4 | Teste de navegação | `npm run test:e2e` | desktop 5/5; celular 3/3 + 2 falhas esperadas (B11) | APROVADO |
+| 5 | Falhas reprovam a suíte | teste quebrado de propósito em cada camada | unit exit 1 · integração exit 1 · e2e exit 1; removidos depois: exit 0 | APROVADO |
+| — | Suíte completa | `npm run test:all` | 39 passam + 5 falhas esperadas (Vitest); 10/10 (Playwright, incluindo as 2 esperadas); exit 0; 1 min 29 s | APROVADO |
+| — | Regressão | `tsc --noEmit`, `next build`, `env:check` | sem erros; build ok; ambiente isolado | APROVADO |
+
+### Falhas encontradas durante a tarefa e corrigidas (nos testes, não no app)
+
+- `api-query`: o teste não lia o corpo da resposta, e o `streamText` só chama a IA quando o stream é consumido.
+- `e2e`: seletor ambíguo (a tela de login tem dois botões "Entrar").
+- `vitest.config.ts` gerava um aviso de ESM; foi renomeado para `.mts`.
+- `test-env.ts`: uma diretiva `@ts-expect-error` desnecessária quebrava o `next build`, que faz o typecheck de `tests/`.
+
+### Achados novos no app
+
+| # | Achado | Evidência | Para |
+|---|---|---|---|
+| B10 | O chunker gera pedaço de 1501 caracteres quando o ponto final cai na posição 1500 | `unit/chunker.test.ts` | Tarefa 4.2 |
+| B11 | No celular (viewport 412 px) a página principal tem 637 px de largura; as abas Grafo/Config ficam fora da tela e não recebem o toque | `e2e/navigation.spec.ts`, projeto `mobile` | Tarefas 2.4 / 12.1 |
+
+| Campo | Informação |
+|---|---|
+| Testes não executados | nenhum dos obrigatórios. O ESLint continua bloqueado (auditoria) — fora do escopo da 0.3 |
+| Riscos | Os testes e2e dependem do Docker local e de um `next build` (~40 s). O rate limit em memória do app é compartilhado entre testes do mesmo processo (hoje não atrapalha) |
+| Próxima tarefa | 1.1 — Corrigir autenticação JWT |

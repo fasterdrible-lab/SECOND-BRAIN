@@ -62,8 +62,8 @@
 - `scripts/deploy-api.sh` — SSH + PM2, releases versionadas, health check, rollback automático e manual, `--dry-run`
 - `apps/api/ecosystem.config.cjs`, `apps/api/env.example`, `docs/DEPLOY.md`
 - `HOST` configurável e encerramento gracioso (`SIGINT`/`SIGTERM`) em `index.js`
-- 2 testes novos (49 no total, todos passando)
-- **Não executado contra servidor**: destino ainda não definido
+- 2 testes novos (47 no total, todos passando)
+- **Primeiro deploy em 2026-12-14**: VPS 77.42.30.4, `/srv/second-brain-api`, PM2 `second-brain-api`, release `d5dd21e`, escutando só em `127.0.0.1:3333` (sem nginx)
 
 ---
 
@@ -71,10 +71,10 @@
 
 ## Próxima tarefa recomendada
 
-**Primeiro deploy real** (depende de decisão do usuário):
-1. Definir destino: servidor, `DEPLOY_PATH`, nome PM2 e se a API fica atrás de proxy HTTPS
-2. Fazer o setup inicial do servidor (`docs/DEPLOY.md`)
-3. `DEPLOY_HOST=... bash scripts/deploy-api.sh --dry-run`, depois sem `--dry-run`
+**Expor a API para clientes externos** (depende de decisão do usuário):
+- Hoje só é acessível de dentro da VPS (ou via túnel SSH: `ssh -L 3333:127.0.0.1:3333 root@77.42.30.4`)
+- Para Obsidian/MCP de fora: definir domínio + proxy HTTPS (o nginx da VPS é compartilhado, fica no container `easysub-nginx-1`)
+- Atualizar modelo Gemini (`gemini-1.5-flash` pode estar descontinuado)
 
 ---
 

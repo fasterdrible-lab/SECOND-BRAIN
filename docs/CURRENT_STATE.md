@@ -107,7 +107,8 @@ Auth: header `x-api-password` com valor de `AUTH_PASSWORD`.
 
 ## Funcionalidades pendentes
 
-- [ ] Primeiro deploy real: script pronto, destino ainda não definido (ver `docs/DEPLOY.md`)
+- [x] Primeiro deploy (2026-12-14): VPS 77.42.30.4, `/srv/second-brain-api`, PM2 `second-brain-api`, só em `127.0.0.1:3333`
+- [ ] Exposição externa (domínio + proxy HTTPS)
 - [ ] Frontend / dashboard de visualização (fora de escopo da API atual)
 
 ---

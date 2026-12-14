@@ -4,8 +4,8 @@
 
 Deploy manual via SSH + PM2, com `scripts/deploy-api.sh`. O script envia o **HEAD commitado** de `apps/api` (via `git archive`), não a árvore de trabalho.
 
-> O destino ainda não foi decidido. Não há IP padrão no script: `DEPLOY_HOST` é obrigatório.
-> Se for usar uma VPS compartilhada, use um diretório e um nome PM2 próprios e não altere o nginx de outros serviços.
+> **Produção:** `DEPLOY_HOST=root@77.42.30.4` (padrões de `DEPLOY_PATH` e `PM2_APP_NAME`).
+> A VPS é compartilhada com `second-brain` (Next.js, `/srv/second-brain`) e `av3d-*`. Não altere esses apps nem o nginx (container `easysub-nginx-1`).
 
 ---
 
@@ -95,4 +95,4 @@ ssh user@servidor 'pm2 logs second-brain-api --lines 50'
 
 - Estado do circuit breaker e do rate limit é em memória: zera a cada deploy/restart.
 - Uma única instância PM2 (rate limit em memória não é compartilhado entre instâncias).
-- Script testado só quanto à sintaxe e com a suíte local. Ainda não rodou contra um servidor real.
+- Primeiro deploy real em 2026-12-14 (release `d5dd21e`). O rollback automático e o `--rollback` ainda não foram exercitados em produção.

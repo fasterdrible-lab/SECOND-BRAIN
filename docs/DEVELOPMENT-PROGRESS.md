@@ -10,7 +10,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 0.3 Infraestrutura de testes | APROVADO | `4764bf7`, `a43d316` |
 | 1.1 Corrigir autenticação JWT | APROVADO no código (produção depende do `JWT_SECRET`, ver pendências) | `e340572` |
 | Extra A — Chaves de API no admin (pedido do proprietário; antecipa parte da 11.1 e corrige B5) | APROVADO no código (produção depende do `AI_SETTINGS_KEY`, ver abaixo) | `cf6d98a` |
-| Extra B — Vetores locais via Ollama (pedido do proprietário; antecipa 4.3, portado do SALEIA) | APROVADO no código; infraestrutura no ar; deploy do código aguarda autorização | `7e4e75a` |
+| Extra B — Vetores locais via Ollama (pedido do proprietário; antecipa 4.3, portado do SALEIA) | APROVADO (em produção desde 2026-12-14) | `7e4e75a`, `88ea2bf` |
 | 1.2 Sessões revogáveis | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
@@ -249,8 +249,19 @@ Pedido do proprietário (2026-12-14): reaproveitar o que o SALEIA já tem maduro
 
 | Campo | Informação |
 |---|---|
-| Testes não executados | Pergunta real no chat de produção com vetores locais (depende do deploy). Avaliação com conjunto maior (Recall@K) fica para a 4.4 |
+| Testes não executados | Pergunta real pelo chat com login (exige a senha do admin, só o proprietário tem). Avaliação com conjunto rotulado (Recall@K) fica para a 4.4 |
 | Riscos | A VPS do Ollama vira dependência da busca semântica: se cair ou o túnel cair, a busca volta para palavras (sem erro para o usuário). Trocar de modelo exige reindexar (o botão do admin faz isso) |
-| Pendências | Deploy com autorização: publicar o código, pôr `EMBEDDING_PROVIDER=ollama` no `.env.local` da VPS de produção e indexar os 158 fragmentos pelo botão do admin |
-| Status | APROVADO no código; NÃO VERIFICADO em produção |
-| Próxima tarefa | deploy do Extra B (se autorizado); depois 1.2 — Sessões revogáveis |
+| Pendências | nenhuma |
+| Status | APROVADO |
+| Próxima tarefa | 1.2 — Sessões revogáveis |
+
+### Deploy do Extra B — 2026-12-14 (autorizado pelo proprietário)
+
+| Item | Resultado |
+|---|---|
+| Antes | backup do banco `/root/sb-db-backups/sb-prod-20261214-193712.sql.gz` (840 KB); cópia do `.env.local` em `/root/env.local.bak-20261214-extraB`; acrescentados `EMBEDDING_PROVIDER=ollama` e `OLLAMA_BASE_URL=http://127.0.0.1:11434` (arquivo segue 600) |
+| Publicação | `deploy.sh --dry-run` OK, depois `deploy.sh`: `REVISION` = `88ea2bf`; PM2 online; `/login` 200 (interno e https); `/api/admin/embeddings` sem sessão 401; logs sem erro |
+| Indexação | script avulso no servidor (mesmo modelo, prefixos e tabela da rota do admin; só INSERT em `sb_fragment_embeddings`; apagado depois): 158 de 158 fragmentos, todos com 768 dimensões, em 80 s. `sb_fragments` não foi alterada |
+| Busca real nos dados de produção | 12 fragmentos sorteados, pergunta = 12 palavras do próprio fragmento, comparada só com os fragmentos do mesmo usuário: o fragmento de origem ficou entre os 6 enviados ao chat em 11 de 12 (posições 1,1,1,2,2,1,4,1,3,2,1,8). Só posições foram impressas, nenhum conteúdo |
+| Rollback | versão anterior em `/root/sb-releases/20261214-194010`; tirar `EMBEDDING_PROVIDER` do `.env.local` volta ao comportamento antigo sem perder nada |
+

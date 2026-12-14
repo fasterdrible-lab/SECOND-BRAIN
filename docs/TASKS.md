@@ -63,7 +63,8 @@
 - `apps/api/ecosystem.config.cjs`, `apps/api/env.example`, `docs/DEPLOY.md`
 - `HOST` configurável e encerramento gracioso (`SIGINT`/`SIGTERM`) em `index.js`
 - 2 testes novos (47 no total, todos passando)
-- **Primeiro deploy em 2026-12-14**: VPS 77.42.30.4, `/srv/second-brain-api`, PM2 `second-brain-api`, release `d5dd21e`, escutando só em `127.0.0.1:3333` (sem nginx)
+- **Primeiro deploy em 2026-12-14**: VPS 77.42.30.4, `/srv/second-brain-api`, PM2 `second-brain-api`, release `d5dd21e`
+- **Acesso externo em 2026-12-14**: `https://api.seconbrain.com.br` (Cloudflare → nginx `seconbrain-api.conf` → `172.20.0.1:3333`), certificado Let's Encrypt
 
 ---
 
@@ -71,10 +72,9 @@
 
 ## Próxima tarefa recomendada
 
-**Expor a API para clientes externos** (depende de decisão do usuário):
-- Hoje só é acessível de dentro da VPS (ou via túnel SSH: `ssh -L 3333:127.0.0.1:3333 root@77.42.30.4`)
-- Para Obsidian/MCP de fora: definir domínio + proxy HTTPS (o nginx da VPS é compartilhado, fica no container `easysub-nginx-1`)
-- Atualizar modelo Gemini (`gemini-1.5-flash` pode estar descontinuado)
+1. **Trocar a senha de produção** por uma longa e aleatória (a API agora está exposta na internet)
+2. Atualizar o modelo Gemini (`gemini-1.5-flash` pode estar descontinuado)
+3. Testar uma chamada real em `/api/ai/chat` e `/api/ai/chat/stream` via `https://api.seconbrain.com.br`
 
 ---
 

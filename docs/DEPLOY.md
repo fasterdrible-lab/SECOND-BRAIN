@@ -71,6 +71,29 @@ Variáveis opcionais: `DEPLOY_PATH`, `PM2_APP_NAME`, `KEEP_RELEASES`.
 
 ---
 
+## Acesso externo: https://api.seconbrain.com.br
+
+```
+Cliente ──HTTPS──▶ Cloudflare (proxy) ──HTTPS──▶ nginx (container easysub-nginx-1) ──HTTP──▶ 172.20.0.1:3333 (PM2)
+```
+
+- **DNS:** Cloudflare (o domínio está registrado no Registro.br, mas os nameservers são da Cloudflare). Registro `A api → 77.42.30.4`, com proxy.
+- **API:** `HOST=172.20.0.1` no `shared/.env`. É o gateway da rede Docker `easysub_easysub`: o nginx alcança, a internet não.
+- **Nginx:** arquivo próprio `/opt/easysub/nginx/conf.d/seconbrain-api.conf` (montado no container).
+  - Porta 80: só o desafio ACME e redirect para HTTPS.
+  - Porta 443: proxy para a API; `/api/ai/chat/stream` sem buffer (SSE); `client_max_body_size 2m`.
+  - Sempre `docker exec easysub-nginx-1 nginx -t` antes de `nginx -s reload`. O nginx é compartilhado com outros sites.
+- **Certificado:** Let's Encrypt via webroot (`/var/www/certbot`), ECDSA, emitido em 2026-12-14. A renovação é automática (o certbot do host, com o hook `reload-easysub-nginx.sh`).
+
+Teste rápido:
+
+```bash
+curl https://api.seconbrain.com.br/health
+curl -H "x-api-password: <senha>" https://api.seconbrain.com.br/api/ai/providers
+```
+
+---
+
 ## Rollback manual
 
 ```bash
@@ -93,6 +116,7 @@ ssh user@servidor 'pm2 logs second-brain-api --lines 50'
 
 ## Limitações conhecidas
 
+- A API está exposta na internet e protegida só pela senha: use senhas longas e aleatórias em `AUTH_CLIENTS`.
 - Estado do circuit breaker e do rate limit é em memória: zera a cada deploy/restart.
 - Uma única instância PM2 (rate limit em memória não é compartilhado entre instâncias).
 - Primeiro deploy real em 2026-12-14 (release `d5dd21e`). O rollback automático e o `--rollback` ainda não foram exercitados em produção.

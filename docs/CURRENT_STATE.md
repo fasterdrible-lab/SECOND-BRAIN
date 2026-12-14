@@ -107,8 +107,8 @@ Auth: header `x-api-password` com valor de `AUTH_PASSWORD`.
 
 ## Funcionalidades pendentes
 
-- [x] Primeiro deploy (2026-12-14): VPS 77.42.30.4, `/srv/second-brain-api`, PM2 `second-brain-api`, só em `127.0.0.1:3333`
-- [ ] Exposição externa (domínio + proxy HTTPS)
+- [x] Deploy (2026-12-14): VPS 77.42.30.4, `/srv/second-brain-api`, PM2 `second-brain-api`, em `172.20.0.1:3333`
+- [x] Acesso externo: `https://api.seconbrain.com.br` (Cloudflare + nginx + Let's Encrypt)
 - [ ] Frontend / dashboard de visualização (fora de escopo da API atual)
 
 ---
@@ -120,6 +120,7 @@ Auth: header `x-api-password` com valor de `AUTH_PASSWORD`.
 | Estado em memória | Circuit breaker perde estado ao reiniciar — sem persistência |
 | Sem rate limit | Qualquer cliente com a senha pode saturar os providers |
 | Sem logging persistente | Não há rastreabilidade de custo ou erros após restart |
+| Senha curta em produção | API exposta em `api.seconbrain.com.br` com `AUTH_PASSWORD` de 9 caracteres — trocar por senha longa |
 | `client_secret_*.json` no root | Arquivo de credencial Google visível — verificar se está no `.gitignore` |
 | Modelo Gemini desatualizado | Config usa `gemini-1.5-flash`; modelo pode ter sido descontinuado |
 

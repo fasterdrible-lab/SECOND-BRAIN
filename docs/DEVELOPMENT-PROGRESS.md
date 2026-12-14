@@ -16,9 +16,20 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 
 | Item | Origem | Situação |
 |---|---|---|
-| Chaves OpenAI e DeepSeek inválidas (HTTP 401) | Auditoria B1 | aguardando chaves novas do proprietário |
-| `JWT_SECRET` ausente na VPS | Auditoria S1 | aguardando autorização (desloga todos os usuários). **Desde a 1.1 é pré-requisito do deploy**: o `deploy.sh` recusa publicar sem ele, e o código novo sem ele não deixa ninguém entrar |
-| Primeiro backup de produção | Tarefa 0.2 | script pronto; não executado sem autorização |
+| Chaves OpenAI e DeepSeek inválidas (HTTP 401) | Auditoria B1 | aguardando chaves novas do proprietário; desde o deploy de 2026-12-14 podem ser trocadas pelo admin em Config → "Chaves de API (IA)" (Extra A) |
+| `JWT_SECRET` ausente na VPS | Auditoria S1 | **RESOLVIDO em 2026-12-14** (autorizado pelo proprietário): gerado na VPS com `openssl` (61 caracteres, nunca impresso). Verificado em produção: token forjado com o segredo padrão antigo → 401 |
+| Primeiro backup de produção | Tarefa 0.2 | **FEITO em 2026-12-14**: `/root/sb-db-backups/sb-prod-20261214-185339.sql.gz` (840 KB), `sha256sum -c` OK, contém as 3 tabelas. A primeira execução falhou por um bug do script (aspas perdidas no `ssh`), corrigido em `c993f40` |
+
+### Deploy de 2026-12-14 (autorizado pelo proprietário)
+
+| Item | Resultado |
+|---|---|
+| O que foi publicado | branch `feature/second-brain-v2`, HEAD `d232fe8` (Tarefas 0.1–1.1 + Extra A). **A `main` não foi alterada** (a cópia na Vercel, que publica a `main`, continua na versão antiga) |
+| Antes | backup do banco (acima); cópia do `.env.local` em `/root/env.local.bak-20261214`; `JWT_SECRET` e `AI_SETTINGS_KEY` criados; `.env.local` passou de 644 para 600 |
+| Dry-run | 1ª tentativa: build falhou no typecheck de `tests/` (o deploy enviava os testes, mas não `scripts/dev`, que eles importam) — produção não foi alterada; corrigido em `d232fe8` (testes não vão mais para produção). 2ª: OK |
+| Verificação em produção | `REVISION` = `d232fe8`; PM2 online; `/login` 200 (interno e via https); `/api/admin/ai-settings` sem sessão 401; token forjado com o segredo antigo 401; dados idênticos à linha de base (8 usuários, 158 fragmentos, 13 conversas, último fragmento 2026-12-13 21:31:19); usuário do banco tem `ALL` em `second_brain` (cria `sb_settings`) |
+| NÃO VERIFICADO | login real e o painel de chaves em produção (exigem a senha do admin, que só o proprietário tem); todas as sessões antigas caíram com o novo `JWT_SECRET` (esperado) |
+| Rollback | versão anterior em `/root/sb-releases/20261214-185658` |
 
 ---
 

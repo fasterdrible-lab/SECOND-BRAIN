@@ -70,10 +70,17 @@ read_port() {
   port="$(grep -E '^[[:space:]]*PORT=' "$ROOT/shared/.env" | tail -n1 | cut -d= -f2- | tr -d '"'"'"' \r' || true)"
   echo "${port:-3333}"
 }
+read_host() {
+  # Address the health check must use: HOST from .env, or loopback when unset/all interfaces.
+  local host
+  host="$(grep -E '^[[:space:]]*HOST=' "$ROOT/shared/.env" | tail -n1 | cut -d= -f2- | tr -d '"'"'"' \r' || true)"
+  case "$host" in ''|0.0.0.0|::) host=127.0.0.1 ;; esac
+  echo "$host"
+}
 health_check() {
-  local port; port="$(read_port)"
+  local port host; port="$(read_port)"; host="$(read_host)"
   for _ in $(seq 1 15); do
-    if node -e "fetch('http://127.0.0.1:$port/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then
+    if node -e "fetch('http://$host:$port/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"; then
       return 0
     fi
     sleep 1
@@ -133,7 +140,7 @@ fail=0
 major="\$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
 if (( major >= 20 )); then echo "ok   node \$(node -v)"; else echo "FAIL node >= 20 required (found: \$major)"; fail=1; fi
 if command -v pm2 >/dev/null; then echo "ok   pm2 \$(pm2 -v)"; else echo "FAIL pm2 not installed"; fail=1; fi
-if [[ -f "\$ROOT/shared/.env" ]]; then echo "ok   \$ROOT/shared/.env (port \$(read_port))"; else echo "FAIL missing \$ROOT/shared/.env (see docs/DEPLOY.md)"; fail=1; fi
+if [[ -f "\$ROOT/shared/.env" ]]; then echo "ok   \$ROOT/shared/.env (\$(read_host):\$(read_port))"; else echo "FAIL missing \$ROOT/shared/.env (see docs/DEPLOY.md)"; fail=1; fi
 if [[ -L "\$ROOT/current" ]]; then
   cur="\$(readlink -f "\$ROOT/current")"
   echo "live \$(cat "\$cur/REVISION" 2>/dev/null || echo unknown) (\$cur)"

@@ -10,7 +10,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 0.3 Infraestrutura de testes | APROVADO | `4764bf7`, `a43d316` |
 | 1.1 Corrigir autenticação JWT | APROVADO no código (produção depende do `JWT_SECRET`, ver pendências) | `e340572` |
 | Extra A — Chaves de API no admin (pedido do proprietário; antecipa parte da 11.1 e corrige B5) | APROVADO no código (produção depende do `AI_SETTINGS_KEY`, ver abaixo) | `cf6d98a` |
-| Extra B — Vetores locais via Ollama (pedido do proprietário; antecipa 4.3, portado do SALEIA) | APROVADO no código; infraestrutura no ar; deploy do código aguarda autorização | (este commit) |
+| Extra B — Vetores locais via Ollama (pedido do proprietário; antecipa 4.3, portado do SALEIA) | APROVADO no código; infraestrutura no ar; deploy do código aguarda autorização | `7e4e75a` |
 | 1.2 Sessões revogáveis | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)

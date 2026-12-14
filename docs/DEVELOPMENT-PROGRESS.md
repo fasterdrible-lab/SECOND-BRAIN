@@ -11,7 +11,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 1.1 Corrigir autenticação JWT | APROVADO no código (produção depende do `JWT_SECRET`, ver pendências) | `e340572` |
 | Extra A — Chaves de API no admin (pedido do proprietário; antecipa parte da 11.1 e corrige B5) | APROVADO no código (produção depende do `AI_SETTINGS_KEY`, ver abaixo) | `cf6d98a` |
 | Extra B — Vetores locais via Ollama (pedido do proprietário; antecipa 4.3, portado do SALEIA) | APROVADO (em produção desde 2026-12-14) | `7e4e75a`, `88ea2bf` |
-| Extra C — Groq no admin + transcrição de áudio pela Groq (portado do MeLembraAI) | APROVADO no código; deploy aguarda autorização | (ver seção) |
+| Extra C — Groq no admin + transcrição de áudio pela Groq (portado do MeLembraAI) | APROVADO (em produção desde 2026-12-14) | `ef2e40c` |
 | 1.2 Sessões revogáveis | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
@@ -298,5 +298,14 @@ Pedido do proprietário (2026-12-14): "não tem opção da Groq" no painel de ch
 |---|---|
 | Testes não executados | Chamada real à Groq: não há chave da Groq disponível (o proprietário vai cadastrá-la pelo painel) |
 | Riscos | Plano gratuito da Groq tem limite por minuto (429 vira mensagem clara) |
-| Status | APROVADO no código; NÃO VERIFICADO em produção |
-| Próxima tarefa | deploy do Extra C (se autorizado); depois 1.2 — Sessões revogáveis |
+| Status | APROVADO (chamada real à Groq NÃO VERIFICADA: falta a chave) |
+| Próxima tarefa | 1.2 — Sessões revogáveis |
+
+### Deploy do Extra C — 2026-12-14 (autorizado pelo proprietário)
+
+| Item | Resultado |
+|---|---|
+| Antes | backup `/root/sb-db-backups/sb-prod-20261214-195651.sql.gz` (840 KB); `.env.local` não foi alterado |
+| Publicação | dry-run OK, depois `deploy.sh`: `REVISION` = `ef2e40c`; PM2 online; `/login` 200 (interno e https); `/api/admin/ai-settings` e `/api/ingest/audio` sem sessão 401; a VPS alcança `api.groq.com` (401 sem chave, esperado); túnel do Ollama ativo; nenhum erro novo no log |
+| Rollback | versão anterior em `/root/sb-releases/20261214-195735` |
+

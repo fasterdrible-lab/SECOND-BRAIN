@@ -9,7 +9,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 0.2 Ambiente isolado | APROVADO (com 1 item NÃO VERIFICADO, ver abaixo) | `489abf6` |
 | 0.3 Infraestrutura de testes | APROVADO | `4764bf7`, `a43d316` |
 | 1.1 Corrigir autenticação JWT | APROVADO no código (produção depende do `JWT_SECRET`, ver pendências) | `e340572` |
-| Extra A — Chaves de API no admin (pedido do proprietário; antecipa parte da 11.1 e corrige B5) | APROVADO no código (produção depende do `AI_SETTINGS_KEY`, ver abaixo) | ver seção |
+| Extra A — Chaves de API no admin (pedido do proprietário; antecipa parte da 11.1 e corrige B5) | APROVADO no código (produção depende do `AI_SETTINGS_KEY`, ver abaixo) | `cf6d98a` |
 | 1.2 Sessões revogáveis | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
@@ -198,6 +198,6 @@ Pedido direto do proprietário (2026-12-14), fora da ordem do plano: as chaves d
 | Testes não executados | e2e do painel no celular (pulado: B11 impede chegar à aba Config). Teste com chave **real** de provedor: nenhuma chave válida disponível (todas as do `.secrets` deram 401 em 2026-12-14). ESLint: continua BLOQUEADO (auditoria) |
 | Riscos | Quem tiver acesso de admin pode trocar as chaves: a segurança depende do login de admin (Tarefas 1.2/1.3). `AI_SETTINGS_KEY` precisa ficar estável: se mudar, as chaves salvas ficam ilegíveis (o painel avisa). O cache de 30 s é por processo (hoje há um só, PM2 fork) |
 | Pendências | Criar `AI_SETTINGS_KEY` no `.env.local` da VPS antes do deploy (sem ela o painel abre, mas não salva chaves). Deploy depende também do `JWT_SECRET` (1.1) |
-| Commit | ver `git log` (registrado no próximo commit de documentação) |
+| Commit | `cf6d98a` |
 | Status | APROVADO no código; NÃO VERIFICADO em produção |
 | Próxima tarefa | 1.2 — Sessões revogáveis |

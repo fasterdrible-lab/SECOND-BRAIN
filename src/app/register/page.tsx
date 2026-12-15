@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 function EyeIcon({ open }: { open: boolean }) {
@@ -41,6 +41,14 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
+  const [closed, setClosed] = useState(false)
+
+  useEffect(() => {
+    fetch('/api/auth/register', { cache: 'no-store' })
+      .then(r => r.ok ? r.json() as Promise<{ open?: boolean }> : null)
+      .then(d => { if (d && d.open === false) setClosed(true) })
+      .catch(() => { /* sem resposta: o servidor decide no envio */ })
+  }, [])
   const router = useRouter()
 
   async function handleSubmit(e: React.FormEvent) {
@@ -196,8 +204,9 @@ export default function RegisterPage() {
 
           {error && <p className="sb-error" style={{ marginBottom: 20 }}>{error}</p>}
           {success && <p className="sb-success" style={{ marginBottom: 20 }}>{success}</p>}
+          {closed && <p className="sb-error" role="status" style={{ marginBottom: 20 }}>O cadastro de novos usuários está fechado. Fale com o administrador.</p>}
 
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+          {!closed && <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
 
             {/* Nome */}
             <div>
@@ -354,7 +363,7 @@ export default function RegisterPage() {
                 Entrar
               </button>
             </p>
-          </form>
+          </form>}
         </div>
       </div>
 

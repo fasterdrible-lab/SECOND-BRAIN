@@ -188,6 +188,42 @@ const SOURCE_LABEL: Record<AdminAiProvider['source'], { text: string; color: str
   none:  { text: 'Sem chave', color: T.danger, bg: 'rgba(248,113,113,0.10)' },
 }
 
+function RegistrationSetting() {
+  const [mode, setMode] = useState<'open' | 'closed' | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<Msg>(null)
+
+  useEffect(() => {
+    fetch('/api/admin/registration', { cache: 'no-store' })
+      .then(async r => { const d = await r.json() as { mode?: 'open' | 'closed'; error?: string }; if (r.ok && d.mode) setMode(d.mode); else setMsg({ type: 'error', text: d.error ?? 'Erro ao carregar' }) })
+      .catch(() => setMsg({ type: 'error', text: 'Erro de rede' }))
+  }, [])
+
+  const change = async (next: 'open' | 'closed') => {
+    setBusy(true); setMsg(null)
+    try {
+      const res = await fetch('/api/admin/registration', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: next }) })
+      const d = await res.json() as { mode?: 'open' | 'closed'; error?: string }
+      if (!res.ok || !d.mode) { setMsg({ type: 'error', text: d.error ?? 'Erro ao salvar' }); return }
+      setMode(d.mode); setMsg({ type: 'success', text: d.mode === 'open' ? 'Cadastro aberto (novas contas aguardam aprovação).' : 'Cadastro fechado.' })
+    } catch { setMsg({ type: 'error', text: 'Erro de rede' }) }
+    finally { setBusy(false) }
+  }
+
+  return (
+    <div>
+      <label htmlFor="registration-mode" style={{ display: 'block', fontSize: 11, fontWeight: 500, color: T.text3, marginBottom: 6 }}>Cadastro público</label>
+      <select id="registration-mode" value={mode ?? ''} disabled={mode === null || busy} onChange={e => change(e.target.value as 'open' | 'closed')}
+        style={{ background: 'rgba(13,10,36,0.70)', border: `1px solid ${T.border2}`, borderRadius: 10, padding: '9px 12px', color: T.text, fontFamily: 'inherit', fontSize: 13 }}>
+        {mode === null && <option value="">Carregando…</option>}
+        <option value="open">Aberto — novas contas aguardam sua aprovação</option>
+        <option value="closed">Fechado — ninguém novo consegue se cadastrar</option>
+      </select>
+      {msg && <p role="status" style={{ fontSize: 12, marginTop: 6, color: msg.type === 'success' ? T.success : T.danger }}>{msg.text}</p>}
+    </div>
+  )
+}
+
 type SessionInfo = { id: string; createdAt: string; lastSeenAt: string; userAgent: string | null; ip: string | null; current: boolean }
 
 /** "Chrome no Windows", "Safari no iPhone"… — só para o usuário reconhecer o aparelho. */
@@ -1274,6 +1310,7 @@ export default function Home() {
                     <p style={{ fontSize: 13, color: T.text3 }}>Sua conta não tem permissão de administração.</p>
                   ) : (
                     <>
+                      <RegistrationSetting />
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                         <p style={{ fontSize: 12, color: T.text3 }}>Gerencie usuários sem sair desta página.</p>
                         <BtnOutline onClick={loadManagedUsers} disabled={usersLoading} style={{ fontSize: 12, padding: '7px 14px' }}>{usersLoading ? 'Atualizando…' : 'Atualizar'}</BtnOutline>

@@ -13,7 +13,8 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | Extra B — Vetores locais via Ollama (pedido do proprietário; antecipa 4.3, portado do SALEIA) | APROVADO (em produção desde 2026-12-14) | `7e4e75a`, `88ea2bf` |
 | Extra C — Groq no admin + transcrição de áudio pela Groq (portado do MeLembraAI) | APROVADO (em produção desde 2026-12-14) | `ef2e40c` |
 | 1.2 Sessões revogáveis | APROVADO no código; deploy aguarda autorização | (ver seção) |
-| 1.3 Administração e cadastro pessoal | PENDENTE | — |
+| 1.3 Administração e cadastro pessoal | APROVADO no código; deploy aguarda autorização | (ver seção) |
+| 1.4 Proteção contra SSRF | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
 
@@ -346,3 +347,39 @@ Pedido do proprietário (2026-12-14): "não tem opção da Groq" no painel de ch
 | Riscos | **No deploy, todos os tokens atuais (sem `sid`) deixam de valer: todo mundo precisa entrar de novo uma vez.** Uma consulta ao banco por requisição (indexada; aceitável para uso pessoal). Se o banco cair, o app responde 503 em vez de deixar passar |
 | Status | APROVADO no código; NÃO VERIFICADO em produção |
 | Próxima tarefa | 1.3 — Administração e cadastro pessoal |
+
+---
+
+## 1.3 — Administração e cadastro pessoal
+
+| Campo | Informação |
+|---|---|
+| ID | 1.3 |
+| Objetivo | Preservar os usuários existentes, eliminar a criação automática de administrador em instalação pública e permitir abrir/fechar o cadastro público |
+| Situação inicial | O primeiro cadastro de uma instalação vazia virava admin automaticamente (qualquer visitante); contagem e criação sem trava (corrida). Cadastro sempre aberto. Erros do banco iam crus para a tela (`catch` devolvia `err.message`); e-mail repetido respondia "E-mail já cadastrado" (revela quem tem conta) |
+| Arquivos analisados | `src/app/api/auth/register/route.ts`, `src/lib/auth.ts`, `src/app/api/admin/users/**`, `src/app/register/page.tsx`, `src/app/page.tsx` |
+| Arquivos criados | `src/lib/registration.ts`, `src/app/api/admin/registration/route.ts`, `tests/integration/registration.test.ts`, `tests/e2e/registration.spec.ts` |
+| Arquivos modificados | `src/app/api/auth/register/route.ts` (usa `registration.ts`; GET público `{open}`; mensagens genéricas), `src/app/register/page.tsx` (aviso e sem formulário quando fechado), `src/app/page.tsx` (seletor "Cadastro público" no gerenciamento de usuários), `.env.example` |
+| Implementação | Com o banco vazio, só o e-mail de `ADMIN_BOOTSTRAP_EMAIL` (env do servidor, sem diferenciar maiúsculas) cria o primeiro admin; sem ele, cadastro → 403. Contagem e criação sob `GET_LOCK` do MySQL. Papel/status/plano sempre decididos no servidor. Modo do cadastro: admin (`sb_settings`, `auth.registration`) > `REGISTRATION_MODE` > `open` (comportamento atual, para não mudar a produção sem decisão do dono). E-mail repetido responde igual a um cadastro novo. **Nenhum usuário existente é alterado** (produção: 1 admin, 6 ativos, 1 pendente) |
+| Dependências novas | nenhuma |
+
+### Testes executados (2026-12-14)
+
+| # | Teste obrigatório / extra | Onde | Resultado | Status |
+|---|---|---|---|---|
+| 1 | Usuário autorizado entra; pendente e desativado → 403 sem cookie | integração | passou | APROVADO |
+| 2 | Cadastro aberto cria conta pendente comum, ignorando `role/status/plan` do corpo; não entra até aprovação | integração | passou | APROVADO |
+| 3 | E-mail já cadastrado: mesma resposta, nada criado, senha original intacta | integração | passou | APROVADO |
+| 4 | Cadastro desativado: 403 sem criar; status público `{open:false}`; env vs. escolha do admin; modo inválido 400 | integração + e2e (admin fecha → `/register` avisa e some o formulário; reabre → volta) | passou | APROVADO |
+| 5 | Elevação de privilégios: perfil ignora papel/plano; comum, pendente, desativado e anônimo → 403 nas 10 rotas administrativas; admin não se rebaixa, não se desativa, último admin não é excluído | integração | passou | APROVADO |
+| 6 | Banco vazio sem `ADMIN_BOOTSTRAP_EMAIL`: visitante não vira admin; com ele, outro e-mail é recusado | integração (sb_users esvaziada e restaurada no próprio teste) | passou | APROVADO |
+| 7 | Tentativas simultâneas do primeiro admin (4 do dono + 4 intrusos): exatamente 1 admin, 1 sessão, nenhum erro 500, intrusos no máximo pendentes | integração | passou | APROVADO |
+| 8 | Os testes pegam regressão | mutações: (a) sem a trava → 3 respostas 500 na corrida, teste falha; (b) sem a regra do e-mail de bootstrap → 3 falham. Restaurados. Observação honesta: dois admins já eram impossíveis pela regra do e-mail + e-mail único no banco; a trava elimina os erros da corrida | confirmado | APROVADO |
+| — | Suíte completa | Vitest 186 passam + 4 falhas esperadas; Playwright 15 ok, 5 pulados (B11), 2 falhas esperadas B11; `tsc` e `next build` OK | | APROVADO |
+
+| Campo | Informação |
+|---|---|
+| Testes não executados | e2e do seletor no celular (B11) |
+| Riscos | Instalação nova sem `ADMIN_BOOTSTRAP_EMAIL` não aceita cadastro nenhum até configurar (intencional). Produção já tem admin: nada muda lá até o dono fechar o cadastro no painel |
+| Status | APROVADO no código; NÃO VERIFICADO em produção |
+| Próxima tarefa | 1.4 — Proteção contra SSRF |

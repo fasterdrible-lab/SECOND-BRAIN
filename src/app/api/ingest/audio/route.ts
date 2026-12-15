@@ -4,6 +4,7 @@ import { LIMITS } from '@/lib/limits'
 import { limitOrNull } from '@/lib/rateLimit'
 import { consumeQuota, quotaExceededResponse } from '@/lib/usageQuota'
 import { logError } from '@/lib/safeLog'
+import { fragmentLimitErrorResponse, fragmentRoomOrNull } from '@/lib/planLimits'
 import { chunkText } from '@/lib/chunker'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
@@ -62,6 +63,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Nenhuma chave para transcrever áudio. Cadastre a da Groq (ou da OpenAI) em Config → Chaves de API.' }, { status: 503 })
     }
 
+    // Memória já cheia: recusa antes de gastar busca/transcrição.
+    const full = await fragmentRoomOrNull(userId, 1)
+    if (full) return full
+
     const quota = await consumeQuota(userId, 'audio', requestUserRole(req))
     if (!quota.ok) return quotaExceededResponse('audio', quota.limit)
 
@@ -88,6 +93,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Conteúdo insuficiente após transcrição' }, { status: 400 })
     }
 
+    const noRoom = await fragmentRoomOrNull(userId, chunks.length)
+    if (noRoom) return noRoom
+
     const [emb, topics] = await Promise.all([
       embedTextsOrEmpty(chunks),
       generateTopics(chunks[0]),
@@ -113,6 +121,8 @@ export async function POST(req: NextRequest) {
       chars: text.length,
     })
   } catch (err) {
+    const overLimit = fragmentLimitErrorResponse(err)
+    if (overLimit) return overLimit
     logError('ingest/audio', err)
     return NextResponse.json({ error: 'Erro ao processar o áudio. Tente novamente.' }, { status: 500 })
   }

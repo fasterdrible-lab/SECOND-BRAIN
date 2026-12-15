@@ -8,6 +8,7 @@ import { LIMITS } from '@/lib/limits'
 import { limitOrNull } from '@/lib/rateLimit'
 import { consumeQuota, quotaExceededResponse } from '@/lib/usageQuota'
 import { logError } from '@/lib/safeLog'
+import { fragmentLimitErrorResponse, fragmentRoomOrNull } from '@/lib/planLimits'
 import type { Fragment } from '@/types/knowledge'
 
 export const runtime = 'nodejs'
@@ -32,6 +33,9 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Texto muito curto para aprender' }, { status: 400 })
   }
 
+  const full = await fragmentRoomOrNull(userId, chunks.length)
+  if (full) return full
+
   const quota = await consumeQuota(userId, 'import', requestUserRole(req))
   if (!quota.ok) return quotaExceededResponse('import', quota.limit)
 
@@ -55,6 +59,8 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ saved: fragments.length, topics })
   } catch (err) {
+    const overLimit = fragmentLimitErrorResponse(err)
+    if (overLimit) return overLimit
     logError('ingest', err)
     return NextResponse.json({ error: 'Erro ao salvar. Tente novamente.' }, { status: 500 })
   }

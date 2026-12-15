@@ -4,6 +4,7 @@ import { LIMITS } from '@/lib/limits'
 import { limitOrNull } from '@/lib/rateLimit'
 import { consumeQuota, quotaExceededResponse } from '@/lib/usageQuota'
 import { logError } from '@/lib/safeLog'
+import { fragmentLimitErrorResponse, fragmentRoomOrNull } from '@/lib/planLimits'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
 import { generateTopics } from '@/lib/tagger'
@@ -48,6 +49,9 @@ export async function POST(req: NextRequest) {
 
     const upload = await prepareUpload(new Uint8Array(await file.arrayBuffer()), file.name, limits)
 
+    const full = await fragmentRoomOrNull(userId, upload.chunks.length)
+    if (full) return full
+
     const quota = await consumeQuota(userId, 'import', requestUserRole(req))
     if (!quota.ok) return quotaExceededResponse('import', quota.limit)
 
@@ -73,6 +77,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ saved: fragments.length, fileName: upload.fileName, topics, pages: upload.pages })
   } catch (err) {
     if (err instanceof UploadError) return fail(err)
+    const overLimit = fragmentLimitErrorResponse(err)
+    if (overLimit) return overLimit
     logError('upload', err, 'falha inesperada:')
     return NextResponse.json({ error: 'Erro ao processar o arquivo.' }, { status: 500 })
   }

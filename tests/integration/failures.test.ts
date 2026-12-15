@@ -2,15 +2,16 @@
 // O erro simulado imita o do mysql2 (com a consulta SQL) e carrega e-mail, chave e senha.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { req, USERS } from './helpers'
+import { FAKE_OPENAI_KEY } from '../helpers/fakeSecrets'
 
 const SQL = "SELECT * FROM sb_fragments WHERE user_id = 'syn-user-bob' AND email = 'bob.sintetico@example.test'"
 function erroDoBanco() {
   return Object.assign(
-    new Error("Access denied for user 'sb'@'172.20.0.1' (using password: YES) mysql://sb:SenhaDoBanco99@127.0.0.1:3307 key sk-proj-AbCdEf1234567890xyz bob.sintetico@example.test"),
+    new Error(`Access denied for user 'sb'@'172.20.0.1' (using password: YES) mysql://sb:SenhaDoBanco99@127.0.0.1:3307 key ${FAKE_OPENAI_KEY} bob.sintetico@example.test`),
     { code: 'ER_ACCESS_DENIED_ERROR', errno: 1045, sql: SQL, sqlMessage: 'Access denied' },
   )
 }
-const VAZAMENTOS = ['SenhaDoBanco99', 'sk-proj-AbCdEf1234567890xyz', 'bob.sintetico@example.test', 'SELECT', 'Access denied', 'ER_ACCESS']
+const VAZAMENTOS = ['SenhaDoBanco99', FAKE_OPENAI_KEY, 'bob.sintetico@example.test', 'SELECT', 'Access denied', 'ER_ACCESS']
 
 vi.mock('@/lib/knowledge', () => {
   const falha = async () => { throw erroDoBanco() }
@@ -56,7 +57,7 @@ describe('banco fora do ar / credencial recusada', () => {
     expect(logs.length).toBeGreaterThan(0) // a falha ficou registrada…
     const tudo = logs.join('\n')
     expect(tudo).toMatch(/Error/) // …com o tipo do erro…
-    for (const v of ['SenhaDoBanco99', 'sk-proj-AbCdEf1234567890xyz', 'bob.sintetico@example.test', 'SELECT']) {
+    for (const v of ['SenhaDoBanco99', FAKE_OPENAI_KEY, 'bob.sintetico@example.test', 'SELECT']) {
       expect(tudo).not.toContain(v) // …e sem segredos nem SQL
     }
   })

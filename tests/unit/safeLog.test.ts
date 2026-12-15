@@ -1,9 +1,10 @@
 // Tarefa 1.7 — ausência de segredos nos logs.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { logError, logWarn, redact, summarizeError } from '@/lib/safeLog'
+import { FAKE_OPENAI_KEY } from '../helpers/fakeSecrets'
 
 const SEGREDOS = [
-  'sk-proj-AbCdEf1234567890xyz', 'gsk_ZYXWVU9876543210abcdEF', 'AIzaSyA1234567890abcdefghijklmno',
+  FAKE_OPENAI_KEY, 'gsk_ZYXWVU9876543210abcdEF', 'AIzaSyA1234567890abcdefghijklmno',
   'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJh', 'SenhaSuperSecreta!9', 'alice.sintetica@example.test',
   'dbpass123',
 ]
@@ -12,7 +13,7 @@ afterEach(() => vi.restoreAllMocks())
 
 describe('redact', () => {
   it.each([
-    ['Incorrect API key provided: sk-proj-AbCdEf1234567890xyz', 'sk-proj'],
+    [`Incorrect API key provided: ${FAKE_OPENAI_KEY}`, 'sk-proj'],
     ['Invalid API Key gsk_ZYXWVU9876543210abcdEF', 'gsk_'],
     ['key=AIzaSyA1234567890abcdefghijklmno', 'AIza'],
     ['Authorization: Bearer abc.def-ghi', 'abc.def'],
@@ -42,10 +43,10 @@ describe('summarizeError', () => {
     expect(s).not.toMatch(/INSERT|password_hash|alice\.sintetica@/)
   })
   it('erro do AI SDK: sem corpo da requisição, cabeçalhos nem chave', () => {
-    const err = Object.assign(new Error('Incorrect API key provided: sk-proj-AbCdEf1234567890xyz'), {
+    const err = Object.assign(new Error(`Incorrect API key provided: ${FAKE_OPENAI_KEY}`), {
       name: 'AI_APICallError', statusCode: 401,
       requestBodyValues: { messages: [{ role: 'user', content: 'texto PRIVADO do usuário' }] },
-      responseHeaders: { authorization: 'Bearer sk-proj-AbCdEf1234567890xyz' },
+      responseHeaders: { authorization: `Bearer ${FAKE_OPENAI_KEY}` },
       url: 'https://api.openai.com/v1/chat/completions',
     })
     const s = JSON.stringify(summarizeError(err))
@@ -61,14 +62,14 @@ describe('logError / logWarn escrevem só o resumo mascarado', () => {
     vi.spyOn(console, 'error').mockImplementation((...a) => { out.push(a.map(String).join(' ')) })
     vi.spyOn(console, 'warn').mockImplementation((...a) => { out.push(a.map(String).join(' ')) })
     // Segredos nas formas em que aparecem de verdade em mensagens de erro.
-    const msg = 'falha: key sk-proj-AbCdEf1234567890xyz / gsk_ZYXWVU9876543210abcdEF / AIzaSyA1234567890abcdefghijklmno; ' +
+    const msg = `falha: key ${FAKE_OPENAI_KEY} / gsk_ZYXWVU9876543210abcdEF / AIzaSyA1234567890abcdefghijklmno; ` +
       'cookie eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJh; usuário alice.sintetica@example.test; ' +
       'password=SenhaSuperSecreta!9; mysql://sb:dbpass123@127.0.0.1:3307/second_brain'
     const err = Object.assign(new Error(msg), {
       sql: `SELECT * FROM sb_users WHERE email = '${SEGREDOS[5]}'`, requestBodyValues: { key: SEGREDOS[0] },
     })
     logError('teste', err, `contexto ${SEGREDOS[1]}`)
-    logWarn('teste', 'texto solto com sk-proj-AbCdEf1234567890xyz')
+    logWarn('teste', `texto solto com ${FAKE_OPENAI_KEY}`)
     const tudo = out.join('\n')
     expect(tudo).toContain('[teste]')
     for (const s of SEGREDOS) expect(tudo).not.toContain(s)

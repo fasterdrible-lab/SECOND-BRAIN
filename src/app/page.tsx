@@ -552,9 +552,11 @@ export default function Home() {
   const [isIngestingYoutube, setIsIngestingYoutube] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [fragmentCount, setFragmentCount] = useState<number | null>(null)
+  // Limite do plano vindo do servidor (null = sem limite: Pro ou administrador).
+  const [fragmentLimit, setFragmentLimit] = useState<number | null>(null)
 
   const refreshCount = useCallback(async () => {
-    try { const res = await fetch('/api/fragments'); const d = await res.json() as { total: number }; setFragmentCount(d.total) }
+    try { const res = await fetch('/api/fragments'); const d = await res.json() as { total: number; limit?: number | null }; setFragmentCount(d.total); setFragmentLimit(d.limit ?? null) }
     catch { /* nao bloqueia */ }
   }, [])
   useEffect(() => { refreshCount() }, [refreshCount])
@@ -1243,14 +1245,14 @@ export default function Home() {
                     <p style={{ fontSize: 12, color: T.text3, marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{currentUser.email}</p>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 6 }}>
                       <span style={{ fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: currentUser.plan === 'pro' ? 'rgba(217,164,65,0.14)' : 'rgba(255,255,255,0.07)', border: `1px solid ${currentUser.plan === 'pro' ? 'rgba(217,164,65,0.30)' : T.border}`, color: currentUser.plan === 'pro' ? T.gold : T.text3 }}>{currentUser.plan === 'pro' ? 'PRO' : 'FREE'}</span>
-                      <span style={{ fontSize: 11, color: T.text4 }}>{currentUser.plan === 'free' ? `${fragmentCount ?? 0} / 500 fragmentos` : `${fragmentCount ?? 0} (ilimitado)`}</span>
+                      <span style={{ fontSize: 11, color: T.text4 }}>{fragmentLimit !== null ? `${fragmentCount ?? 0} / ${fragmentLimit} fragmentos` : `${fragmentCount ?? 0} fragmentos (ilimitado)`}</span>
                     </div>
                   </div>
                 </div>
 
-                {currentUser.plan === 'free' && fragmentCount !== null && (
+                {fragmentLimit !== null && fragmentCount !== null && (
                   <div style={{ height: 4, borderRadius: 4, background: T.border, marginBottom: 20, overflow: 'hidden' }}>
-                    <div style={{ height: '100%', borderRadius: 4, width: `${Math.min((fragmentCount / 500) * 100, 100)}%`, background: 'linear-gradient(90deg, #D9A441, #F2C879)', transition: 'width 0.5s' }} />
+                    <div style={{ height: '100%', borderRadius: 4, width: `${Math.min((fragmentCount / fragmentLimit) * 100, 100)}%`, background: 'linear-gradient(90deg, #D9A441, #F2C879)', transition: 'width 0.5s' }} />
                   </div>
                 )}
 

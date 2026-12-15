@@ -2,6 +2,7 @@ import mysql from 'mysql2/promise'
 import type { Fragment, KnowledgeBase } from '@/types/knowledge'
 import { db } from './db'
 import { LEGACY_EMBEDDING_MODEL } from './embeddings'
+import { enforceFragmentLimit } from './planLimits'
 
 // Adds user_id column if it doesn't exist yet (idempotent migration)
 async function ensureUserIdColumn(): Promise<void> {
@@ -94,6 +95,8 @@ export async function saveFragments(fragments: Fragment[], userId: string): Prom
   const conn = await db().getConnection()
   try {
     await conn.beginTransaction()
+    // Limite do plano (gratuito: 500). Trava o usuário: duas importações simultâneas não furam o teto.
+    await enforceFragmentLimit(conn, userId, fragments.length)
     for (const f of fragments) {
       const model = f.embeddingModel ?? LEGACY_EMBEDDING_MODEL
       const legacy = model === LEGACY_EMBEDDING_MODEL

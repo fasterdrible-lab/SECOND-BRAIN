@@ -4,6 +4,7 @@ import { LIMITS } from '@/lib/limits'
 import { limitOrNull } from '@/lib/rateLimit'
 import { consumeQuota, quotaExceededResponse } from '@/lib/usageQuota'
 import { logError } from '@/lib/safeLog'
+import { fragmentLimitErrorResponse, fragmentRoomOrNull } from '@/lib/planLimits'
 import { JSDOM } from 'jsdom'
 import { Readability } from '@mozilla/readability'
 import { chunkText } from '@/lib/chunker'
@@ -38,6 +39,10 @@ export async function POST(req: NextRequest) {
     if (!url) {
       return NextResponse.json({ error: 'URL vazia' }, { status: 400 })
     }
+
+    // Memória já cheia: recusa antes de gastar busca/transcrição.
+    const full = await fragmentRoomOrNull(userId, 1)
+    if (full) return full
 
     const quota = await consumeQuota(userId, 'import', requestUserRole(req))
     if (!quota.ok) return quotaExceededResponse('import', quota.limit)
@@ -79,6 +84,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Conteúdo muito curto para aprender' }, { status: 400 })
     }
 
+    const noRoom = await fragmentRoomOrNull(userId, chunks.length)
+    if (noRoom) return noRoom
+
     // Generate topics from first chunk (representative)
     const topics = await generateTopics(chunks[0])
 
@@ -99,6 +107,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ saved: fragments.length, title, topics })
   } catch (err) {
+    const overLimit = fragmentLimitErrorResponse(err)
+    if (overLimit) return overLimit
     logError('ingest/url', err)
     return NextResponse.json({ error: 'Erro ao importar a página. Tente novamente.' }, { status: 500 })
   }

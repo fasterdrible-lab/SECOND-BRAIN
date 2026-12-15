@@ -4,6 +4,7 @@ import { LIMITS } from '@/lib/limits'
 import { limitOrNull } from '@/lib/rateLimit'
 import { consumeQuota, quotaExceededResponse } from '@/lib/usageQuota'
 import { logError } from '@/lib/safeLog'
+import { fragmentLimitErrorResponse, fragmentRoomOrNull } from '@/lib/planLimits'
 import { chunkText } from '@/lib/chunker'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
@@ -44,6 +45,10 @@ export async function POST(req: NextRequest) {
     if (!videoId) {
       return NextResponse.json({ error: 'URL do YouTube inválida' }, { status: 400 })
     }
+
+    // Memória já cheia: recusa antes de gastar busca/transcrição.
+    const full = await fragmentRoomOrNull(userId, 1)
+    if (full) return full
 
     const quota = await consumeQuota(userId, 'import', requestUserRole(req))
     if (!quota.ok) return quotaExceededResponse('import', quota.limit)
@@ -100,6 +105,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Transcrição muito curta' }, { status: 400 })
     }
 
+    const noRoom = await fragmentRoomOrNull(userId, chunks.length)
+    if (noRoom) return noRoom
+
     const [emb, topics] = await Promise.all([
       embedTextsOrEmpty(chunks),
       generateTopics(chunks[0]),
@@ -120,6 +128,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ saved: fragments.length, videoId, topics })
   } catch (err) {
+    const overLimit = fragmentLimitErrorResponse(err)
+    if (overLimit) return overLimit
     logError('ingest/youtube', err)
     return NextResponse.json({ error: 'Erro ao importar o vídeo. Tente novamente.' }, { status: 500 })
   }

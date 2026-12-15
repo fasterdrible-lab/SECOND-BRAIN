@@ -18,6 +18,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 1.5 Segurança de uploads (corrige B3) | APROVADO (em produção desde 2026-12-15) | `b4c3cd8` |
 | 1.6 Isolamento de dados (corrige B9) | APROVADO (em produção desde 2026-12-15) | `a8573a2` |
 | 1.7 Proteção de infraestrutura e custos | APROVADO (em produção desde 2026-12-15) | `8fb13a2` |
+| Extra D — Limite de 500 fragmentos no plano gratuito (decisão do proprietário) | APROVADO no código (deploy aguarda autorização) | (este commit) |
 | 2.1 Novo logotipo (Fase 2; visual em `docs/design/nova-cara-v2.png`) | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
@@ -617,13 +618,13 @@ Mockup aprovado pelo proprietário em 2026-12-15: [`docs/design/nova-cara-v2.png
 | 6 | Ausência de segredos em logs | unit (9 formatos de segredo; erro do mysql2 com SQL; erro do AI SDK com corpo e cabeçalhos) + integração (rotas com falha de banco: nem a resposta nem o log contêm senha, chave, e-mail ou SQL) | passou | APROVADO |
 | 7 | Validação dos cabeçalhos de segurança | e2e no build de produção: cabeçalhos em `/login`, `/register`, `/` e na API; uso real do app (todas as abas, grafo, upload) **sem nenhuma violação de CSP**; cookie `HttpOnly`/`Secure`/`Strict` e invisível ao JavaScript; POST de outra origem → 403 | passou | APROVADO |
 | 8 | Os testes pegam regressão | 13 mutações, todas pegas: login sem contar falha por e-mail (3 falhas), e-mail sem normalizar (1), confiar em CF forjado (2), CSRF desligado (6), cota sem trava atômica (3), admin com cota (1), cadastro sem limite (1), log sem máscara (17), chat sem timeout (1), tópicos sem timeout (1), `query` sem tratamento (1), áudio sem checar `Content-Length` (1), limitador desligado (9). E2e: CSP sem `'unsafe-inline'` → a violação é detectada | confirmado | APROVADO |
-| — | Suíte completa | Vitest 409 passam + 3 falhas esperadas; Playwright 23 ok, 7 pulados; `tsc`, `next build`, `env:check` OK | | APROVADO |
+| — | Suíte completa | Vitest 409 passam + 3 falhas esperadas; Playwright 23 ok, 7 pulados; `tsc`, `next build` OK. **Correção (2026-12-15):** o `env:check` registrado como OK rodou antes de `failures.test.ts` ser versionado; depois ele acusava a chave FALSA desse teste. Corrigido no Extra D (chave falsa montada em `tests/helpers/fakeSecrets.ts`) | | APROVADO |
 
 ### Achados
 
 | Achado | Situação |
 |---|---|
-| A tela mostra "X / 500 fragmentos" no plano gratuito, mas nenhuma rota aplica esse limite | **Decisão do proprietário**: aplicar o limite de 500 ou tirar o número da tela |
+| A tela mostra "X / 500 fragmentos" no plano gratuito, mas nenhuma rota aplica esse limite | Proprietário decidiu **aplicar o limite** (2026-12-15): ver Extra D |
 | O limite por e-mail no login permite que alguém bloqueie o login de outra pessoa por 15 min errando a senha dela 10 vezes | aceito (troca comum: protege a senha contra força bruta); o administrador pode redefinir a senha |
 | Uma importação que falha depois de consumir a cota (ex.: banco fora) conta na cota do dia | aceito (cota folgada; evita duas idas ao banco por operação) |
 | Usuário do banco do app com `ALL` em `second_brain` | registrado; reduzir exige separar as migrações |
@@ -646,3 +647,47 @@ Mockup aprovado pelo proprietário em 2026-12-15: [`docs/design/nova-cara-v2.png
 | Log | nenhum erro novo; só entradas antigas já registradas (`youtube_transcript_api` ausente; "Failed to find Server Action" de requisições externas) |
 | NÃO VERIFICADO | IP real em "Sessões ativas" e uso logado (exigem a sessão do proprietário) |
 | Rollback | versão anterior em `/root/sb-releases/20261215-131210` |
+
+---
+
+## Extra D — Limite de 500 fragmentos no plano gratuito
+
+| Campo | Informação |
+|---|---|
+| Origem | Achado da 1.7: a tela de Configurações mostrava "X / 500 fragmentos", mas nenhuma rota aplicava o limite. Decisão do proprietário em 2026-12-15: aplicar |
+| Regra | Plano gratuito: até `FREE_PLAN_MAX_FRAGMENTS` (padrão 500; 0 = sem limite). Plano Pro e administradores: sem limite. Plano e papel lidos do banco, nunca do cliente |
+| Situação em produção antes | 8 usuários, todos `free`; o maior tem 34 fragmentos. Ninguém é afetado agora. O administrador de produção está no plano `free`, mas é isento pelo papel |
+
+### O que mudou
+
+| Arquivo | Mudança |
+|---|---|
+| `src/lib/planLimits.ts` (novo) | `fragmentLimitFor`, `checkFragmentRoom` (verificação rápida), `enforceFragmentLimit` (dentro da transação, com `SELECT … FOR UPDATE` na linha do usuário), resposta 403 `code: fragment_limit` com mensagem clara |
+| `src/lib/knowledge.ts` | `saveFragments` aplica o limite na mesma transação da gravação: importações simultâneas não furam o teto; conteúdo que não cabe é recusado inteiro (nada salvo pela metade) |
+| Rotas `ingest`, `upload`, `ingest/url`, `ingest/youtube`, `ingest/audio` | Verificação antes de gastar IA: texto e arquivo antes da cota e dos embeddings; página, vídeo e áudio recusam **antes de buscar/transcrever** se a memória já está cheia, e de novo com a contagem exata antes dos embeddings |
+| `src/app/api/fragments/route.ts` | `GET` devolve `limit` (número, ou `null` sem limite) |
+| `src/app/page.tsx` | Configurações usam o limite do servidor: "X / 500 fragmentos" com barra no gratuito; "X fragmentos (ilimitado)" para Pro e administrador. Antes o administrador de produção via "/ 500" sem limite real |
+| `.env.example` | `FREE_PLAN_MAX_FRAGMENTS` documentada |
+| `tests/helpers/fakeSecrets.ts` (novo) | Chave falsa dos testes de log montada em partes, para o `env:check` voltar a passar (ver correção na 1.7) |
+
+### Testes (`tests/integration/plan-limits.test.ts`, 8 testes)
+
+| # | Cenário | Resultado | Status |
+|---|---|---|---|
+| 1 | Regra: gratuito 500, Pro e admin sem limite, 0 desliga, valor inválido volta ao padrão, usuário sem cadastro conta como gratuito | passou | APROVADO |
+| 2 | Dentro do limite salva; no limite → 403 com mensagem e `code`, nada salvo | passou | APROVADO |
+| 3 | Conteúdo maior que o espaço restante → recusado inteiro, mensagem "restam N" | passou | APROVADO |
+| 4 | Arquivo, página e YouTube recusados; página e vídeo **sem** chamar a busca | passou | APROVADO |
+| 5 | 8 gravações simultâneas com espaço para 3 → exatamente 3 | passou | APROVADO |
+| 6 | O limite de um usuário não afeta outro | passou | APROVADO |
+| 7 | Administrador no plano gratuito e usuário Pro importam com o limite em 1; voltando ao gratuito, recusa | passou | APROVADO |
+| 8 | `GET /api/fragments` informa o limite real (número / `null`) | passou | APROVADO |
+| — | Mutações: sem trava na gravação, sem `FOR UPDATE`, admin com limite, texto sem pré-checagem, página sem checagem antes da busca, `<` no lugar de `<=`, tela com limite fixo → **7 de 7 pegas** | confirmado | APROVADO |
+| — | Suíte completa: Vitest 417 passam + 3 falhas esperadas; Playwright 23 ok, 7 pulados; `tsc`, `next build`, `env:check` OK | | APROVADO |
+
+| Campo | Informação |
+|---|---|
+| NÃO VERIFICADO | A aparência da barra nas Configurações (lógica testada pela API; tela não fotografada) e o áudio no limite (mesmo código das outras rotas; o teste não envia áudio) |
+| Riscos | Quem chegar a 500 precisa apagar fragmentos ou receber o plano Pro do administrador. Fragmentos antigos sem dono (`user_id NULL`) não contam para ninguém |
+| Status | APROVADO no código; deploy aguarda autorização |
+| Próxima tarefa | Fase 2 — 2.1 Novo logotipo |

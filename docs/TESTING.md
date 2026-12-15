@@ -57,5 +57,6 @@ Não é permitido apagar nem afrouxar um teste para uma implementação passar (
 ## Convenções
 
 - Dados de teste vêm só do seed sintético (`scripts/dev/db-seed.mjs`, ids `syn-`). Um teste que cria registros usa ids `syn-tmp-…` e os remove ao final, ou depende do reset da próxima rodada.
+- As cotas diárias (Tarefa 1.7) ficam desligadas no ambiente de teste (`QUOTA_DAILY_*=0` em `tests/setup/test-env.ts`), porque os testes rodam várias vezes por dia no mesmo banco; `rate-limits.test.ts` define os próprios valores.
 - Os arquivos de integração rodam em sequência (`fileParallelism: false`), porque compartilham o mesmo banco.
 - O `next build` também faz o typecheck de `tests/`, então erro de tipo num teste quebra o build.

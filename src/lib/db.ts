@@ -25,6 +25,11 @@ function createPool(): mysql.Pool {
     database,
     waitForConnections: true,
     connectionLimit:    10,
+    // Falha rápido em vez de enfileirar sem fim quando o banco não responde (Tarefa 1.7).
+    connectTimeout:     10_000,
+    queueLimit:         100,
+    enableKeepAlive:    true,
+    multipleStatements: false,
     charset:            'utf8mb4',
     timezone:           'Z',
   })

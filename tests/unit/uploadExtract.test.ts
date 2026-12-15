@@ -25,9 +25,9 @@ describe('limites configuráveis', () => {
     const l = getUploadLimits({ UPLOAD_MAX_BYTES: '1000', UPLOAD_MAX_PAGES: '3', UPLOAD_MAX_CHARS: 'abc', UPLOAD_MAX_FRAGMENTS: '-5' } as unknown as NodeJS.ProcessEnv)
     expect(l).toMatchObject({ maxBytes: 1000, maxPages: 3, maxChars: DEFAULT_UPLOAD_LIMITS.maxChars, maxFragments: DEFAULT_UPLOAD_LIMITS.maxFragments })
   })
-  it('não deixa o limite de bytes passar do que o proxy do Next entrega inteiro (10 MB)', () => {
+  it('não deixa o limite de bytes passar do que o proxy do Next e o nginx entregam inteiro (20 MB)', () => {
     const l = getUploadLimits({ UPLOAD_MAX_BYTES: String(50 * 1024 * 1024) } as unknown as NodeJS.ProcessEnv)
-    expect(l.maxBytes).toBeLessThan(10 * 1024 * 1024)
+    expect(l.maxBytes).toBeLessThan(20 * 1024 * 1024)
   })
 })
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { deleteConversation } from '@/lib/history'
 import { notFound, requestUserId, unauthenticated } from '@/lib/requestUser'
+import { logError } from '@/lib/safeLog'
 
 export const runtime = 'nodejs'
 
@@ -17,7 +18,7 @@ export async function DELETE(
     if (!(await deleteConversation(id, userId))) return notFound('Conversa')
     return NextResponse.json({ ok: true })
   } catch (err) {
-    console.error('[history] falha ao apagar:', err instanceof Error ? err.message : err)
+    logError('history', err, 'falha ao apagar:')
     return NextResponse.json({ error: 'Erro ao apagar a conversa' }, { status: 500 })
   }
 }

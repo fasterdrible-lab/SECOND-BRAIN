@@ -4,6 +4,7 @@
 // de senha e bloqueio imediato de usuário desativado (o Proxy confere a cada requisição).
 import type mysql from 'mysql2/promise'
 import type { NextRequest, NextResponse } from 'next/server'
+import { clientIp } from './clientIp'
 import { db } from './db'
 import { SESSION_TTL_SECONDS, signJWT, verifyJWT, type JWTPayload } from './jwt'
 
@@ -49,7 +50,9 @@ async function ensureTable(): Promise<void> {
 
 function clientInfo(req: NextRequest) {
   const h = req.headers
-  const ip = h.get('cf-connecting-ip') ?? h.get('x-real-ip') ?? h.get('x-forwarded-for')?.split(',')[0] ?? null
+  // Mesmo critério dos limites de requisição: CF-Connecting-IP só vale vindo do Cloudflare.
+  const real = clientIp(h)
+  const ip = real === 'desconhecido' ? null : real
   return {
     userAgent: h.get('user-agent')?.slice(0, 255) ?? null,
     ip: ip?.trim().slice(0, 64) || null,

@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/adminGuard'
 import { embedTexts, getEmbeddingConfig, LEGACY_EMBEDDING_MODEL } from '@/lib/embeddings'
 import { embeddingCoverage, listFragmentsMissingEmbedding, saveEmbeddings } from '@/lib/knowledge'
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit'
+import { logError } from '@/lib/safeLog'
 
 export const runtime = 'nodejs'
 
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
       const { vectors } = await embedTexts(pending.map((p) => p.text), cfg)
       indexed = await saveEmbeddings(cfg.model, pending.map((p, i) => ({ id: p.id, vector: vectors[i] })))
     } catch (err) {
-      console.error('[admin/embeddings] falha ao indexar:', err instanceof Error ? err.message : err)
+      logError('admin/embeddings', err, 'falha ao indexar:')
       return NextResponse.json({ error: 'Provedor de vetores indisponível. Tente de novo em instantes.' }, { status: 502 })
     }
   }

@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server'
 import { isJwtConfigured } from '@/lib/auth'
 import { getRegistrationMode, registerAccount } from '@/lib/registration'
 import { startSession } from '@/lib/sessions'
+import { clientIp } from '@/lib/clientIp'
+import { LIMITS } from '@/lib/limits'
+import { limitOrNull } from '@/lib/rateLimit'
+import { logError } from '@/lib/safeLog'
 
 export const runtime = 'nodejs'
 
@@ -14,13 +18,16 @@ export async function GET() {
     const { mode } = await getRegistrationMode()
     return NextResponse.json({ open: mode === 'open' }, { headers: { 'cache-control': 'no-store' } })
   } catch (err) {
-    console.error('[auth/register] status:', err instanceof Error ? err.message : err)
+    logError('auth/register', err, 'status:')
     return NextResponse.json({ error: 'Indisponível' }, { status: 503 })
   }
 }
 
 export async function POST(req: NextRequest) {
   try {
+    const { max, windowMs } = LIMITS.registerPerIp
+    const limited = limitOrNull(`register-ip:${clientIp(req.headers)}`, max, windowMs, 'Muitas tentativas de cadastro. Tente de novo mais tarde.')
+    if (limited) return limited
     if (!isJwtConfigured()) {
       return NextResponse.json({ error: 'Autenticação indisponível. Avise o administrador.' }, { status: 500 })
     }
@@ -69,7 +76,7 @@ export async function POST(req: NextRequest) {
     }
   } catch (err) {
     // Detalhe só no log; o cliente nunca recebe mensagem interna do banco.
-    console.error('[auth/register]', err instanceof Error ? err.message : err)
+    logError('auth/register', err)
     return NextResponse.json({ error: 'Não foi possível concluir o cadastro. Tente novamente.' }, { status: 500 })
   }
 }

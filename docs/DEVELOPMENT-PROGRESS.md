@@ -17,7 +17,8 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 1.4 Proteção contra SSRF | APROVADO (em produção desde 2026-12-14) | `6111e70` |
 | 1.5 Segurança de uploads (corrige B3) | APROVADO (em produção desde 2026-12-15) | `b4c3cd8` |
 | 1.6 Isolamento de dados (corrige B9) | APROVADO (em produção desde 2026-12-15) | `a8573a2` |
-| 1.7 Proteção de infraestrutura e custos | PENDENTE | — |
+| 1.7 Proteção de infraestrutura e custos | APROVADO no código (deploy aguarda autorização) | (este commit) |
+| 2.1 Novo logotipo (Fase 2; visual em `docs/design/nova-cara-v2.png`) | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
 
@@ -568,3 +569,68 @@ Pedido do proprietário (2026-12-14): "não tem opção da Groq" no painel de ch
 ## Referência visual da Fase 2
 
 Mockup aprovado pelo proprietário em 2026-12-15: [`docs/design/nova-cara-v2.png`](design/nova-cara-v2.png) (11 telas). Funções que aparecem nele e ainda não existem no backend (login Google, Diário, Revisão, Foto/OCR, importar conversas de IA, Captura rápida, notificações, status de estudo, favoritos, conexões, "Meu Assistente SB") só entram quando forem implementadas de verdade, nunca como botão sem função.
+
+---
+
+## 1.7 — Proteção de infraestrutura e custos
+
+| Campo | Informação |
+|---|---|
+| ID | 1.7 |
+| Objetivo | Limitar abuso (força bruta, spam, custo de IA), tratar falhas sem vazar detalhes, logs sem segredos, cabeçalhos de segurança, CSRF, cookies e HTTPS |
+| Situação inicial | Só `query` (30/min) e `ingest` (20/min) tinham limite, por usuário, em memória sem limpeza. **Login, cadastro, recuperação e troca de senha sem limite** (força bruta livre). Upload, URL, YouTube e áudio sem limite nem cota (o áudio custa transcrição paga). Nenhum cabeçalho de segurança; `X-Powered-By: Next.js` exposto. Chat e geração de tópicos sem tempo máximo. Login gravava o objeto de erro inteiro no log (erros do mysql2 trazem a consulta com o e-mail); três rotas devolviam a mensagem interna do erro ao navegador; `fragments`, `vault/export` e a leitura do `query` sem tratamento (o Next registraria o erro inteiro). Áudio "até 25 MB", mas o nginx corta em 20 MB e o proxy do Next em 10 MB (achado da 1.5). Login com e-mail inexistente respondia mais rápido que senha errada (dava para descobrir quem tem conta pelo tempo) |
+| Infraestrutura verificada (VPS, só leitura) | Visitante → **Cloudflare** → nginx (container `easysub-nginx-1`) → Next em `172.20.0.1:3001` (rede interna do Docker, não exposta); MySQL só em `127.0.0.1:3307`; firewall `ufw` libera só 22/80/443; http → https 301 no nginx; PM2 em **um processo** (fork). Nada foi alterado na VPS |
+| Arquivos criados | `src/lib/clientIp.ts`, `src/lib/limits.ts`, `src/lib/safeLog.ts`, `src/lib/usageQuota.ts`; testes `tests/unit/{rateLimit,clientIp,safeLog,tagger}.test.ts`, `tests/integration/{rate-limits,failures}.test.ts`, `tests/e2e/security.spec.ts` |
+| Arquivos modificados | `src/lib/rateLimit.ts` (reescrito), `src/proxy.ts`, `next.config.ts`, `src/lib/{db,sessions,auth,tagger,requestUser,uploadExtract,aiSettings,embeddings}.ts`, rotas `auth/{login,register,recover,profile,logout}`, `query`, `ingest`, `ingest/{url,youtube,audio}`, `upload`, `fragments`, `fragments/[id]`, `history`, `history/[id]`, `vault/{export,graph}`, `admin/{ai-settings,embeddings}`; `.env.example`; `scripts/dev/db-reset.mjs`; testes `registration`, `api-query`, `uploadExtract`; `tests/setup/test-env.ts`; `docs/TESTING.md` |
+| Dependências novas | nenhuma |
+
+### O que foi implementado
+
+| Item do prompt | Implementação |
+|---|---|
+| Rate limit de login | Só tentativas **erradas** contam: 10 por e-mail (de qualquer IP; maiúsculas não criam contador novo) e 20 por IP, em 15 min; acertar zera as falhas do e-mail. `Retry-After` exato. E-mail inexistente custa o mesmo tempo que senha errada (hash fictício) |
+| Rate limit de cadastro | 5 por hora por IP, antes de qualquer gravação. Recuperação de senha: idem. Troca de senha: 5 senhas atuais erradas por usuário em 15 min |
+| Rate limit de consultas | 30/min por usuário (já existia; agora com `Retry-After` real) |
+| Rate limit de importações | Texto colado 20/min; arquivo + URL + YouTube somados 20/min; áudio 5 a cada 10 min — por usuário |
+| IP real do visitante | `X-Real-IP` (posto pelo nginx, não forjável); `CF-Connecting-IP` só é aceito se a conexão veio de uma faixa oficial do Cloudflare (lista conferida em 2026-12-15). Conexão direta ao servidor com cabeçalho forjado não escapa do limite. As sessões passaram a usar o mesmo critério (antes confiavam em `CF-Connecting-IP` sem conferir) |
+| Avaliação de rate limit distribuído | **Não necessário hoje**: um único processo PM2 (fork), então a memória do processo é a fonte única. Registrado no código: se passar a cluster ou a mais de um servidor, os contadores precisam ir para MySQL/Redis. Memória limitada: chaves vencidas são removidas e há teto de 50 mil chaves (sob ataque com chaves novas, corta para 90%; um teste pegou que, sem essa folga, a limpeza rodava a cada requisição e travava o servidor) |
+| Controle de consumo de APIs | **Cota diária por usuário no banco** (`sb_usage_daily`, sobrevive a reinícios): 200 perguntas, 150 importações, 20 áudios (configuráveis; 0 = sem limite; administradores sem cota). Incremento atômico (`UPDATE … WHERE count < limite`): pedidos simultâneos não passam da cota. Dia no fuso de Brasília. A pergunta só conta quando a IA vai ser chamada |
+| Limites de processamento | Áudio: 19 MB, conferido pelo `Content-Length` antes de ler o corpo; `proxyClientMaxBodySize` = 20 MB (igual ao nginx), então nada chega cortado. Upload: teto configurável passou a 19,5 MB (padrão continua 8 MB) |
+| Timeouts | Chat: `QUERY_AI_TIMEOUT_MS` (55 s, dentro do `maxDuration` de 60 s), 1 nova tentativa. Tópicos: `TOPICS_TIMEOUT_MS` (15 s), sem tópicos se estourar. Banco: `connectTimeout` 10 s, fila máxima de 100 (falha rápida em vez de fila infinita). Já existiam: busca de URL 15 s, transcrição 110 s, embeddings 30 s, PDF 30 s |
+| Tratamento de erros | Rotas que devolviam a mensagem interna (texto, áudio, YouTube) e as sem tratamento (`fragments`, `vault/export`, `query`) respondem mensagem genérica; JSON inválido → 400 |
+| Logs seguros | `logError`/`logWarn`: só tipo, código, status e mensagem, mascarando chaves (OpenAI, Groq, Google), `Bearer`, JWT, `senha=`/`password:`, credenciais em URL de banco e e-mails; nunca o objeto de erro (SQL do mysql2, corpo da requisição do AI SDK). Todas as rotas e libs passaram a usá-lo |
+| Cabeçalhos de segurança | CSP (`default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `form-action 'self'`; `'unsafe-inline'` em script exigido pelo Next sem nonce; nada de `'unsafe-eval'` em produção), HSTS 1 ano (sem `includeSubDomains`: os subdomínios são de outros serviços), `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy` (microfone só no próprio site, para o ditado), COOP; API com `Cache-Control: no-store`; sem `X-Powered-By` |
+| Proteção CSRF | Cookie já era `SameSite=Strict`. Além disso, o Proxy recusa (403) POST/PUT/PATCH/DELETE em `/api` vindos de outra origem (`Origin` diferente do host, `Sec-Fetch-Site` cross-site/same-site, `Origin: null`), inclusive no login e no cadastro |
+| Cookies seguros | Já estavam: `HttpOnly`, `Secure` em produção, `SameSite=Strict`, `Path=/`. Agora verificados em teste (rota e navegador) |
+| Validação de HTTPS | nginx redireciona http → https (301, verificado); HSTS enviado pelo app. O Next não aceita conexão de fora da rede interna |
+| Configuração segura de banco | MySQL só em `127.0.0.1` (verificado); pool com `connectTimeout`, `queueLimit`, `keepAlive` e `multipleStatements: false` explícito. O usuário do banco do app tem `ALL` em `second_brain` (necessário para as migrações automáticas `CREATE TABLE IF NOT EXISTS`); reduzir exigiria migrações separadas — registrado |
+
+### Testes executados (2026-12-15)
+
+| # | Teste obrigatório | Onde | Resultado | Status |
+|---|---|---|---|---|
+| 1 | Requisições dentro do limite | unit (limitador, janela deslizante, `Retry-After`) + integração (login certo não conta, outro usuário/IP não é afetado, cota dentro do limite) | passou | APROVADO |
+| 2 | Excesso de requisições | integração: login por e-mail, por IP, com IP trocado, com maiúsculas, com `CF-Connecting-IP` forjado; cadastro; recuperação; troca de senha; texto; arquivo+URL somados; áudio; cota diária esgotada (nada salvo), simultânea (12 pedidos, cota 3 → exatamente 3), virada do dia | passou | APROVADO |
+| 3 | Falha de API | provedor de chat com erro → mensagem no stream; tópicos com HTTP 503 → importa sem tópicos | passou | APROVADO |
+| 4 | Falha de banco | 5 rotas com o banco recusando a credencial → 500 genérico; o Proxy com banco fora → 503 (já existia, `sessions-db-down`) | passou | APROVADO |
+| 5 | Timeout | provedor de chat que nunca responde → a rota desiste em ~0,3 s (limite reduzido no teste) e avisa; tópicos idem | passou | APROVADO |
+| 6 | Ausência de segredos em logs | unit (9 formatos de segredo; erro do mysql2 com SQL; erro do AI SDK com corpo e cabeçalhos) + integração (rotas com falha de banco: nem a resposta nem o log contêm senha, chave, e-mail ou SQL) | passou | APROVADO |
+| 7 | Validação dos cabeçalhos de segurança | e2e no build de produção: cabeçalhos em `/login`, `/register`, `/` e na API; uso real do app (todas as abas, grafo, upload) **sem nenhuma violação de CSP**; cookie `HttpOnly`/`Secure`/`Strict` e invisível ao JavaScript; POST de outra origem → 403 | passou | APROVADO |
+| 8 | Os testes pegam regressão | 13 mutações, todas pegas: login sem contar falha por e-mail (3 falhas), e-mail sem normalizar (1), confiar em CF forjado (2), CSRF desligado (6), cota sem trava atômica (3), admin com cota (1), cadastro sem limite (1), log sem máscara (17), chat sem timeout (1), tópicos sem timeout (1), `query` sem tratamento (1), áudio sem checar `Content-Length` (1), limitador desligado (9). E2e: CSP sem `'unsafe-inline'` → a violação é detectada | confirmado | APROVADO |
+| — | Suíte completa | Vitest 409 passam + 3 falhas esperadas; Playwright 23 ok, 7 pulados; `tsc`, `next build`, `env:check` OK | | APROVADO |
+
+### Achados
+
+| Achado | Situação |
+|---|---|
+| A tela mostra "X / 500 fragmentos" no plano gratuito, mas nenhuma rota aplica esse limite | **Decisão do proprietário**: aplicar o limite de 500 ou tirar o número da tela |
+| O limite por e-mail no login permite que alguém bloqueie o login de outra pessoa por 15 min errando a senha dela 10 vezes | aceito (troca comum: protege a senha contra força bruta); o administrador pode redefinir a senha |
+| Uma importação que falha depois de consumir a cota (ex.: banco fora) conta na cota do dia | aceito (cota folgada; evita duas idas ao banco por operação) |
+| Usuário do banco do app com `ALL` em `second_brain` | registrado; reduzir exige separar as migrações |
+
+| Campo | Informação |
+|---|---|
+| Testes não executados | Limites por IP no servidor real atrás do Cloudflare (o critério foi testado com cabeçalhos simulados; verificar após o deploy que "Sessões ativas" mostra o IP real) |
+| Riscos | A CSP pode bloquear algo não exercitado no e2e (o ditado por voz usa a API de fala do navegador, que a CSP não afeta). Usuários que importam muito podem encostar na cota diária (ajustável por variável) |
+| Status | APROVADO no código; deploy aguarda autorização |
+| Próxima tarefa | Fase 2 — 2.1 Novo logotipo (visual aprovado em `docs/design/nova-cara-v2.png`) |

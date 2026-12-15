@@ -11,6 +11,7 @@
 import { embedMany } from 'ai'
 import { createOpenAI } from '@ai-sdk/openai'
 import { getAiEnv } from './aiSettings'
+import { logWarn } from '@/lib/safeLog'
 
 type Env = Record<string, string | undefined>
 
@@ -178,7 +179,7 @@ export async function embedTextOrNull(
     const { model, vectors } = await embedTexts([text], cfg, 'query')
     return { model, vector: vectors[0] }
   } catch (err) {
-    console.warn(`[embeddings] falha em ${cfg.model}:`, err instanceof Error ? err.message : err)
+    logWarn(`embeddings`, err, `falha em ${cfg.model}:`)
     return null
   }
 }
@@ -188,7 +189,7 @@ export async function embedTextsOrEmpty(texts: string[], cfg: EmbeddingConfig = 
   try {
     return await embedTexts(texts, cfg)
   } catch (err) {
-    console.warn(`[embeddings] falha em ${cfg.model}:`, err instanceof Error ? err.message : err)
+    logWarn(`embeddings`, err, `falha em ${cfg.model}:`)
     return { model: cfg.model, vectors: texts.map(() => []) }
   }
 }

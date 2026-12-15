@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server'
-import { requestUserId, unauthenticated } from '@/lib/requestUser'
+import { requestUserId, requestUserRole, unauthenticated } from '@/lib/requestUser'
 import { NextResponse } from 'next/server'
 import { after } from 'next/server'
 import { streamText } from 'ai'
@@ -9,22 +9,46 @@ import { readKnowledge } from '@/lib/knowledge'
 import { saveConversation } from '@/lib/history'
 import { resolveChatProvider } from '@/lib/aiProviders'
 import { getAiEnv } from '@/lib/aiSettings'
-import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit'
+import { LIMITS } from '@/lib/limits'
+import { limitOrNull } from '@/lib/rateLimit'
+import { consumeQuota, quotaExceededResponse } from '@/lib/usageQuota'
+import { logError } from '@/lib/safeLog'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
 type ClientMessage = { role: string; content: string }
 
+function aiTimeoutMs(): number {
+  const n = Number(process.env.QUERY_AI_TIMEOUT_MS)
+  return Number.isInteger(n) && n > 0 ? n : 55_000
+}
+
 export async function POST(req: NextRequest) {
+  try {
+    return await answer(req)
+  } catch (err) {
+    // Falha antes do streaming (banco, provedor): mensagem genérica; detalhe mascarado no log.
+    logError('api/query', err)
+    return NextResponse.json({ error: 'Não foi possível responder agora. Tente novamente.' }, { status: 500 })
+  }
+}
+
+async function answer(req: NextRequest) {
   const userId = requestUserId(req)
   if (!userId) return unauthenticated()
 
-  if (!checkRateLimit(`query:${userId}`, 30, 60_000)) {
-    return rateLimitResponse()
+  const limited = limitOrNull(`query:${userId}`, LIMITS.queryPerUser.max, LIMITS.queryPerUser.windowMs)
+  if (limited) return limited
+  let body: { messages?: ClientMessage[]; provider?: string }
+  try {
+    body = await req.json()
+  } catch {
+    return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 })
   }
-  const { messages, provider } = await req.json() as { messages: ClientMessage[]; provider?: string }
-  const question = messages?.filter((m) => m.role === 'user').at(-1)?.content ?? ''
+  const { messages, provider } = body
+  const last = Array.isArray(messages) ? messages.filter((m) => m?.role === 'user').at(-1)?.content : ''
+  const question = typeof last === 'string' ? last : ''
 
   if (!question.trim()) {
     return NextResponse.json({ error: 'Pergunta vazia' }, { status: 400 })
@@ -65,6 +89,10 @@ export async function POST(req: NextRequest) {
     )
   }
 
+  // Cota diária: conta só quando a IA vai mesmo ser chamada (pergunta sem resultado não gasta).
+  const quota = await consumeQuota(userId, 'query', requestUserRole(req))
+  if (!quota.ok) return quotaExceededResponse('query', quota.limit)
+
   const context = relevant
     .map(
       (f, i) =>
@@ -74,6 +102,9 @@ export async function POST(req: NextRequest) {
 
   const result = streamText({
     model: chatProvider.model,
+    // Sem resposta do provedor, desiste antes do limite da rota (maxDuration 60 s).
+    abortSignal: AbortSignal.timeout(aiTimeoutMs()),
+    maxRetries: 1,
     system: `Você é o Second Brain do usuário — uma mente artificial pessoal que guarda e conecta conhecimento.
 
 Você tem acesso a fragmentos do que o usuário ensinou. Sua função é:
@@ -93,13 +124,13 @@ Responda em português, de forma clara e organizada. Use markdown para estrutura
       after(saveConversation(question, text, userId).catch(() => {}))
     },
     onError: ({ error }) => {
-      console.error('[api/query] streamText error', error)
+      logError('api/query', error, 'streamText:')
     },
   })
 
   return result.toDataStreamResponse({
     getErrorMessage: (error) => {
-      console.error('[api/query] stream response error', error)
+      logError('api/query', error, 'stream:')
       return `Falha ao gerar resposta com ${chatProvider.label}. Tente trocar de API.`
     },
   })

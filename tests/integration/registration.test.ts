@@ -1,5 +1,5 @@
 // Tarefa 1.3 — administração e cadastro pessoal, contra second_brain_test.
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type mysql from 'mysql2/promise'
 import { GET as registerStatus, POST as register } from '@/app/api/auth/register/route'
 import { POST as login } from '@/app/api/auth/login/route'
@@ -15,6 +15,7 @@ import { getRegistrationMode } from '@/lib/registration'
 import { db } from '@/lib/db'
 import { SEED_PASSWORD, TEST_JWT_SECRET } from '../setup/test-env'
 import { req, routeCtx, sessionCookie, USERS } from './helpers'
+import { _resetAllRateLimits } from '@/lib/rateLimit'
 
 const SENHA = 'Senha-Cadastro-123'
 const novo = (prefix: string) => `${prefix}.${Date.now()}.${Math.random().toString(36).slice(2, 7)}@example.test`
@@ -26,6 +27,8 @@ const setMode = async (mode: string | null) => {
 }
 
 afterEach(() => vi.unstubAllEnvs())
+// Estes testes medem o cadastro, não o limite por IP (Tarefa 1.7, testado em rate-limits.test.ts).
+beforeEach(() => _resetAllRateLimits())
 afterAll(async () => {
   await setMode(null)
   await db().execute("DELETE FROM sb_users WHERE email LIKE 'cad.%' OR email LIKE 'boot.%' OR email LIKE 'outro.%'")
@@ -163,9 +166,15 @@ describe('primeiro administrador (banco sem usuários)', () => {
   it('tentativas SIMULTÂNEAS: exatamente um administrador é criado', async () => {
     const dono = novo('boot')
     vi.stubEnv('ADMIN_BOOTSTRAP_EMAIL', dono.toUpperCase()) // comparação sem diferenciar maiúsculas
+    // Cada tentativa de um IP diferente (atacantes distintos): o que se mede aqui é a trava.
+    const de = (i: number, body: Record<string, unknown>) => {
+      const r = req('/api/auth/register', { method: 'POST', body })
+      r.headers.set('x-real-ip', `198.51.100.${i + 1}`)
+      return register(r)
+    }
     const pedidos = [
-      ...Array.from({ length: 4 }, () => cadastrar({ name: 'Dono', email: dono, password: SENHA })),
-      ...Array.from({ length: 4 }, () => cadastrar({ name: 'Intruso', email: novo('outro'), password: SENHA })),
+      ...Array.from({ length: 4 }, (_, i) => de(i, { name: 'Dono', email: dono, password: SENHA })),
+      ...Array.from({ length: 4 }, (_, i) => de(i + 4, { name: 'Intruso', email: novo('outro'), password: SENHA })),
     ]
     const res = await Promise.all(pedidos)
     expect(res.map((r) => r.status).filter((st) => st !== 200 && st !== 403)).toEqual([]) // sem erro 500 na corrida

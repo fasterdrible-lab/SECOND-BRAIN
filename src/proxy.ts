@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { IDENTITY_HEADERS } from '@/lib/requestUser'
 import { authenticateRequest } from '@/lib/sessions'
+import { logError } from '@/lib/safeLog'
 
 // Só o que funciona sem sessão. As demais rotas de /api/auth (me, profile, sessions) passam
 // pela guarda como qualquer outra.
@@ -10,8 +11,33 @@ const PUBLIC = [
   '/_next/', '/icons/', '/favicon', '/manifest.json', '/sw.js', '/logo.png',
 ]
 
+const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
+
+/**
+ * Navegadores mandam Sec-Fetch-Site e Origin em requisições que alteram dados. Sem nenhum dos dois
+ * (curl, scripts) a requisição segue: ela ainda precisa do cookie de sessão, que um site de
+ * terceiros não consegue anexar (SameSite=Strict).
+ */
+export function isSameOrigin(req: NextRequest): boolean {
+  const site = req.headers.get('sec-fetch-site')
+  if (site && site !== 'same-origin' && site !== 'none') return false
+  const origin = req.headers.get('origin')
+  if (!origin) return true
+  try {
+    return new URL(origin).host === (req.headers.get('host') ?? req.nextUrl.host)
+  } catch {
+    return false // "null" (iframe sandbox, arquivo local) ou lixo
+  }
+}
+
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
+
+  // CSRF (Tarefa 1.7): o cookie já é SameSite=Strict; além disso, requisição que altera dados
+  // vinda de outro site é recusada aqui, inclusive no login e no cadastro.
+  if (UNSAFE_METHODS.has(req.method) && pathname.startsWith('/api/') && !isSameOrigin(req)) {
+    return NextResponse.json({ error: 'Origem não permitida' }, { status: 403 })
+  }
 
   // Cabeçalhos de identidade só podem vir daqui: os que o cliente mandar são descartados,
   // inclusive nas rotas públicas.
@@ -27,7 +53,7 @@ export async function proxy(req: NextRequest) {
     session = await authenticateRequest(req)
   } catch (err) {
     // Banco fora do ar: nunca deixar passar sem conferir a sessão.
-    console.error('[proxy] falha ao validar sessão:', err instanceof Error ? err.message : err)
+    logError('proxy', err, 'falha ao validar sessão:')
     return unavailable(req)
   }
   if (!session) return deny(req)

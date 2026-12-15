@@ -6,13 +6,17 @@ import { req, USERS } from './helpers'
 
 // Captura o que a rota mandaria para a IA, para verificar o contexto montado.
 const sent: { prompt: unknown[] } = { prompt: [] }
-let mode: 'ok' | 'erro' = 'ok'
+let mode: 'ok' | 'erro' | 'trava' = 'ok'
 
 function mockModel() {
   return new MockLanguageModelV1({
-    doStream: async ({ prompt }) => {
+    doStream: async ({ prompt, abortSignal }) => {
       sent.prompt = prompt
       if (mode === 'erro') throw new Error('provedor indisponível (simulado)')
+      if (mode === 'trava') {
+        // Provedor que nunca responde: só termina quando a rota desiste (abortSignal).
+        await new Promise((_, reject) => abortSignal?.addEventListener('abort', () => reject(abortSignal.reason)))
+      }
       return {
         stream: simulateReadableStream({
           chunks: [
@@ -92,5 +96,16 @@ describe('POST /api/query (IA simulada)', () => {
     const body = await res.text()
     expect(body).toMatch(/^3:/m) // linha de erro do protocolo de dados do AI SDK
     expect(body).toContain('Falha ao gerar resposta com Mock')
+  })
+
+  it('Tarefa 1.7: provedor que não responde → a rota desiste no tempo máximo e avisa', async () => {
+    vi.stubEnv('QUERY_AI_TIMEOUT_MS', '300')
+    mode = 'trava'
+    const inicio = Date.now()
+    const res = await ask(USERS.alice.id, 'whisper')
+    const body = await res.text()
+    expect(Date.now() - inicio).toBeLessThan(5_000)
+    expect(body).toContain('Falha ao gerar resposta com Mock')
+    vi.unstubAllEnvs()
   })
 })

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requestUserId, unauthenticated } from '@/lib/requestUser'
+import { requestUserId, requestUserRole, unauthenticated } from '@/lib/requestUser'
+import { LIMITS } from '@/lib/limits'
+import { limitOrNull } from '@/lib/rateLimit'
+import { consumeQuota, quotaExceededResponse } from '@/lib/usageQuota'
+import { logError } from '@/lib/safeLog'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
 import { generateTopics } from '@/lib/tagger'
@@ -19,6 +23,8 @@ function fail(err: UploadError) {
 export async function POST(req: NextRequest) {
   const userId = requestUserId(req)
   if (!userId) return unauthenticated()
+  const limited = limitOrNull(`import:${userId}`, LIMITS.importPerUser.max, LIMITS.importPerUser.windowMs)
+  if (limited) return limited
   const limits = getUploadLimits()
 
   // Recusa cedo pelo cabeçalho, antes de ler o corpo para a memória.
@@ -42,6 +48,9 @@ export async function POST(req: NextRequest) {
 
     const upload = await prepareUpload(new Uint8Array(await file.arrayBuffer()), file.name, limits)
 
+    const quota = await consumeQuota(userId, 'import', requestUserRole(req))
+    if (!quota.ok) return quotaExceededResponse('import', quota.limit)
+
     const [emb, topics] = await Promise.all([
       embedTextsOrEmpty(upload.chunks),
       generateTopics(upload.chunks[0]),
@@ -64,7 +73,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ saved: fragments.length, fileName: upload.fileName, topics, pages: upload.pages })
   } catch (err) {
     if (err instanceof UploadError) return fail(err)
-    console.error('[upload] falha inesperada:', err instanceof Error ? err.message : err)
+    logError('upload', err, 'falha inesperada:')
     return NextResponse.json({ error: 'Erro ao processar o arquivo.' }, { status: 500 })
   }
 }

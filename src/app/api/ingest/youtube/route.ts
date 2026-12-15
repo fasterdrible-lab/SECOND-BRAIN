@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requestUserId, unauthenticated } from '@/lib/requestUser'
+import { requestUserId, requestUserRole, unauthenticated } from '@/lib/requestUser'
+import { LIMITS } from '@/lib/limits'
+import { limitOrNull } from '@/lib/rateLimit'
+import { consumeQuota, quotaExceededResponse } from '@/lib/usageQuota'
+import { logError } from '@/lib/safeLog'
 import { chunkText } from '@/lib/chunker'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
@@ -27,6 +31,8 @@ export async function POST(req: NextRequest) {
   try {
     const userId = requestUserId(req)
     if (!userId) return unauthenticated()
+    const limited = limitOrNull(`import:${userId}`, LIMITS.importPerUser.max, LIMITS.importPerUser.windowMs)
+    if (limited) return limited
     const body = await req.json() as { url?: string }
     const { url } = body
 
@@ -39,6 +45,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'URL do YouTube inválida' }, { status: 400 })
     }
 
+    const quota = await consumeQuota(userId, 'import', requestUserRole(req))
+    if (!quota.ok) return quotaExceededResponse('import', quota.limit)
+
     const wsUser = process.env.WEBSHARE_USER
     const wsPass = process.env.WEBSHARE_PASS
     // Without a proxy, YouTube blocks most cloud/datacenter IPs; a direct request only works locally.
@@ -49,8 +58,7 @@ export async function POST(req: NextRequest) {
       segments = await fetchYoutubeTranscript(videoId, { languages: LANGUAGES, proxy })
     } catch (err) {
       const code = err instanceof TranscriptError ? err.code : 'UNKNOWN'
-      const detail = err instanceof Error ? err.message : String(err)
-      console.error(`[ingest/youtube] ${code}:`, detail)
+      logError('ingest/youtube', err, `${code}:`)
       switch (code) {
         case 'NO_TRANSCRIPT': {
           const available = (err as TranscriptError).availableLanguages.join(', ')
@@ -112,8 +120,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ saved: fragments.length, videoId, topics })
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    console.error('[ingest/youtube]', msg)
-    return NextResponse.json({ error: msg }, { status: 500 })
+    logError('ingest/youtube', err)
+    return NextResponse.json({ error: 'Erro ao importar o vídeo. Tente novamente.' }, { status: 500 })
   }
 }

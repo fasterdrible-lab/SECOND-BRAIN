@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requestUserId, unauthenticated } from '@/lib/requestUser'
+import { logError } from '@/lib/safeLog'
 import { readKnowledgeLight } from '@/lib/knowledge'
 
 export const runtime = 'nodejs'
@@ -10,7 +11,13 @@ export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl
   const format = searchParams.get('format') ?? 'json'
 
-  const kb = await readKnowledgeLight(userId)
+  let kb
+  try {
+    kb = await readKnowledgeLight(userId)
+  } catch (err) {
+    logError('vault/export', err)
+    return NextResponse.json({ error: 'Erro ao exportar. Tente novamente.' }, { status: 500 })
+  }
   const { fragments } = kb
   const now = new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')
 

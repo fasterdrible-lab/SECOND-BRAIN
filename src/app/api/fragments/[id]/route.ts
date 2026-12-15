@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { deleteFragment } from '@/lib/knowledge'
 import { notFound, requestUserId, unauthenticated } from '@/lib/requestUser'
+import { logError } from '@/lib/safeLog'
 
 export const runtime = 'nodejs'
 
@@ -17,7 +18,7 @@ export async function DELETE(
     if (!(await deleteFragment(id, userId))) return notFound('Fragmento')
     return NextResponse.json({ ok: true })
   } catch (err) {
-    console.error('[fragments] falha ao apagar:', err instanceof Error ? err.message : err)
+    logError('fragments', err, 'falha ao apagar:')
     return NextResponse.json({ error: 'Erro ao apagar o fragmento' }, { status: 500 })
   }
 }

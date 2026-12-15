@@ -6,6 +6,7 @@ import type mysql from 'mysql2/promise'
 import { db } from './db'
 import { AI_PROVIDERS, getDefaultProviderId, getProviderConfig, isAiProviderId, type AiProviderId } from './aiProviders'
 import { decryptSecret, encryptSecret, isSecretBoxConfigured, maskSecret } from './secretBox'
+import { logError } from '@/lib/safeLog'
 
 type Env = Record<string, string | undefined>
 export type StoredSettings = Map<string, string>
@@ -87,7 +88,7 @@ async function loadMerged() {
     stored = await readStoredSettings()
   } catch (err) {
     // Banco fora do ar: segue com o env, mas sem guardar no cache.
-    console.error('[aiSettings] falha ao ler sb_settings; usando só variáveis de ambiente:', err instanceof Error ? err.message : err)
+    logError('aiSettings', err, 'falha ao ler sb_settings; usando só variáveis de ambiente:')
     return mergeAiEnv(process.env, new Map())
   }
   const value = mergeAiEnv(process.env, stored)

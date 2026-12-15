@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requestUserId, unauthenticated } from '@/lib/requestUser'
+import { requestUserId, requestUserRole, unauthenticated } from '@/lib/requestUser'
+import { LIMITS } from '@/lib/limits'
+import { limitOrNull } from '@/lib/rateLimit'
+import { consumeQuota, quotaExceededResponse } from '@/lib/usageQuota'
+import { logError } from '@/lib/safeLog'
 import { JSDOM } from 'jsdom'
 import { Readability } from '@mozilla/readability'
 import { chunkText } from '@/lib/chunker'
@@ -22,6 +26,8 @@ export async function POST(req: NextRequest) {
   try {
     const userId = requestUserId(req)
     if (!userId) return unauthenticated()
+    const limited = limitOrNull(`import:${userId}`, LIMITS.importPerUser.max, LIMITS.importPerUser.windowMs)
+    if (limited) return limited
     let body: { url?: unknown }
     try {
       body = await req.json()
@@ -32,6 +38,9 @@ export async function POST(req: NextRequest) {
     if (!url) {
       return NextResponse.json({ error: 'URL vazia' }, { status: 400 })
     }
+
+    const quota = await consumeQuota(userId, 'import', requestUserRole(req))
+    if (!quota.ok) return quotaExceededResponse('import', quota.limit)
 
     // Busca protegida contra SSRF: só endereços públicos, redirecionamentos validados, timeout e limite de tamanho.
     let html: string
@@ -90,7 +99,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ saved: fragments.length, title, topics })
   } catch (err) {
-    console.error('[ingest/url]', err instanceof Error ? err.message : err)
+    logError('ingest/url', err)
     return NextResponse.json({ error: 'Erro ao importar a página. Tente novamente.' }, { status: 500 })
   }
 }

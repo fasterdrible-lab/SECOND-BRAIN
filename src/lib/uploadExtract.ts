@@ -1,6 +1,7 @@
 // Extração segura de texto de arquivos enviados (Tarefa 1.5).
 // Tudo acontece em memória: nenhum arquivo temporário é gravado em disco, então não há o que limpar.
 import { chunkText } from '@/lib/chunker'
+import { logWarn } from '@/lib/safeLog'
 
 export interface UploadLimits {
   maxBytes: number
@@ -10,8 +11,8 @@ export interface UploadLimits {
   pdfTimeoutMs: number
 }
 
-// O proxy do Next 16 guarda no máximo 10 MB do corpo e corta o resto SEM erro
-// (proxyClientMaxBodySize). Por isso o padrão fica em 8 MB: acima disso o arquivo chegaria truncado.
+// O proxy do Next guarda no máximo proxyClientMaxBodySize (20 MB em next.config.ts, igual ao nginx)
+// e corta o resto SEM erro. O teto configurável fica abaixo disso; o padrão é 8 MB.
 export const DEFAULT_UPLOAD_LIMITS: UploadLimits = {
   maxBytes: 8 * 1024 * 1024,
   maxPages: 200,
@@ -19,7 +20,7 @@ export const DEFAULT_UPLOAD_LIMITS: UploadLimits = {
   maxFragments: 400,
   pdfTimeoutMs: 30_000,
 }
-const HARD_MAX_BYTES = 9.5 * 1024 * 1024
+const HARD_MAX_BYTES = 19.5 * 1024 * 1024
 
 function positiveInt(raw: string | undefined, fallback: number, max = Number.MAX_SAFE_INTEGER): number {
   const n = Number(raw)
@@ -156,8 +157,7 @@ export async function extractPdfText(bytes: Uint8Array, limits: UploadLimits): P
       throw new UploadError('ENCRYPTED', 'PDF protegido por senha. Remova a proteção e envie de novo.')
     }
     // Só o tipo e a mensagem (sem conteúdo do arquivo): distingue PDF ruim de falha do leitor.
-    const e = err as { name?: unknown; message?: unknown }
-    console.warn('[upload] PDF ilegível:', String(e?.name ?? 'Error'), String(e?.message ?? err).slice(0, 300))
+    logWarn('upload', err, 'PDF ilegível:')
     throw new UploadError('CORRUPTED', 'Não foi possível ler o PDF: o arquivo parece corrompido.')
   } finally {
     if (timer) clearTimeout(timer)

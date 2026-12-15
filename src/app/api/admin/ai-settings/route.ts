@@ -7,6 +7,7 @@ import {
   validateAiSettingsInput,
 } from '@/lib/aiSettings'
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit'
+import { logError } from '@/lib/safeLog'
 
 export const runtime = 'nodejs'
 
@@ -44,7 +45,7 @@ export async function PUT(req: NextRequest) {
         { status: 503 },
       )
     }
-    console.error('[admin/ai-settings] falha ao salvar:', err instanceof Error ? err.message : err)
+    logError('admin/ai-settings', err, 'falha ao salvar:')
     return NextResponse.json({ error: 'Não foi possível salvar as configurações' }, { status: 500 })
   }
 

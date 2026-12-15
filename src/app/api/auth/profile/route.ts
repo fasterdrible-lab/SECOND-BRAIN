@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getUserByEmail, getUserById, updateUserName, updateUserPassword, verifyPassword } from '@/lib/auth'
 import { authenticateRequest, refreshSessionCookie, revokeOtherSessions } from '@/lib/sessions'
+import { LIMITS } from '@/lib/limits'
+import { isRateLimited, rateLimitResponse, recordHit, resetRateLimit, retryAfterSeconds } from '@/lib/rateLimit'
 
 export const runtime = 'nodejs'
 
@@ -35,8 +37,17 @@ export async function PATCH(req: NextRequest) {
     const full = await getUserByEmail(session.user.email)
     if (!full || full.id !== userId) return NextResponse.json({ error: 'Usuário não encontrado' }, { status: 404 })
 
+    const key = `password-fail:${userId}`
+    const { max, windowMs } = LIMITS.passwordFailuresPerUser
+    if (isRateLimited(key, max, windowMs)) {
+      return rateLimitResponse(retryAfterSeconds(key, max, windowMs), 'Muitas tentativas com a senha atual errada. Aguarde alguns minutos.')
+    }
     const valid = await verifyPassword(body.currentPassword, full.passwordHash)
-    if (!valid) return NextResponse.json({ error: 'Senha atual incorreta' }, { status: 401 })
+    if (!valid) {
+      recordHit(key, windowMs)
+      return NextResponse.json({ error: 'Senha atual incorreta' }, { status: 401 })
+    }
+    resetRateLimit(key)
 
     await updateUserPassword(userId, body.newPassword)
     // Senha nova: todas as outras sessões (outros aparelhos) deixam de valer; esta continua.

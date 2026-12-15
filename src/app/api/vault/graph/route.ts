@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import type mysql from 'mysql2/promise'
 import { db } from '@/lib/db'
 import { requestUserId, unauthenticated } from '@/lib/requestUser'
+import { logError } from '@/lib/safeLog'
 
 export const runtime = 'nodejs'
 
@@ -52,7 +53,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ nodes, links })
   } catch (err) {
-    console.error('[graph] falha:', err instanceof Error ? err.message : err)
+    logError('graph', err, 'falha:')
     return NextResponse.json({ error: 'Erro ao gerar grafo' }, { status: 500 })
   }
 }

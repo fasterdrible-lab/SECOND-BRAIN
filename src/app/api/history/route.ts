@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { readHistory, clearHistory } from '@/lib/history'
 import { requestUserId, unauthenticated } from '@/lib/requestUser'
+import { logError } from '@/lib/safeLog'
 
 export const runtime = 'nodejs'
 
@@ -11,7 +12,7 @@ export async function GET(req: NextRequest) {
     const conversations = await readHistory(userId)
     return NextResponse.json({ conversations, total: conversations.length })
   } catch (err) {
-    console.error('[history] falha ao ler:', err instanceof Error ? err.message : err)
+    logError('history', err, 'falha ao ler:')
     return NextResponse.json({ error: 'Erro ao carregar o histórico' }, { status: 500 })
   }
 }
@@ -23,7 +24,7 @@ export async function DELETE(req: NextRequest) {
     await clearHistory(userId)
     return NextResponse.json({ ok: true })
   } catch (err) {
-    console.error('[history] falha ao limpar:', err instanceof Error ? err.message : err)
+    logError('history', err, 'falha ao limpar:')
     return NextResponse.json({ error: 'Erro ao limpar o histórico' }, { status: 500 })
   }
 }

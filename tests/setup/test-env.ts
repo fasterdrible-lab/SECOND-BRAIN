@@ -27,6 +27,11 @@ export function testEnv(): Record<string, string> {
     GROQ_API_KEY: '',
     WEBSHARE_USER: '',
     WEBSHARE_PASS: '',
+    // Cotas diárias desligadas: os testes rodam várias vezes por dia no mesmo banco. Os testes
+    // de cota (rate-limits.test.ts) definem os próprios valores.
+    QUOTA_DAILY_QUERIES: '0',
+    QUOTA_DAILY_IMPORTS: '0',
+    QUOTA_DAILY_AUDIO: '0',
   }
   assertIsolated(dbConfig(env as unknown as NodeJS.ProcessEnv))
   return env

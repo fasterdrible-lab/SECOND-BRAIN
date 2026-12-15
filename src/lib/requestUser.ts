@@ -10,6 +10,11 @@ export function requestUserId(req: NextRequest): string | null {
   return id ? id : null
 }
 
+/** Papel do usuário, lido do banco pelo Proxy a cada requisição. */
+export function requestUserRole(req: NextRequest): string | null {
+  return req.headers.get('x-user-role')
+}
+
 export function unauthenticated() {
   return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
 }

@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requestUserId, unauthenticated } from '@/lib/requestUser'
+import { requestUserId, requestUserRole, unauthenticated } from '@/lib/requestUser'
 import { chunkText } from '@/lib/chunker'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
 import { generateTopics } from '@/lib/tagger'
-import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit'
+import { LIMITS } from '@/lib/limits'
+import { limitOrNull } from '@/lib/rateLimit'
+import { consumeQuota, quotaExceededResponse } from '@/lib/usageQuota'
+import { logError } from '@/lib/safeLog'
 import type { Fragment } from '@/types/knowledge'
 
 export const runtime = 'nodejs'
@@ -15,9 +18,8 @@ export async function POST(req: NextRequest) {
   const userId = requestUserId(req)
   if (!userId) return unauthenticated()
 
-  if (!checkRateLimit(`ingest:${userId}`, 20, 60_000)) {
-    return rateLimitResponse()
-  }
+  const limited = limitOrNull(`ingest:${userId}`, LIMITS.ingestPerUser.max, LIMITS.ingestPerUser.windowMs)
+  if (limited) return limited
   const body = await req.json() as { text?: string; source?: string; sourceType?: Fragment['sourceType'] }
   const { text, source, sourceType } = body
 
@@ -29,6 +31,9 @@ export async function POST(req: NextRequest) {
   if (chunks.length === 0) {
     return NextResponse.json({ error: 'Texto muito curto para aprender' }, { status: 400 })
   }
+
+  const quota = await consumeQuota(userId, 'import', requestUserRole(req))
+  if (!quota.ok) return quotaExceededResponse('import', quota.limit)
 
   const [emb, topics] = await Promise.all([
     embedTextsOrEmpty(chunks),
@@ -50,8 +55,7 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ saved: fragments.length, topics })
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    console.error('[ingest]', msg)
-    return NextResponse.json({ error: msg }, { status: 500 })
+    logError('ingest', err)
+    return NextResponse.json({ error: 'Erro ao salvar. Tente novamente.' }, { status: 500 })
   }
 }

@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { requestUserId, unauthenticated } from '@/lib/requestUser'
+import { requestUserId, requestUserRole, unauthenticated } from '@/lib/requestUser'
+import { LIMITS } from '@/lib/limits'
+import { limitOrNull } from '@/lib/rateLimit'
+import { consumeQuota, quotaExceededResponse } from '@/lib/usageQuota'
+import { logError } from '@/lib/safeLog'
 import { chunkText } from '@/lib/chunker'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
@@ -12,7 +16,16 @@ export const runtime = 'nodejs'
 export const maxDuration = 120
 
 // Whisper (Groq e OpenAI) aceita até 25 MB
-const MAX_BYTES = 25 * 1024 * 1024
+// O nginx aceita no máximo 20 MB por requisição e o proxy do Next guarda até 20 MB
+// (proxyClientMaxBodySize em next.config.ts). Acima disso o áudio chegaria cortado.
+const MAX_BYTES = 19 * 1024 * 1024
+
+function tooBig(bytes: number) {
+  return NextResponse.json(
+    { error: `Arquivo muito grande. Máximo: 19 MB (enviado: ${(bytes / 1024 / 1024).toFixed(1)} MB)` },
+    { status: 413 },
+  )
+}
 
 const SUPPORTED = ['mp3', 'mp4', 'm4a', 'wav', 'webm', 'ogg', 'flac']
 
@@ -20,6 +33,13 @@ export async function POST(req: NextRequest) {
   try {
     const userId = requestUserId(req)
     if (!userId) return unauthenticated()
+    const limited = limitOrNull(`audio:${userId}`, LIMITS.audioPerUser.max, LIMITS.audioPerUser.windowMs)
+    if (limited) return limited
+
+    // Recusa cedo pelo cabeçalho, antes de ler o corpo para a memória.
+    const declared = Number(req.headers.get('content-length'))
+    if (Number.isFinite(declared) && declared > MAX_BYTES + 64 * 1024) return tooBig(declared)
+
     const formData = await req.formData()
     const file = formData.get('file') as File | null
 
@@ -35,17 +55,15 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    if (file.size > MAX_BYTES) {
-      return NextResponse.json(
-        { error: `Arquivo muito grande. Máximo: 25 MB (enviado: ${(file.size / 1024 / 1024).toFixed(1)} MB)` },
-        { status: 413 },
-      )
-    }
+    if (file.size > MAX_BYTES) return tooBig(file.size)
 
     const transcriber = chooseTranscriber(await getAiEnv())
     if (!transcriber) {
       return NextResponse.json({ error: 'Nenhuma chave para transcrever áudio. Cadastre a da Groq (ou da OpenAI) em Config → Chaves de API.' }, { status: 503 })
     }
+
+    const quota = await consumeQuota(userId, 'audio', requestUserRole(req))
+    if (!quota.ok) return quotaExceededResponse('audio', quota.limit)
 
     const audioFile = new File([await file.arrayBuffer()], file.name, { type: file.type || `audio/${ext}` })
     let text: string
@@ -53,7 +71,7 @@ export async function POST(req: NextRequest) {
       text = await transcribe(transcriber, audioFile)
     } catch (err) {
       if (err instanceof TranscriptionError) {
-        console.error('[ingest/audio]', err.message)
+        logError('ingest/audio', err)
         return NextResponse.json({ error: err.message }, { status: err.status })
       }
       throw err
@@ -95,8 +113,7 @@ export async function POST(req: NextRequest) {
       chars: text.length,
     })
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    console.error('[ingest/audio]', msg)
-    return NextResponse.json({ error: msg }, { status: 500 })
+    logError('ingest/audio', err)
+    return NextResponse.json({ error: 'Erro ao processar o áudio. Tente novamente.' }, { status: 500 })
   }
 }

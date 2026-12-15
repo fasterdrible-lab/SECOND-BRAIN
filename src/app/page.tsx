@@ -885,7 +885,7 @@ export default function Home() {
           <img
             src="/logo.png"
             alt="Second Brain"
-            style={{ width: 52, height: 52, borderRadius: 14, flexShrink: 0, display: 'block', boxShadow: '0 0 24px rgba(217,164,65,0.30), 0 0 48px rgba(217,164,65,0.10)' }}
+            style={{ width: 52, height: 52, borderRadius: '50%', flexShrink: 0, display: 'block', boxShadow: '0 0 24px rgba(217,164,65,0.30), 0 0 48px rgba(217,164,65,0.10)' }}
           />
           <div>
             <h1 style={{ fontSize: 17, fontWeight: 800, color: T.text, lineHeight: 1.15, letterSpacing: '-0.02em' }}>Second Brain</h1>
@@ -1384,7 +1384,7 @@ export default function Home() {
                 <img
                   src="/logo.png"
                   alt="Second Brain"
-                  style={{ width: 56, height: 56, borderRadius: 14, flexShrink: 0, display: 'block' }}
+                  style={{ width: 56, height: 56, borderRadius: '50%', flexShrink: 0, display: 'block' }}
                 />
                 <div>
                   <h3 style={{ fontSize: 15, fontWeight: 600, color: T.text }}>Second Brain</h3>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'second-brain-v1';
+const CACHE_NAME = 'second-brain-v2'; // v2: logotipo oficial (2.1)
 const STATIC_ASSETS = ['/', '/manifest.json', '/icons/icon-192x192.png', '/icons/icon-512x512.png'];
 
 self.addEventListener('install', (event) => {

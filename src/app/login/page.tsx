@@ -75,7 +75,8 @@ export default function LoginPage() {
             objectFit: 'contain',
             display: 'block',
             margin: '0 auto',
-            filter: 'drop-shadow(0 0 18px rgba(217,164,65,0.35)) drop-shadow(0 0 6px rgba(217,164,65,0.20))',
+            borderRadius: '50%', // emblema circular do logotipo oficial (2.1)
+            boxShadow: '0 0 24px rgba(217,164,65,0.35), 0 0 6px rgba(217,164,65,0.20)',
           }}
         />
         <div style={{

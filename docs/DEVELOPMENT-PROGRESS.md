@@ -19,7 +19,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 1.6 Isolamento de dados (corrige B9) | APROVADO (em produção desde 2026-12-15) | `a8573a2` |
 | 1.7 Proteção de infraestrutura e custos | APROVADO (em produção desde 2026-12-15) | `8fb13a2` |
 | Extra D — Limite de 500 fragmentos no plano gratuito (decisão do proprietário) | APROVADO (em produção desde 2026-12-15) | `04f2109` |
-| 2.1 Novo logotipo (Fase 2; visual em `docs/design/nova-cara-v2.png`) | PENDENTE | — |
+| 2.1 Novo logotipo (original em `docs/design/logo-oficial.png`) | APROVADO no código (deploy aguarda autorização) | (este commit) |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
 
@@ -702,3 +702,44 @@ Mockup aprovado pelo proprietário em 2026-12-15: [`docs/design/nova-cara-v2.png
 | Dados | 8 usuários, 158 fragmentos, 14 conversas (inalterados) |
 | NÃO VERIFICADO | tela de Configurações logada em produção (exige a sessão do proprietário) |
 | Rollback | versão anterior em `/root/sb-releases/20261215-135711` |
+
+---
+
+## 2.1 — Novo logotipo
+
+| Campo | Informação |
+|---|---|
+| ID | 2.1 |
+| Decisão do proprietário (2026-12-15) | O logotipo oficial é o monograma "SB" no círculo (arquivo `logo second brain.png`), e não o "S" que aparece no mockup das 11 telas |
+| Análise | O logotipo antigo (cérebro em moldura quadrada) estava no login, cadastro, cabeçalho, "Sobre", nos 8 ícones do app e no favicon. Em tamanho pequeno o texto do logotipo completo fica ilegível, então as telas usam só o emblema |
+
+### O que mudou
+
+| Arquivo | Mudança |
+|---|---|
+| `docs/design/logo-oficial.png` (novo) | Original do proprietário, sem alteração: fonte de todos os outros arquivos |
+| `public/logo.png` | Emblema 256×256 (101 KB), usado nas 4 telas |
+| `public/icons/*` | 8 tamanhos; o emblema ocupa 80% do quadrado para não ser cortado pelas máscaras do Android |
+| `src/app/favicon.ico` | 16, 32, 48 e 64 px, em RGBA (o Turbopack recusa ICO com PNG RGB; o primeiro build falhou por isso) |
+| `src/app/login`, `register`, `page.tsx` | Emblema em círculo (antes, canto quadrado preto aparecia no login) |
+| `public/manifest.json` | Cores da marca (`#080612` / `#D9A441`) no lugar do azul e roxo antigos |
+| `public/sw.js` | Cache `v2`, para os ícones antigos saírem dos navegadores |
+| `public/vercel.svg` | Removido: sobra do modelo inicial, sem uso (pedido anterior de retirar menções à Vercel) |
+| `scripts/dev/gerar-logo.py` (novo) | Recria os arquivos a partir do original. Só desenvolvimento, exige Pillow na máquina; nenhuma dependência nova no projeto |
+
+### Testes
+
+| # | Cenário | Resultado | Status |
+|---|---|---|---|
+| 1 | Arquivos servidos são os oficiais (hash de `logo.png`, ícones 192 e 512, favicon e do original) | passou (desktop e celular) | APROVADO |
+| 2 | Logotipo visível e carregado no login, no cadastro e no app logado | passou (desktop e celular) | APROVADO |
+| 3 | Manifesto com as cores da marca; 8 ícones com o tamanho declarado | passou (desktop e celular) | APROVADO |
+| 4 | Mutação: logotipo antigo de volta → o teste falha | confirmado | APROVADO |
+| 5 | Conferência visual por captura de tela: login e cabeçalho no desktop | conferido | APROVADO |
+| — | Suíte completa: Vitest 417 passam + 3 falhas esperadas; Playwright 29 ok, 7 pulados; `tsc` e `next build` OK | | APROVADO |
+
+| Campo | Informação |
+|---|---|
+| NÃO VERIFICADO | O ícone instalado na tela inicial de um celular real. Quem já instalou o app pode continuar vendo o ícone antigo até reinstalar (depende do sistema) |
+| Fora do escopo | O layout novo das telas (menu lateral, login em duas colunas, "SB / Èss Bí") fica para as próximas tarefas da Fase 2 |
+| Status | APROVADO no código; deploy aguarda autorização |

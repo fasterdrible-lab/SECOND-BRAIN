@@ -14,7 +14,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | Extra C — Groq no admin + transcrição de áudio pela Groq (portado do MeLembraAI) | APROVADO (em produção desde 2026-12-14) | `ef2e40c` |
 | 1.2 Sessões revogáveis | APROVADO (em produção desde 2026-12-14; login real a confirmar pelo dono) | `c96a999` |
 | 1.3 Administração e cadastro pessoal | APROVADO (em produção desde 2026-12-14) | `0ab0efd` |
-| 1.4 Proteção contra SSRF | APROVADO no código; deploy aguarda autorização | (ver seção) |
+| 1.4 Proteção contra SSRF | APROVADO (em produção desde 2026-12-14) | `6111e70` |
 | 1.5 Segurança de uploads | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
@@ -434,3 +434,12 @@ Pedido do proprietário (2026-12-14): "não tem opção da Groq" no painel de ch
 | Riscos | Sites em portas fora de 80/443 deixam de ser importáveis (intencional) |
 | Status | APROVADO no código; NÃO VERIFICADO em produção |
 | Próxima tarefa | 1.5 — Segurança de uploads |
+
+### Deploy da 1.4 — 2026-12-14 (autorizado pelo proprietário)
+
+| Item | Resultado |
+|---|---|
+| Antes | backup `/root/sb-db-backups/sb-prod-20261214-224949.sql.gz` (840 KB) |
+| Publicação | dry-run OK, depois `deploy.sh`: `REVISION` = `6111e70`; PM2 online; `/login` 200; `/api/ingest/url` sem sessão 401 |
+| Verificação na própria VPS (Node 22, o mesmo `safeFetch.ts`) | `https://example.com/` → 200; `http://172.20.0.1:3001/login`, `http://127.0.0.1:3333/health`, `http://77.42.30.4:3001/`, `http://api.seconbrain.com.br:3333/` → recusados (porta); `http://169.254.169.254/` → recusado (endereço). Arquivos temporários apagados |
+| Rollback | versão anterior em `/root/sb-releases/20261214-225056` |

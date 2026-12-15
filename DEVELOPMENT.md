@@ -77,8 +77,7 @@ src/
 │   └── search.ts                    # cosineSimilarity, rankFragments
 ├── proxy.ts                          # Auth (Node.js runtime — renomeado de middleware.ts no Next 16)
 └── types/
-    ├── knowledge.ts                 # Fragment, KnowledgeBase
-    └── pdf-parse.d.ts
+    └── knowledge.ts                 # Fragment, KnowledgeBase
 
 public/
 ├── manifest.json                    # PWA
@@ -273,8 +272,7 @@ C:\second-brain-app\
 │   │   ├── knowledge.ts          # Leitura/escrita do knowledge.json
 │   │   └── search.ts             # Similaridade coseno em memória
 │   └── types/
-│       ├── knowledge.ts          # Fragment, KnowledgeBase interfaces
-│       └── pdf-parse.d.ts        # Type declaration para pdf-parse
+│       └── knowledge.ts          # Fragment, KnowledgeBase interfaces
 ├── .env.local       → symlink → OneDrive\.secrets\.env.local
 ├── .env.example     # Template sem segredos
 └── DEVELOPMENT.md   # Este arquivo

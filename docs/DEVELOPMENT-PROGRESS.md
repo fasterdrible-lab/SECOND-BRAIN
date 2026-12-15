@@ -15,7 +15,8 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 1.2 Sessões revogáveis | APROVADO (em produção desde 2026-12-14; login real a confirmar pelo dono) | `c96a999` |
 | 1.3 Administração e cadastro pessoal | APROVADO (em produção desde 2026-12-14) | `0ab0efd` |
 | 1.4 Proteção contra SSRF | APROVADO (em produção desde 2026-12-14) | `6111e70` |
-| 1.5 Segurança de uploads | PENDENTE | — |
+| 1.5 Segurança de uploads (corrige B3) | APROVADO no código (deploy aguarda autorização) | (este commit) |
+| 1.6 Isolamento de dados | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
 
@@ -443,3 +444,52 @@ Pedido do proprietário (2026-12-14): "não tem opção da Groq" no painel de ch
 | Publicação | dry-run OK, depois `deploy.sh`: `REVISION` = `6111e70`; PM2 online; `/login` 200; `/api/ingest/url` sem sessão 401 |
 | Verificação na própria VPS (Node 22, o mesmo `safeFetch.ts`) | `https://example.com/` → 200; `http://172.20.0.1:3001/login`, `http://127.0.0.1:3333/health`, `http://77.42.30.4:3001/`, `http://api.seconbrain.com.br:3333/` → recusados (porta); `http://169.254.169.254/` → recusado (endereço). Arquivos temporários apagados |
 | Rollback | versão anterior em `/root/sb-releases/20261214-225056` |
+
+---
+
+## 1.5 — Segurança de uploads
+
+| Campo | Informação |
+|---|---|
+| ID | 1.5 |
+| Objetivo | Upload de .txt/.md/.pdf com limites, validação do conteúdo real e erros claros, sem derrubar o servidor |
+| Situação inicial | **Todo PDF falhava (B3)**: a rota chamava `pdf-parse` como função (API da v1), mas a v2 instalada exporta a classe `PDFParse`. Um stub local `src/types/pdf-parse.d.ts` com os tipos da v1 escondia o erro do compilador, e o `catch` mostrava "certifique-se de que não está criptografado". Sem limite de tamanho, páginas, texto ou fragmentos; extensão decidida só pelo nome; `.txt` binário era aceito; nome do arquivo gravado sem limpeza; erro inesperado virava 500 sem tratamento |
+| Arquivos analisados | `src/app/api/upload/route.ts`, `src/lib/chunker.ts`, `src/types/pdf-parse.d.ts`, tipos e exceções do `pdf-parse` 2.4.5, doc `proxyClientMaxBodySize` e `serverExternalPackages` do Next 16, `scripts/deploy.sh` |
+| Arquivos criados | `src/lib/uploadExtract.ts`, `tests/helpers/makePdf.ts` (gera PDFs válidos, com várias páginas ou protegidos, sem dependência), `tests/unit/uploadExtract.test.ts`, `tests/integration/api-upload.test.ts`, `tests/e2e/upload.spec.ts` |
+| Arquivos modificados | `src/app/api/upload/route.ts`, `next.config.ts`, `.env.example`, `AGENT.md` e `DEVELOPMENT.md` (árvore de pastas) |
+| Arquivo removido | `src/types/pdf-parse.d.ts` (tipos errados; agora valem os do próprio pacote) |
+| Implementação | Limites por variável de ambiente: `UPLOAD_MAX_BYTES` (8 MB), `UPLOAD_MAX_PAGES` (200), `UPLOAD_MAX_CHARS` (500 mil), `UPLOAD_MAX_FRAGMENTS` (400), `UPLOAD_PDF_TIMEOUT_MS` (30 s). Tamanho conferido pelo `Content-Length` **antes** de ler o corpo e de novo pelo tamanho do arquivo. Extensões: pdf, txt, md, markdown. Conteúdo real: PDF precisa ter `%PDF-` no 1º KB; texto não pode começar com assinatura binária (PDF, ZIP/DOCX, PNG, GIF, JPEG, EXE, ELF, GZIP, RAR, 7z, OLE) nem ter caracteres de controle; UTF-8 estrito, com volta para Windows-1252 (arquivos antigos do Bloco de Notas). PDF: `PDFParse` com `isEvalSupported: false`, lê só até o limite de páginas e recusa se o total passar dele, com tempo máximo e `destroy()` sempre; senha → 422 "protegido por senha"; estrutura inválida → 422 "corrompido"; a causa real vai para o log (tipo e mensagem, sem o conteúdo). Nome: só o nome-base, sem caracteres de controle nem de direção do texto, até 200 caracteres. Status: 413 (limites), 415 (formato ou extensão incompatível), 422 (corrompido, senha, tempo), 400 (vazio, envio inválido); erro inesperado → 500 genérico |
+| Arquivos temporários | Nenhum é criado: tudo acontece em memória (`arrayBuffer`), então não há o que limpar |
+| `next.config.ts` | `serverExternalPackages: ["pdf-parse"]`. Empacotado pelo Next, o pdf.js não acha o `pdf.worker.mjs` e **todo PDF falha no build de produção**, embora passe nos testes de rota. Achado pelo teste e2e; ver abaixo |
+| Por que 8 MB | O proxy do Next guarda no máximo 10 MB do corpo e corta o resto **sem erro** (`proxyClientMaxBodySize`). Acima disso o arquivo chegaria truncado; o limite configurável tem teto de 9,5 MB |
+| Dependências novas | nenhuma |
+
+### Testes executados (2026-12-14/15)
+
+| # | Teste obrigatório / extra | Onde | Resultado | Status |
+|---|---|---|---|---|
+| 1 | PDF válido (2 páginas; texto sem os marcadores "-- N of M --") | unit + integração (salva no banco com o nome do arquivo) + e2e no build de produção | passou | APROVADO |
+| 2 | TXT válido (UTF-8 com BOM; Latin-1) | unit + integração | passou | APROVADO |
+| 3 | Markdown válido | unit + integração | passou | APROVADO |
+| 4 | Arquivo corrompido; PDF protegido por senha | unit + integração (422, nada salvo) + e2e (mensagem na tela) | passou | APROVADO |
+| 5 | Acima do limite: pelo tamanho do arquivo; pelo `Content-Length` sem ler o corpo (`formData` nem é chamado); 9 MB e 12 MB no servidor real | unit + integração + e2e (413) | passou | APROVADO |
+| 6 | Formato não suportado (.png, .xlsx, .docx, sem extensão, `x.pdf.exe`) | unit + integração (415) | passou | APROVADO |
+| 7 | Extensão incompatível com o conteúdo: PDF como .txt, PNG como .md, ZIP/DOCX como .txt, EXE como .txt, binário com bytes nulos, texto como .pdf, PNG como .pdf | unit + integração (415, nada salvo) | passou | APROVADO |
+| 8 | Extras: limite de páginas, de texto e de fragmentos; vazio; nome com caminho (`../../etc/segredo.txt` → `segredo.txt`); corpo que não é multipart → 400; mensagens sem detalhe interno | unit + integração | passou | APROVADO |
+| 9 | PDF real (gerado pelo Chromium: fontes embutidas, streams comprimidos, acentos) | teste avulso, fora da suíte | 2 páginas, 4.272 caracteres, acentos preservados. O código antigo, com o mesmo PDF: `TypeError: default is not a function` (B3 reproduzido) | APROVADO |
+| 10 | Os testes pegam regressão | 10 mutações, todas pegas: sem assinaturas binárias (1 falha), sem checagem de controle (1), sem limite de páginas (2), sem checar `%PDF-` (3), senha tratada como corrompido (2), sem limite de texto (1), de fragmentos (1), de bytes (1), sem checagem do `Content-Length` (1), sem limpar o nome (2). Sem o `serverExternalPackages`, o e2e do PDF falha nos dois aparelhos | confirmado | APROVADO |
+| — | Suíte completa | Vitest 309 passam + 4 falhas esperadas; Playwright 18 ok (inclui as 2 falhas esperadas B11), 6 pulados; `tsc`, `next build`, `env:check` OK. ESLint segue BLOQUEADO pelo problema já registrado na auditoria (plugin incompatível com o ESLint 10) | | APROVADO |
+
+### Achados novos
+
+| Achado | Situação |
+|---|---|
+| O áudio (`/api/ingest/audio`) aceita até 25 MB, mas o proxy entrega no máximo 10 MB: um áudio entre 10 e 25 MB chega truncado e a transcrição falha ou sai incompleta | NÃO corrigido nesta tarefa (fora do escopo). Opções: baixar o limite do áudio para ~9,5 MB ou subir `proxyClientMaxBodySize` (custa memória por requisição). Proposto para a Tarefa 1.7 |
+| O stub `src/types/pdf-parse.d.ts` mascarava a quebra do B3 no `tsc` | corrigido (arquivo removido) |
+
+| Campo | Informação |
+|---|---|
+| Testes não executados | PDF escaneado (só imagem): recusado como "sem texto legível", mas sem OCR; não testado com um arquivo real. Tempo máximo do PDF: o leitor roda na mesma thread, então um PDF que trave a CPU não é interrompido no meio de uma página; o limite de páginas e de bytes reduz esse risco |
+| Riscos | Arquivos acima de 8 MB, que antes eram aceitos (e PDFs, que sempre falhavam), agora recebem 413. TXT em codificações que não sejam UTF-8 nem Windows-1252 podem sair com acentos trocados |
+| Status | APROVADO no código; deploy aguarda autorização |
+| Próxima tarefa | 1.6 — Isolamento de dados |

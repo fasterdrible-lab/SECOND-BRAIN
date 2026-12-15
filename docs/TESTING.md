@@ -51,6 +51,8 @@ Testes de bugs já confirmados ficam marcados como **falha esperada**: `it.fails
 | B10 — chunker gera pedaço de 1501 caracteres | `unit/chunker.test.ts` | Tarefa 4.2 |
 | B11 — página mais larga que a tela no celular | `e2e/navigation.spec.ts` (2, só no projeto `mobile`) | Tarefas 2.4 / 12.1 |
 
+PDFs de teste são gerados por `tests/helpers/makePdf.ts` (válidos, com várias páginas ou protegidos por senha), sem arquivo binário no repositório.
+
 Não é permitido apagar nem afrouxar um teste para uma implementação passar (regra 17).
 
 ## Convenções

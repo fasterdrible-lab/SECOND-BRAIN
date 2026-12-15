@@ -100,8 +100,7 @@ _repo_SECOND-BRAIN/
     │   ├── tagger.ts       # generateTopics() via DeepSeek
     │   └── aiProviders.ts  # Registry e resolução de provider
     └── types/
-        ├── knowledge.ts    # Fragment, KnowledgeBase
-        └── pdf-parse.d.ts  # Type stub
+        └── knowledge.ts    # Fragment, KnowledgeBase
 ```
 
 ---

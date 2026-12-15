@@ -1,71 +1,68 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { chunkText } from '@/lib/chunker'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
 import { generateTopics } from '@/lib/tagger'
+import { getUploadLimits, prepareUpload, tooLarge, UPLOAD_ERROR_STATUS, UploadError } from '@/lib/uploadExtract'
 import type { Fragment } from '@/types/knowledge'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
+// Folga para os cabeçalhos do multipart (boundary, nome do campo, tipo).
+const MULTIPART_OVERHEAD = 64 * 1024
+
+function fail(err: UploadError) {
+  return NextResponse.json({ error: err.message }, { status: UPLOAD_ERROR_STATUS[err.code] })
+}
+
 export async function POST(req: NextRequest) {
   const userId = req.headers.get('x-user-id') ?? ''
-  const formData = await req.formData()
-  const file = formData.get('file') as File | null
+  const limits = getUploadLimits()
 
-  if (!file) {
-    return NextResponse.json({ error: 'Arquivo não encontrado' }, { status: 400 })
+  // Recusa cedo pelo cabeçalho, antes de ler o corpo para a memória.
+  const declared = Number(req.headers.get('content-length'))
+  if (Number.isFinite(declared) && declared > limits.maxBytes + MULTIPART_OVERHEAD) {
+    return fail(tooLarge(limits))
   }
 
-  const fileName = file.name
-  const ext = fileName.split('.').pop()?.toLowerCase()
-  let text = ''
-
-  if (ext === 'txt' || ext === 'md') {
-    text = await file.text()
-  } else if (ext === 'pdf') {
+  try {
+    let file: File | null
     try {
-      const buffer = Buffer.from(await file.arrayBuffer())
-      // Dynamic import para evitar problemas de bundle
-      const pdfParse = (await import('pdf-parse')).default
-      const data = await pdfParse(buffer)
-      text = data.text
+      const value = (await req.formData()).get('file')
+      file = value instanceof File ? value : null
     } catch {
-      return NextResponse.json({ error: 'Erro ao ler PDF. Certifique-se de que não está criptografado.' }, { status: 422 })
+      return NextResponse.json({ error: 'Envio inválido. Tente novamente.' }, { status: 400 })
     }
-  } else {
-    return NextResponse.json(
-      { error: 'Formato não suportado. Use .txt, .md ou .pdf' },
-      { status: 400 },
-    )
+    if (!file) {
+      return NextResponse.json({ error: 'Arquivo não encontrado' }, { status: 400 })
+    }
+    if (file.size > limits.maxBytes) return fail(tooLarge(limits))
+
+    const upload = await prepareUpload(new Uint8Array(await file.arrayBuffer()), file.name, limits)
+
+    const [emb, topics] = await Promise.all([
+      embedTextsOrEmpty(upload.chunks),
+      generateTopics(upload.chunks[0]),
+    ])
+
+    const createdAt = new Date().toISOString()
+    const fragments: Fragment[] = upload.chunks.map((chunk, i) => ({
+      id: crypto.randomUUID(),
+      text: chunk,
+      source: upload.fileName,
+      sourceType: 'file',
+      embedding: emb.vectors[i] ?? [],
+      embeddingModel: emb.model,
+      createdAt,
+      topics,
+    }))
+
+    await saveFragments(fragments, userId)
+
+    return NextResponse.json({ saved: fragments.length, fileName: upload.fileName, topics, pages: upload.pages })
+  } catch (err) {
+    if (err instanceof UploadError) return fail(err)
+    console.error('[upload] falha inesperada:', err instanceof Error ? err.message : err)
+    return NextResponse.json({ error: 'Erro ao processar o arquivo.' }, { status: 500 })
   }
-
-  if (!text.trim()) {
-    return NextResponse.json({ error: 'Arquivo vazio ou sem texto legível' }, { status: 400 })
-  }
-
-  const chunks = chunkText(text)
-  if (chunks.length === 0) {
-    return NextResponse.json({ error: 'Arquivo sem conteúdo suficiente' }, { status: 400 })
-  }
-
-  const [emb, topics] = await Promise.all([
-    embedTextsOrEmpty(chunks),
-    generateTopics(chunks[0]),
-  ])
-
-  const fragments: Fragment[] = chunks.map((chunk, i) => ({
-    id: crypto.randomUUID(),
-    text: chunk,
-    source: fileName,
-    sourceType: 'file',
-    embedding: emb.vectors[i] ?? [],
-    embeddingModel: emb.model,
-    createdAt: new Date().toISOString(),
-    topics,
-  }))
-
-  await saveFragments(fragments, userId)
-
-  return NextResponse.json({ saved: fragments.length, fileName, topics })
 }

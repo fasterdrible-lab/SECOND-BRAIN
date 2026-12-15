@@ -12,8 +12,8 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | Extra A — Chaves de API no admin (pedido do proprietário; antecipa parte da 11.1 e corrige B5) | APROVADO no código (produção depende do `AI_SETTINGS_KEY`, ver abaixo) | `cf6d98a` |
 | Extra B — Vetores locais via Ollama (pedido do proprietário; antecipa 4.3, portado do SALEIA) | APROVADO (em produção desde 2026-12-14) | `7e4e75a`, `88ea2bf` |
 | Extra C — Groq no admin + transcrição de áudio pela Groq (portado do MeLembraAI) | APROVADO (em produção desde 2026-12-14) | `ef2e40c` |
-| 1.2 Sessões revogáveis | APROVADO no código; deploy aguarda autorização | (ver seção) |
-| 1.3 Administração e cadastro pessoal | APROVADO no código; deploy aguarda autorização | (ver seção) |
+| 1.2 Sessões revogáveis | APROVADO (em produção desde 2026-12-14; login real a confirmar pelo dono) | `c96a999` |
+| 1.3 Administração e cadastro pessoal | APROVADO (em produção desde 2026-12-14) | `0ab0efd` |
 | 1.4 Proteção contra SSRF | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
@@ -383,3 +383,14 @@ Pedido do proprietário (2026-12-14): "não tem opção da Groq" no painel de ch
 | Riscos | Instalação nova sem `ADMIN_BOOTSTRAP_EMAIL` não aceita cadastro nenhum até configurar (intencional). Produção já tem admin: nada muda lá até o dono fechar o cadastro no painel |
 | Status | APROVADO no código; NÃO VERIFICADO em produção |
 | Próxima tarefa | 1.4 — Proteção contra SSRF |
+
+### Deploy das Tarefas 1.2 e 1.3 — 2026-12-14 (autorizado pelo proprietário)
+
+| Item | Resultado |
+|---|---|
+| Antes | backup `/root/sb-db-backups/sb-prod-20261214-223453.sql.gz` (840 KB); `.env.local` não foi alterado |
+| Publicação | dry-run OK, depois `deploy.sh`: `REVISION` = `0ab0efd`; PM2 online |
+| Verificação | `/login` e `/register` 200; `/` sem sessão → 307 para `/login`; `/api/fragments`, `/api/auth/me`, `/api/auth/sessions`, `/api/admin/registration` sem sessão → 401; `GET /api/auth/register` → `{"open":true}` (cadastro segue aberto, como antes); https 200; dados iguais (1 admin, 6 ativos, 1 pendente; 158 fragmentos; 13 conversas); nenhum erro novo no log |
+| Efeito esperado | todos os tokens anteriores (sem `sid`) deixaram de valer: cada usuário entra de novo uma vez |
+| NÃO VERIFICADO | login real em produção e o card "Sessões ativas" (exigem a senha do dono) |
+| Rollback | versão anterior em `/root/sb-releases/20261214-223546` |

@@ -15,7 +15,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 1.2 Sessões revogáveis | APROVADO (em produção desde 2026-12-14; login real a confirmar pelo dono) | `c96a999` |
 | 1.3 Administração e cadastro pessoal | APROVADO (em produção desde 2026-12-14) | `0ab0efd` |
 | 1.4 Proteção contra SSRF | APROVADO (em produção desde 2026-12-14) | `6111e70` |
-| 1.5 Segurança de uploads (corrige B3) | APROVADO no código (deploy aguarda autorização) | (este commit) |
+| 1.5 Segurança de uploads (corrige B3) | APROVADO (em produção desde 2026-12-15) | `b4c3cd8` |
 | 1.6 Isolamento de dados | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
@@ -491,5 +491,15 @@ Pedido do proprietário (2026-12-14): "não tem opção da Groq" no painel de ch
 |---|---|
 | Testes não executados | PDF escaneado (só imagem): recusado como "sem texto legível", mas sem OCR; não testado com um arquivo real. Tempo máximo do PDF: o leitor roda na mesma thread, então um PDF que trave a CPU não é interrompido no meio de uma página; o limite de páginas e de bytes reduz esse risco |
 | Riscos | Arquivos acima de 8 MB, que antes eram aceitos (e PDFs, que sempre falhavam), agora recebem 413. TXT em codificações que não sejam UTF-8 nem Windows-1252 podem sair com acentos trocados |
-| Status | APROVADO no código; deploy aguarda autorização |
+| Status | APROVADO (em produção desde 2026-12-15) |
 | Próxima tarefa | 1.6 — Isolamento de dados |
+
+### Deploy da 1.5 — 2026-12-15 (autorizado pelo proprietário)
+
+| Item | Resultado |
+|---|---|
+| Antes | backup `/root/sb-db-backups/sb-prod-20261215-005006.sql.gz` (840 KB) |
+| Publicação | dry-run OK, depois `deploy.sh`: `REVISION` = `b4c3cd8`; PM2 online; `https://seconbrain.com.br/login` 200; `/api/upload` sem sessão 401 |
+| Verificação na VPS | o build não copiou o `pdf.worker` para os chunks (pdf-parse carregado de `node_modules`); um PDF lido no servidor com o `pdf-parse` instalado → 1 página, texto correto. Arquivo de teste apagado |
+| NÃO VERIFICADO | upload real pela tela em produção (exige sessão do proprietário) |
+| Rollback | versão anterior em `/root/sb-releases/20261215-005101` |

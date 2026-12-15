@@ -18,7 +18,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 1.5 Segurança de uploads (corrige B3) | APROVADO (em produção desde 2026-12-15) | `b4c3cd8` |
 | 1.6 Isolamento de dados (corrige B9) | APROVADO (em produção desde 2026-12-15) | `a8573a2` |
 | 1.7 Proteção de infraestrutura e custos | APROVADO (em produção desde 2026-12-15) | `8fb13a2` |
-| Extra D — Limite de 500 fragmentos no plano gratuito (decisão do proprietário) | APROVADO no código (deploy aguarda autorização) | (este commit) |
+| Extra D — Limite de 500 fragmentos no plano gratuito (decisão do proprietário) | APROVADO (em produção desde 2026-12-15) | `04f2109` |
 | 2.1 Novo logotipo (Fase 2; visual em `docs/design/nova-cara-v2.png`) | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
@@ -689,5 +689,16 @@ Mockup aprovado pelo proprietário em 2026-12-15: [`docs/design/nova-cara-v2.png
 |---|---|
 | NÃO VERIFICADO | A aparência da barra nas Configurações (lógica testada pela API; tela não fotografada) e o áudio no limite (mesmo código das outras rotas; o teste não envia áudio) |
 | Riscos | Quem chegar a 500 precisa apagar fragmentos ou receber o plano Pro do administrador. Fragmentos antigos sem dono (`user_id NULL`) não contam para ninguém |
-| Status | APROVADO no código; deploy aguarda autorização |
+| Status | APROVADO (em produção desde 2026-12-15) |
 | Próxima tarefa | Fase 2 — 2.1 Novo logotipo |
+
+### Deploy do Extra D — 2026-12-15 (autorizado pelo proprietário)
+
+| Item | Resultado |
+|---|---|
+| Antes | backup `/root/sb-db-backups/sb-prod-20261215-135628.sql.gz` (840 KB) |
+| Publicação | dry-run OK, depois `deploy.sh`: `REVISION` = `04f2109`; PM2 online |
+| Verificação (https) | cabeçalhos de segurança presentes; POST de outra origem → 403; rotas de dados sem sessão → 401; identidade forjada → 401 |
+| Dados | 8 usuários, 158 fragmentos, 14 conversas (inalterados) |
+| NÃO VERIFICADO | tela de Configurações logada em produção (exige a sessão do proprietário) |
+| Rollback | versão anterior em `/root/sb-releases/20261215-135711` |

@@ -14,7 +14,8 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | Extra C — Groq no admin + transcrição de áudio pela Groq (portado do MeLembraAI) | APROVADO (em produção desde 2026-12-14) | `ef2e40c` |
 | 1.2 Sessões revogáveis | APROVADO (em produção desde 2026-12-14; login real a confirmar pelo dono) | `c96a999` |
 | 1.3 Administração e cadastro pessoal | APROVADO (em produção desde 2026-12-14) | `0ab0efd` |
-| 1.4 Proteção contra SSRF | PENDENTE | — |
+| 1.4 Proteção contra SSRF | APROVADO no código; deploy aguarda autorização | (ver seção) |
+| 1.5 Segurança de uploads | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
 
@@ -394,3 +395,42 @@ Pedido do proprietário (2026-12-14): "não tem opção da Groq" no painel de ch
 | Efeito esperado | todos os tokens anteriores (sem `sid`) deixaram de valer: cada usuário entra de novo uma vez |
 | NÃO VERIFICADO | login real em produção e o card "Sessões ativas" (exigem a senha do dono) |
 | Rollback | versão anterior em `/root/sb-releases/20261214-223546` |
+
+---
+
+## 1.4 — Proteção contra SSRF
+
+| Campo | Informação |
+|---|---|
+| ID | 1.4 |
+| Objetivo | Impedir que a importação de URL seja usada para acessar a rede interna, serviços locais ou metadados da infraestrutura |
+| Situação inicial | `ingest/url` fazia `fetch` de qualquer http/https: `localhost`, a rede do Docker (`172.20.0.1`, onde rodam os apps da VPS), `169.254.169.254`, IPs em decimal/hex/octal e redirecionamentos para qualquer lugar; sem limite de tamanho; mensagens de erro internas iam para a tela |
+| Arquivos analisados | `src/app/api/ingest/url/route.ts`, `src/lib/youtubeTranscript.ts` (só acessa domínios do YouTube: fora do escopo) |
+| Arquivos criados | `src/lib/safeFetch.ts`, `tests/unit/safeFetch.test.ts`, `tests/integration/api-ingest-url.test.ts` |
+| Arquivos modificados | `src/app/api/ingest/url/route.ts` |
+| Implementação | Só http/https, portas 80/443, sem usuário:senha. DNS resolvido e **todos** os IPs precisam ser públicos (`net.BlockList`: loopback, privadas, CGNAT, link-local/metadados, multicast, reservados, documentação, IPv6 local/ULA/link-local, NAT64, 6to4, IPv4 embutido em IPv6); nomes `localhost`, `*.localhost`, `*.internal`, `*.local` recusados. A conexão usa o IP já validado (`lookup` fixado) — DNS rebinding não escapa. Redirecionamentos seguidos à mão (máx. 5), cada um revalidado. Timeout total 15 s; limite de 5 MB contado **depois** de descomprimir (gzip/deflate/br); só `text/html`, `application/xhtml+xml`, `text/plain`; charset respeitado. Erros com códigos e mensagens prontas (400/413/415/422/502/504), sem detalhe interno. JSDOM segue sem baixar recursos nem executar scripts |
+| Restrição de saída de rede | Não aplicada no sistema (a VPS é compartilhada; firewall de saída afetaria os outros apps). A proteção fica na aplicação |
+| Dependências novas | nenhuma (`node:http/https/dns/net/zlib`) |
+
+### Testes executados (2026-12-14)
+
+| # | Teste obrigatório / extra | Onde | Resultado | Status |
+|---|---|---|---|---|
+| 1 | URL pública válida (UTF-8, latin1, gzip, redirecionamento permitido) | unit, servidor HTTP local real | passou | APROVADO |
+| 2 | URL inválida: texto, ftp, file, javascript, credenciais, portas 22 e 3306 | unit + integração | passou | APROVADO |
+| 3 | Destino privado bloqueado: 15 formas (127.0.0.1, localhost, 10/8, 172.20.0.1, 192.168, 169.254.169.254, metadata.google.internal, [::1], [::ffff:127.0.0.1], 2130706433, 0x7f.1, 0177.0.0.1, 0.0.0.0, *.local), sem nenhuma conexão; nome que resolve para IP interno; nome com IP público + interno | unit + integração (rota responde 400 e nada é salvo) | passou | APROVADO |
+| 4 | Redirecionamento proibido: para metadados, para rede privada (o 1º salto acontece, o destino não), para ftp; em excesso | unit | passou | APROVADO |
+| 5 | Resposta excessivamente grande: Content-Length, sem Content-Length (corte em streaming), bomba de compressão | unit | passou | APROVADO |
+| 6 | Timeout: servidor que não responde → TIMEOUT em < 2 s com limite de 300 ms | unit | passou | APROVADO |
+| 7 | Erro de DNS: resolvedor falha; `nao-existe.invalid` real | unit + integração (422) | passou | APROVADO |
+| 8 | Extras: conteúdo não-texto (PDF) → 415; 404 → 422; 37 endereços na tabela público/bloqueado | unit | passou | APROVADO |
+| 9 | Os testes pegam regressão | mutações: (a) todo IP público → 39 falham; (b) redirecionamento sem revalidar → 1 falha; (c) sem limite no conteúdo → 2 falham. Restaurado | confirmado | APROVADO |
+| 10 | Sites reais (manual, fora da suíte) | example.com (http e https) OK; pt.wikipedia.org 200, 401 mil caracteres; `localtest.me` (DNS público que aponta para 127.0.0.1) → recusado | passou | APROVADO |
+| — | Suíte completa | Vitest 263 passam + 4 falhas esperadas; Playwright 15 ok, 5 pulados, 2 falhas esperadas B11; `tsc`, `next build`, `env:check` OK | | APROVADO |
+
+| Campo | Informação |
+|---|---|
+| Testes não executados | Redirecionamento real de um site público para IP interno (o httpbin respondeu 403 antes); coberto pelo servidor local |
+| Riscos | Sites em portas fora de 80/443 deixam de ser importáveis (intencional) |
+| Status | APROVADO no código; NÃO VERIFICADO em produção |
+| Próxima tarefa | 1.5 — Segurança de uploads |

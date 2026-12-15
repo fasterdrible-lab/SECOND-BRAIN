@@ -5,59 +5,56 @@ import { chunkText } from '@/lib/chunker'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
 import { generateTopics } from '@/lib/tagger'
+import { safeFetchText, SafeFetchError, type SafeFetchErrorCode } from '@/lib/safeFetch'
 import type { Fragment } from '@/types/knowledge'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
 
+const STATUS: Record<SafeFetchErrorCode, number> = {
+  INVALID_URL: 400, PROTOCOL: 400, PORT: 400, CREDENTIALS: 400, BLOCKED_ADDRESS: 400,
+  DNS: 422, TOO_MANY_REDIRECTS: 422, HTTP: 422, CONTENT_TYPE: 415, TOO_LARGE: 413,
+  TIMEOUT: 504, NETWORK: 502,
+}
+
 export async function POST(req: NextRequest) {
   try {
     const userId = req.headers.get('x-user-id') ?? ''
-    const body = await req.json() as { url?: string }
-    const { url } = body
-
-    if (!url?.trim()) {
+    let body: { url?: unknown }
+    try {
+      body = await req.json()
+    } catch {
+      return NextResponse.json({ error: 'Dados inválidos' }, { status: 400 })
+    }
+    const url = typeof body.url === 'string' ? body.url.trim() : ''
+    if (!url) {
       return NextResponse.json({ error: 'URL vazia' }, { status: 400 })
     }
 
-    let parsedUrl: URL
-    try {
-      parsedUrl = new URL(url)
-    } catch {
-      return NextResponse.json({ error: 'URL inválida' }, { status: 400 })
-    }
-
-    if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
-      return NextResponse.json({ error: 'Apenas URLs http/https são permitidas' }, { status: 400 })
-    }
-
-    // Fetch the page
+    // Busca protegida contra SSRF: só endereços públicos, redirecionamentos validados, timeout e limite de tamanho.
     let html: string
+    let finalUrl: string
     try {
-      const response = await fetch(url, {
-        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SecondBrainBot/1.0)' },
-        signal: AbortSignal.timeout(15000),
-      })
-      if (!response.ok) {
-        return NextResponse.json(
-          { error: `Servidor retornou ${response.status} ao acessar a URL` },
-          { status: 422 },
-        )
-      }
-      html = await response.text()
+      const page = await safeFetchText(url)
+      html = page.text
+      finalUrl = page.url
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err)
-      return NextResponse.json({ error: `Erro ao acessar a URL: ${msg}` }, { status: 422 })
+      if (err instanceof SafeFetchError) {
+        console.warn('[ingest/url] recusado:', err.code)
+        return NextResponse.json({ error: err.message }, { status: STATUS[err.code] })
+      }
+      throw err
     }
+    const parsedUrl = new URL(finalUrl)
 
-    // Parse readable content
-    const dom = new JSDOM(html, { url })
+    // Parse readable content (JSDOM não baixa recursos nem executa scripts por padrão)
+    const dom = new JSDOM(html, { url: finalUrl })
     const reader = new Readability(dom.window.document)
     const article = reader.parse()
 
     const text = article?.textContent?.trim() ?? ''
     const title = article?.title?.trim() ?? parsedUrl.hostname
-    const source = title || url
+    const source = title || finalUrl
 
     if (!text || text.length < 100) {
       return NextResponse.json(
@@ -91,8 +88,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ saved: fragments.length, title, topics })
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err)
-    console.error('[ingest/url]', msg)
-    return NextResponse.json({ error: msg }, { status: 500 })
+    console.error('[ingest/url]', err instanceof Error ? err.message : err)
+    return NextResponse.json({ error: 'Erro ao importar a página. Tente novamente.' }, { status: 500 })
   }
 }

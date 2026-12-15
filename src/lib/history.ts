@@ -52,9 +52,11 @@ export async function readHistory(userId: string, limit = 100): Promise<Conversa
   }))
 }
 
-export async function deleteConversation(id: string, userId: string): Promise<void> {
+/** Apaga só se a conversa for do usuário. Devolve false se não existe ou é de outro. */
+export async function deleteConversation(id: string, userId: string): Promise<boolean> {
   await withTable()
-  await db().execute('DELETE FROM sb_conversations WHERE id = ? AND user_id = ?', [id, userId])
+  const [res] = await db().execute<mysql.ResultSetHeader>('DELETE FROM sb_conversations WHERE id = ? AND user_id = ?', [id, userId])
+  return res.affectedRows > 0
 }
 
 export async function clearHistory(userId: string): Promise<void> {

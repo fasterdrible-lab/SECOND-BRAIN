@@ -1,28 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
-import mysql from 'mysql2/promise'
+import type mysql from 'mysql2/promise'
+import { db } from '@/lib/db'
+import { requestUserId, unauthenticated } from '@/lib/requestUser'
 
-function getPool() {
-  return mysql.createPool({
-    host:     process.env.MYSQL_HOST     || '177.104.186.227',
-    port:     Number(process.env.MYSQL_PORT || 3306),
-    user:     process.env.MYSQL_USER     || 'fast5342_AV3D',
-    password: process.env.MYSQL_PASSWORD || '',
-    database: process.env.MYSQL_DATABASE || 'fast5342_AV3D',
-    waitForConnections: true,
-    connectionLimit: 5,
-    charset: 'utf8mb4',
-  })
-}
+export const runtime = 'nodejs'
 
-let pool: mysql.Pool | null = null
-function db(): mysql.Pool {
-  if (!pool) pool = getPool()
-  return pool
-}
-
+// Usa o pool compartilhado (lib/db): antes havia um pool próprio com host e usuário de outro
+// sistema embutidos como padrão.
 export async function GET(req: NextRequest) {
   try {
-    const userId = req.headers.get('x-user-id') ?? ''
+    const userId = requestUserId(req)
+    if (!userId) return unauthenticated()
     const [rows] = await db().query<mysql.RowDataPacket[]>(
       'SELECT topics FROM sb_fragments WHERE topics IS NOT NULL AND user_id = ?',
       [userId]
@@ -64,7 +52,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ nodes, links })
   } catch (err) {
-    console.error('graph error', err)
+    console.error('[graph] falha:', err instanceof Error ? err.message : err)
     return NextResponse.json({ error: 'Erro ao gerar grafo' }, { status: 500 })
   }
 }

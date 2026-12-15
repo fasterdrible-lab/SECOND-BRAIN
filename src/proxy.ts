@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { IDENTITY_HEADERS } from '@/lib/requestUser'
 import { authenticateRequest } from '@/lib/sessions'
 
 // Só o que funciona sem sessão. As demais rotas de /api/auth (me, profile, sessions) passam
@@ -12,8 +13,13 @@ const PUBLIC = [
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
 
+  // Cabeçalhos de identidade só podem vir daqui: os que o cliente mandar são descartados,
+  // inclusive nas rotas públicas.
+  const headers = new Headers(req.headers)
+  for (const h of IDENTITY_HEADERS) headers.delete(h)
+
   // Public paths — no auth needed
-  if (PUBLIC.some((p) => pathname.startsWith(p))) return NextResponse.next()
+  if (PUBLIC.some((p) => pathname.startsWith(p))) return NextResponse.next({ request: { headers } })
 
   // Assinatura do token (sem JWT_SECRET válido, nada passa) + sessão viva no banco + usuário ativo.
   let session
@@ -27,7 +33,6 @@ export async function proxy(req: NextRequest) {
   if (!session) return deny(req)
 
   // Identidade injetada para as rotas; papel e plano vêm do banco (não do token).
-  const headers = new Headers(req.headers)
   headers.set('x-user-id', session.user.id)
   headers.set('x-session-id', session.sid)
   headers.set('x-user-plan', session.user.plan)

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requestUserId, unauthenticated } from '@/lib/requestUser'
 import { JSDOM } from 'jsdom'
 import { Readability } from '@mozilla/readability'
 import { chunkText } from '@/lib/chunker'
@@ -19,7 +20,8 @@ const STATUS: Record<SafeFetchErrorCode, number> = {
 
 export async function POST(req: NextRequest) {
   try {
-    const userId = req.headers.get('x-user-id') ?? ''
+    const userId = requestUserId(req)
+    if (!userId) return unauthenticated()
     let body: { url?: unknown }
     try {
       body = await req.json()

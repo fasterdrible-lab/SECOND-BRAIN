@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requestUserId, unauthenticated } from '@/lib/requestUser'
 import { readKnowledgeLight } from '@/lib/knowledge'
 
 export const runtime = 'nodejs'
 
 export async function GET(req: NextRequest) {
-  const userId = req.headers.get('x-user-id') ?? ''
+  const userId = requestUserId(req)
+  if (!userId) return unauthenticated()
   const { searchParams } = req.nextUrl
   const format = searchParams.get('format') ?? 'json'
 

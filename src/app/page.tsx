@@ -649,7 +649,7 @@ export default function Home() {
     if (!window.confirm(`Excluir permanentemente ${user.name}?`)) return
     setUserActionId(user.id); setUsersMsg(null)
     try {
-      const res = await fetch(`/api/admin/users/${user.id}`, { method: 'DELETE', headers: { 'x-user-id': currentUser?.id ?? '' } })
+      const res = await fetch(`/api/admin/users/${user.id}`, { method: 'DELETE' })
       const d = await res.json() as { error?: string }
       if (res.ok) { setUsersMsg({ type: 'success', text: 'Usuario excluido.' }); await loadManagedUsers() }
       else setUsersMsg({ type: 'error', text: d.error ?? 'Nao foi possivel excluir' })

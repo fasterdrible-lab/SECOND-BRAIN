@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requestUserId, unauthenticated } from '@/lib/requestUser'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
 import { generateTopics } from '@/lib/tagger'
@@ -16,7 +17,8 @@ function fail(err: UploadError) {
 }
 
 export async function POST(req: NextRequest) {
-  const userId = req.headers.get('x-user-id') ?? ''
+  const userId = requestUserId(req)
+  if (!userId) return unauthenticated()
   const limits = getUploadLimits()
 
   // Recusa cedo pelo cabeçalho, antes de ler o corpo para a memória.

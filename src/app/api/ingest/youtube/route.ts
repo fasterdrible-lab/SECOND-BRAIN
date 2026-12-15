@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requestUserId, unauthenticated } from '@/lib/requestUser'
 import { chunkText } from '@/lib/chunker'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
@@ -24,7 +25,8 @@ function extractVideoId(input: string): string | null {
 
 export async function POST(req: NextRequest) {
   try {
-    const userId = req.headers.get('x-user-id') ?? ''
+    const userId = requestUserId(req)
+    if (!userId) return unauthenticated()
     const body = await req.json() as { url?: string }
     const { url } = body
 

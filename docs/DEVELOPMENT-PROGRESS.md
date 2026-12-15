@@ -16,7 +16,8 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 1.3 Administração e cadastro pessoal | APROVADO (em produção desde 2026-12-14) | `0ab0efd` |
 | 1.4 Proteção contra SSRF | APROVADO (em produção desde 2026-12-14) | `6111e70` |
 | 1.5 Segurança de uploads (corrige B3) | APROVADO (em produção desde 2026-12-15) | `b4c3cd8` |
-| 1.6 Isolamento de dados | PENDENTE | — |
+| 1.6 Isolamento de dados (corrige B9) | APROVADO no código (deploy aguarda autorização) | (este commit) |
+| 1.7 Proteção de infraestrutura e custos | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
 
@@ -503,3 +504,50 @@ Pedido do proprietário (2026-12-14): "não tem opção da Groq" no painel de ch
 | Verificação na VPS | o build não copiou o `pdf.worker` para os chunks (pdf-parse carregado de `node_modules`); um PDF lido no servidor com o `pdf-parse` instalado → 1 página, texto correto. Arquivo de teste apagado |
 | NÃO VERIFICADO | upload real pela tela em produção (exige sessão do proprietário) |
 | Rollback | versão anterior em `/root/sb-releases/20261215-005101` |
+
+---
+
+## 1.6 — Isolamento de dados
+
+| Campo | Informação |
+|---|---|
+| ID | 1.6 |
+| Objetivo | Nenhum usuário consulta, altera, exporta ou apaga dados de outro; toda operação usa a identidade validada pelo servidor |
+| Situação inicial | As consultas já filtravam por `user_id` e o Proxy sobrescrevia `x-user-id` nas rotas protegidas. Pontos fracos: (1) **B9**: apagar fragmento alheio respondia `{"ok":true}` (não apagava); idem para conversa; (2) as rotas usavam `x-user-id ?? ''`: sem o cabeçalho, consultavam e gravavam como usuário vazio em vez de recusar; (3) nas rotas públicas o Proxy repassava `x-user-id`/`x-user-role` enviados pelo cliente; (4) o upsert de fragmentos (`ON DUPLICATE KEY UPDATE text`) sobrescreveria o texto de um fragmento de outro usuário se o id colidisse, e gravaria o vetor nele; (5) `vault/graph` tinha pool MySQL próprio com host e usuário de outro sistema embutidos como padrão (já na auditoria); (6) a tela mandava `x-user-id` do navegador ao apagar usuário (inofensivo, mas enganoso) |
+| Rotas auditadas | `fragments` (GET/DELETE), `fragments/[id]`, `history` (GET/DELETE), `history/[id]`, `vault/export`, `vault/graph`, `query`, `ingest`, `ingest/url`, `ingest/youtube`, `ingest/audio`, `upload`, `auth/me`, `auth/profile`, `auth/sessions`, `auth/sessions/[id]`, `admin/*` (operam sobre outros usuários por definição; exigem admin ativo conferido no banco), `ai/providers` (não lê dados de usuário), `auth/login`/`register`/`recover`/`logout` (públicas) |
+| Arquivos criados | `src/lib/requestUser.ts`, `tests/integration/isolation.test.ts` |
+| Arquivos modificados | `src/proxy.ts`, `src/lib/knowledge.ts`, `src/lib/history.ts`, as 12 rotas de dados acima, `src/app/page.tsx`, `tests/integration/api-auth.test.ts` (B9 vira teste normal), `tests/integration/api-query.test.ts`, `docs/TESTING.md` |
+| Implementação | `requestUserId()` lê a identidade injetada pelo Proxy; sem ela, **401** (nunca usuário vazio). O Proxy descarta `x-user-id`, `x-session-id`, `x-user-role` e `x-user-plan` vindos do cliente em **todas** as rotas, inclusive as públicas. `deleteFragment`/`deleteConversation` devolvem se apagaram; a rota responde **404** para registro alheio, com a mesma mensagem de um inexistente (não revela que existe). Upsert: o texto só muda se o dono for o mesmo, e o vetor só é gravado se o fragmento com aquele id for do usuário. Grafo usa o pool compartilhado (`lib/db`), sem padrões embutidos. Erros 500 das rotas de histórico/fragmentos deixam de devolver a mensagem interna |
+| Dados de produção | Nenhuma alteração. Leitura de conferência: 35 fragmentos órfãos com `user_id NULL` (não alcançáveis por `user_id = ''` nem por nenhum usuário), 0 com dono vazio, 0 com dono inexistente, 0 conversas sem dono |
+| Dependências novas | nenhuma |
+
+### Testes executados (2026-12-15) — dois usuários sintéticos (Alice e Bob) + um temporário (Carol) para os testes destrutivos
+
+| # | Teste obrigatório | Resultado | Status |
+|---|---|---|---|
+| 1 | Leitura: cada um lista só os próprios fragmentos; órfãos para ninguém | passou | APROVADO |
+| 2 | Criação: o que Bob cria (texto e arquivo) fica com Bob; pelo Proxy, `x-user-id` forjado não muda o dono; em rota pública o cabeçalho forjado (inclusive `x-user-role: admin`) é removido | passou | APROVADO |
+| 3 | Atualização: Bob gravando com o id de um fragmento da Alice não altera o texto nem grava vetor nele; perfil com o id da Alice no corpo altera só o Bob | passou | APROVADO |
+| 4 | Exclusão: fragmento e conversa da Alice apagados pelo Bob → 404 e continuam; o dono apaga os seus → 200; "apagar tudo" só afeta quem pediu; Bob não encerra sessão da Alice nem a vê na lista | passou | APROVADO |
+| 5 | Exportação (JSON e Markdown): só os dados do Bob | passou | APROVADO |
+| 6 | Busca: o conjunto pesquisado (coluna legada e vetores por modelo) é só do usuário; pela rota `/api/query` (IA simulada), Bob perguntando sobre conteúdo da Alice não recebe nada dela no contexto | passou | APROVADO |
+| 7 | Histórico: só as próprias conversas | passou | APROVADO |
+| 8 | Grafo: só os tópicos dos próprios fragmentos; tópico comum aos dois conta só a ocorrência do usuário | passou | APROVADO |
+| 9 | Sem identidade: 11 rotas chamadas sem o cabeçalho → 401, nada lido, nada gravado com dono vazio | passou | APROVADO |
+| 10 | Os testes pegam regressão | mutações, todas pegas: grafo sem filtro (1 falha), Proxy sem limpar cabeçalhos (1), exclusão de fragmento sempre "ok" (2), de conversa (1), upsert sobrescrevendo (1), vetor gravado sem conferir o dono (1), leitura sem filtro (19), histórico sem filtro (3), "apagar tudo" atingindo outro usuário (17), guarda de 401 desligada (10 de 11; a 11ª rota, sessões, tem guarda própria), busca da rota de consulta sem filtro (1). Uma mutação equivalente (`?? ''`) não muda o comportamento e foi descartada | confirmado | APROVADO |
+| — | Suíte completa | Vitest 337 passam + 3 falhas esperadas (B9 saiu da lista: agora é teste normal); Playwright 18 ok, 6 pulados; `tsc`, `next build` OK | | APROVADO |
+
+**Nenhum vazamento entre usuários foi encontrado.** O B9 não vazava dados (o registro alheio nunca foi apagado), mas respondia sucesso.
+
+### Achados novos
+
+| Achado | Situação |
+|---|---|
+| A tela ignora o status ao apagar fragmento ou conversa: mesmo com erro 500, o item some da lista (volta ao recarregar) | não corrigido (comportamento de interface, Fase 2) |
+
+| Campo | Informação |
+|---|---|
+| Testes não executados | Isolamento pela tela com dois navegadores (coberto pelas rotas e pelo Proxy; o e2e de sessões já usa dois contextos) |
+| Riscos | Chamadas que antes "davam certo" sem apagar (registro alheio ou inexistente) agora recebem 404; a tela já tolera isso |
+| Status | APROVADO no código; deploy aguarda autorização |
+| Próxima tarefa | 1.7 — Proteção de infraestrutura e custos |

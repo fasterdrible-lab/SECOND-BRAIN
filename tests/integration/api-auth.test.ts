@@ -145,8 +145,8 @@ describe('rotas protegidas (isolamento)', () => {
     expect(d.fragments.every((f: { id: string }) => f.id.startsWith('syn-frag-b'))).toBe(true)
   })
 
-  // BUG B9: apagar fragmento de outro usuário não apaga (correto), mas responde {"ok":true}.
-  it.fails('B9: DELETE de fragmento alheio deve responder 404, não sucesso', async () => {
+  // B9 (corrigido na Tarefa 1.6): antes respondia {"ok":true} sem apagar.
+  it('B9: DELETE de fragmento alheio responde 404, não sucesso', async () => {
     const res = await fragmentDelete(req('/api/fragments/syn-frag-a1', { method: 'DELETE', userId: USERS.bob.id }), routeCtx('syn-frag-a1'))
     expect(res.status).toBe(404)
   })

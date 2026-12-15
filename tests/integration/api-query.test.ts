@@ -67,6 +67,14 @@ describe('POST /api/query (IA simulada)', () => {
     expect(texto).not.toContain('PRIVADO do Bob')
   })
 
+  it('Tarefa 1.6: Bob perguntando exatamente sobre conteúdo da Alice não recebe nada dela', async () => {
+    await (await ask(USERS.bob.id, 'receita de pão de fermentação natural com levain e suculentas')).text()
+    const texto = JSON.stringify(sent.prompt)
+    // Trechos que só existem nos fragmentos da Alice (a pergunta não os contém).
+    for (const daAlice of ['350 ml de água', 'substrato', 'apodrecimento', 'Vosk', 'Livro sintético']) expect(texto).not.toContain(daAlice)
+    expect(texto).toContain('Fragmentos relevantes') // a busca rodou e montou contexto (só do Bob)
+  })
+
   it('pergunta vazia → 400 sem chamar a IA', async () => {
     const res = await ask(USERS.alice.id, '   ')
     expect(res.status).toBe(400)

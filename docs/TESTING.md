@@ -47,7 +47,6 @@ Testes de bugs já confirmados ficam marcados como **falha esperada**: `it.fails
 |---|---|---|
 | B4 — busca devolve fragmentos com nota 0 | `unit/search.test.ts` (2) | Tarefa 4.4 |
 | B5 — `AI_CHAT_PROVIDER` ignorado | `unit/aiProviders.test.ts` | Tarefa 5.5 |
-| B9 — DELETE de registro alheio responde sucesso | `integration/api-auth.test.ts` | Tarefa 1.6 |
 | B10 — chunker gera pedaço de 1501 caracteres | `unit/chunker.test.ts` | Tarefa 4.2 |
 | B11 — página mais larga que a tela no celular | `e2e/navigation.spec.ts` (2, só no projeto `mobile`) | Tarefas 2.4 / 12.1 |
 

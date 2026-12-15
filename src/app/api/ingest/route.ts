@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requestUserId, unauthenticated } from '@/lib/requestUser'
 import { chunkText } from '@/lib/chunker'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
@@ -11,7 +12,8 @@ export const maxDuration = 60
 
 export async function POST(req: NextRequest) {
   try {
-  const userId = req.headers.get('x-user-id') ?? ''
+  const userId = requestUserId(req)
+  if (!userId) return unauthenticated()
 
   if (!checkRateLimit(`ingest:${userId}`, 20, 60_000)) {
     return rateLimitResponse()

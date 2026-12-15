@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server'
+import { requestUserId, unauthenticated } from '@/lib/requestUser'
 import { NextResponse } from 'next/server'
 import { after } from 'next/server'
 import { streamText } from 'ai'
@@ -16,7 +17,8 @@ export const maxDuration = 60
 type ClientMessage = { role: string; content: string }
 
 export async function POST(req: NextRequest) {
-  const userId = req.headers.get('x-user-id') ?? ''
+  const userId = requestUserId(req)
+  if (!userId) return unauthenticated()
 
   if (!checkRateLimit(`query:${userId}`, 30, 60_000)) {
     return rateLimitResponse()

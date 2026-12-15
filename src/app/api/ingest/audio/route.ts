@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { requestUserId, unauthenticated } from '@/lib/requestUser'
 import { chunkText } from '@/lib/chunker'
 import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
@@ -17,7 +18,8 @@ const SUPPORTED = ['mp3', 'mp4', 'm4a', 'wav', 'webm', 'ogg', 'flac']
 
 export async function POST(req: NextRequest) {
   try {
-    const userId = req.headers.get('x-user-id') ?? ''
+    const userId = requestUserId(req)
+    if (!userId) return unauthenticated()
     const formData = await req.formData()
     const file = formData.get('file') as File | null
 

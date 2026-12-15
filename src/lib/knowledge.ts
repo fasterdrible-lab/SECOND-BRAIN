@@ -100,7 +100,7 @@ export async function saveFragments(fragments: Fragment[], userId: string): Prom
       await conn.execute(
         `INSERT INTO sb_fragments (id, text, source, source_type, embedding, created_at, topics, user_id)
          VALUES (?, ?, ?, ?, ?, NOW(), ?, ?)
-         ON DUPLICATE KEY UPDATE text=VALUES(text)`,
+         ON DUPLICATE KEY UPDATE text = IF(user_id <=> VALUES(user_id), VALUES(text), text)`,
         [
           f.id,
           f.text,
@@ -114,9 +114,11 @@ export async function saveFragments(fragments: Fragment[], userId: string): Prom
       )
       if (!legacy && f.embedding.length > 0) {
         await conn.execute(
-          `INSERT INTO sb_fragment_embeddings (fragment_id, model, dim, vector) VALUES (?, ?, ?, ?)
+          // Só grava o vetor se o fragmento com esse id for deste usuário (nunca no de outro).
+          `INSERT INTO sb_fragment_embeddings (fragment_id, model, dim, vector)
+           SELECT id, ?, ?, ? FROM sb_fragments WHERE id = ? AND user_id = ?
            ON DUPLICATE KEY UPDATE dim=VALUES(dim), vector=VALUES(vector), created_at=NOW()`,
-          [f.id, model, f.embedding.length, JSON.stringify(f.embedding)]
+          [model, f.embedding.length, JSON.stringify(f.embedding), f.id, userId]
         )
       }
     }
@@ -183,13 +185,15 @@ export async function clearKnowledge(userId: string): Promise<void> {
   await db().execute('DELETE FROM sb_fragments WHERE user_id = ?', [userId])
 }
 
-export async function deleteFragment(id: string, userId: string): Promise<void> {
+/** Apaga só se o fragmento for do usuário. Devolve false se não existe ou é de outro. */
+export async function deleteFragment(id: string, userId: string): Promise<boolean> {
   await withMigration()
   await db().execute(
     'DELETE e FROM sb_fragment_embeddings e JOIN sb_fragments f ON f.id = e.fragment_id WHERE f.id = ? AND f.user_id = ?',
     [id, userId]
   )
-  await db().execute('DELETE FROM sb_fragments WHERE id = ? AND user_id = ?', [id, userId])
+  const [res] = await db().execute<mysql.ResultSetHeader>('DELETE FROM sb_fragments WHERE id = ? AND user_id = ?', [id, userId])
+  return res.affectedRows > 0
 }
 
 export async function countFragments(userId: string): Promise<number> {

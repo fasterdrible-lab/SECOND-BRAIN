@@ -12,7 +12,8 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | Extra A — Chaves de API no admin (pedido do proprietário; antecipa parte da 11.1 e corrige B5) | APROVADO no código (produção depende do `AI_SETTINGS_KEY`, ver abaixo) | `cf6d98a` |
 | Extra B — Vetores locais via Ollama (pedido do proprietário; antecipa 4.3, portado do SALEIA) | APROVADO (em produção desde 2026-12-14) | `7e4e75a`, `88ea2bf` |
 | Extra C — Groq no admin + transcrição de áudio pela Groq (portado do MeLembraAI) | APROVADO (em produção desde 2026-12-14) | `ef2e40c` |
-| 1.2 Sessões revogáveis | PENDENTE | — |
+| 1.2 Sessões revogáveis | APROVADO no código; deploy aguarda autorização | (ver seção) |
+| 1.3 Administração e cadastro pessoal | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
 
@@ -309,3 +310,39 @@ Pedido do proprietário (2026-12-14): "não tem opção da Groq" no painel de ch
 | Publicação | dry-run OK, depois `deploy.sh`: `REVISION` = `ef2e40c`; PM2 online; `/login` 200 (interno e https); `/api/admin/ai-settings` e `/api/ingest/audio` sem sessão 401; a VPS alcança `api.groq.com` (401 sem chave, esperado); túnel do Ollama ativo; nenhum erro novo no log |
 | Rollback | versão anterior em `/root/sb-releases/20261214-195735` |
 
+---
+
+## 1.2 — Sessões revogáveis
+
+| Campo | Informação |
+|---|---|
+| ID | 1.2 (resolve o achado S5 da auditoria) |
+| Objetivo | Sessões controladas pelo servidor: encerrar a atual, encerrar as outras, revogar, invalidar após troca de senha e bloquear na hora usuário desativado |
+| Situação inicial | O Proxy só conferia a assinatura do JWT (30 dias). Logout só apagava o cookie: o token copiado continuava valendo. Usuário desativado ou rebaixado mantinha o acesso pelo token. Papel e plano vinham do token. `/api/auth/*` inteiro era público no Proxy (me e profile se autenticavam sozinhos) |
+| Arquivos analisados | `src/proxy.ts`, `src/lib/{jwt,auth,adminGuard}.ts`, `src/app/api/auth/*`, `src/app/api/admin/users/**`, `src/app/page.tsx`, `node_modules/next/dist/docs` (Proxy roda em Node.js: pode consultar o banco) |
+| Arquivos criados | `src/lib/sessions.ts`, `src/app/api/auth/sessions/route.ts`, `src/app/api/auth/sessions/[id]/route.ts`, `tests/integration/sessions.test.ts`, `tests/integration/sessions-db-down.test.ts`, `tests/e2e/sessions.spec.ts` |
+| Arquivos modificados | `src/lib/jwt.ts` (exige `sid`), `src/proxy.ts`, `src/app/api/auth/{login,register,logout,me,profile}/route.ts`, `src/app/api/admin/users/[id]/route.ts`, `src/lib/auth.ts` (excluir usuário apaga sessões e, corrigindo o Extra B, os vetores dos fragmentos dele), `src/app/page.tsx` (card "Sessões ativas", botão "Encerrar sessões" do admin, aviso na troca de senha), `scripts/dev/db-reset.mjs`, `tests/unit/jwt.test.ts`, `tests/integration/{helpers,api-auth}.ts` |
+| Implementação | Tabela **nova** `sb_sessions` (id, usuário, criada, último uso, expira, revogada em/motivo, navegador, IP), `CREATE TABLE IF NOT EXISTS`. O login cria a sessão e o token leva o `sid`. O Proxy, a cada requisição, confere assinatura + sessão não revogada e não vencida + usuário `active`, e injeta id, sessão, papel e plano **lidos do banco**. Banco fora do ar → 503 (nunca deixa passar). Públicos no Proxy agora são só login, cadastro, recuperação e logout. Troca de senha pelo usuário: encerra as outras sessões e mantém a atual. Admin: redefinir senha, desativar/pôr em espera ou "Encerrar sessões" → todas as sessões do usuário caem (na própria senha, mantém a atual). Último uso atualizado no máximo a cada 5 min; sessões vencidas há mais de 30 dias são apagadas no login |
+| Dependências novas | nenhuma |
+
+### Testes executados (2026-12-14)
+
+| # | Teste obrigatório / extra | Onde | Resultado | Status |
+|---|---|---|---|---|
+| 1 | Logout efetivo: o mesmo token é recusado depois (Proxy e `/api/auth/me`) | integração + e2e (cookie copiado em outro navegador → 401) | passou | APROVADO |
+| 2 | Reutilização de sessão revogada: encerrar uma, encerrar a atual (apaga o cookie), encerrar outras; reutilizar → 401; sessão de outro usuário → 404 e continua valendo | integração + e2e (dois navegadores) | passou | APROVADO |
+| 3 | Usuário desativado com token antes válido: bloqueado na hora; reativar não ressuscita a sessão; status mudado direto no banco também bloqueia; papel rebaixado vale na próxima requisição | integração | passou | APROVADO |
+| 4 | Alteração de senha: pelo usuário (outras caem, atual fica, senha antiga não entra); senha atual errada não derruba nada; redefinida pelo admin (todas caem); admin na própria senha (mantém a atual) | integração | passou | APROVADO |
+| 5 | Expiração: sessão vencida no banco com token em prazo → 401; token vencido com sessão viva → 401 | integração | passou | APROVADO |
+| 6 | Token sem `sid` (emitido antes desta versão) ou com `sid` inexistente → 401 | unit + integração | passou | APROVADO |
+| 7 | Banco indisponível → 503 na API e na página, sem injetar identidade | integração (banco simulado) | passou | APROVADO |
+| 8 | Excluir usuário apaga as sessões dele | integração | passou | APROVADO |
+| 9 | Os testes pegam regressão | mutações: (a) não checar revogação → 8 falham; (b) não checar status → 2 falham; (c) troca de senha sem revogar → 1 falha. Restaurados | confirmado | APROVADO |
+| — | Suíte completa | Vitest 173 passam + 4 falhas esperadas; Playwright 14 ok, 4 pulados (B11), 2 falhas esperadas B11; `tsc` e `next build` OK | | APROVADO |
+
+| Campo | Informação |
+|---|---|
+| Testes não executados | e2e das sessões no celular (B11 impede chegar à aba Config) |
+| Riscos | **No deploy, todos os tokens atuais (sem `sid`) deixam de valer: todo mundo precisa entrar de novo uma vez.** Uma consulta ao banco por requisição (indexada; aceitável para uso pessoal). Se o banco cair, o app responde 503 em vez de deixar passar |
+| Status | APROVADO no código; NÃO VERIFICADO em produção |
+| Próxima tarefa | 1.3 — Administração e cadastro pessoal |

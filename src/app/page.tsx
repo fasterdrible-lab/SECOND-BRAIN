@@ -188,6 +188,99 @@ const SOURCE_LABEL: Record<AdminAiProvider['source'], { text: string; color: str
   none:  { text: 'Sem chave', color: T.danger, bg: 'rgba(248,113,113,0.10)' },
 }
 
+type SessionInfo = { id: string; createdAt: string; lastSeenAt: string; userAgent: string | null; ip: string | null; current: boolean }
+
+/** "Chrome no Windows", "Safari no iPhone"… — só para o usuário reconhecer o aparelho. */
+function describeDevice(ua: string | null): string {
+  if (!ua) return 'Aparelho desconhecido'
+  const browser = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox'
+    : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Navegador'
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android'
+    : /Windows/.test(ua) ? 'Windows' : /Mac OS X/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : ''
+  return os ? `${browser} no ${os}` : browser
+}
+
+function SessionsPanel({ version }: { version: number }) {
+  const [sessions, setSessions] = useState<SessionInfo[] | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [msg, setMsg] = useState<Msg>(null)
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/sessions', { cache: 'no-store' })
+      const d = await res.json() as { sessions?: SessionInfo[]; error?: string }
+      if (res.ok) setSessions(d.sessions ?? [])
+      else setMsg({ type: 'error', text: d.error ?? 'Erro ao carregar sessões' })
+    } catch { setMsg({ type: 'error', text: 'Erro de rede' }) }
+  }, [])
+  useEffect(() => { load() }, [load, version])
+
+  const end = async (s: SessionInfo) => {
+    if (s.current && !window.confirm('Encerrar esta sessão? Você sairá da conta neste aparelho.')) return
+    setBusy(s.id); setMsg(null)
+    try {
+      const res = await fetch(`/api/auth/sessions/${encodeURIComponent(s.id)}`, { method: 'DELETE' })
+      const d = await res.json() as { error?: string; current?: boolean }
+      if (!res.ok) { setMsg({ type: 'error', text: d.error ?? 'Não foi possível encerrar' }); return }
+      if (d.current) { window.location.href = '/login'; return }
+      setMsg({ type: 'success', text: 'Sessão encerrada.' }); await load()
+    } catch { setMsg({ type: 'error', text: 'Erro de rede' }) }
+    finally { setBusy(null) }
+  }
+
+  const endOthers = async () => {
+    setBusy('others'); setMsg(null)
+    try {
+      const res = await fetch('/api/auth/sessions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'revoke-others' }) })
+      const d = await res.json() as { error?: string; ended?: number }
+      if (!res.ok) { setMsg({ type: 'error', text: d.error ?? 'Não foi possível encerrar' }); return }
+      setMsg({ type: 'success', text: `${d.ended ?? 0} sessão(ões) encerrada(s).` }); await load()
+    } catch { setMsg({ type: 'error', text: 'Erro de rede' }) }
+    finally { setBusy(null) }
+  }
+
+  const fmt = (iso: string) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
+  const others = sessions?.filter(s => !s.current).length ?? 0
+
+  return (
+    <Card style={{ padding: 24 }}>
+      <section aria-label="Sessões ativas">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+          <div>
+            <h3 style={{ fontSize: 15, fontWeight: 600, color: T.text }}>Sessões ativas</h3>
+            <p style={{ fontSize: 12, color: T.text3, marginTop: 4 }}>Aparelhos conectados à sua conta. Encerre os que você não reconhece.</p>
+          </div>
+          {others > 0 && (
+            <BtnOutline onClick={endOthers} disabled={busy !== null} style={{ fontSize: 12, padding: '7px 14px' }}>
+              {busy === 'others' ? 'Encerrando…' : 'Encerrar outras sessões'}
+            </BtnOutline>
+          )}
+        </div>
+        {!sessions && !msg && <p style={{ fontSize: 13, color: T.text3, marginTop: 12 }}>Carregando…</p>}
+        {msg && <p role="status" style={{ fontSize: 13, marginTop: 10, color: msg.type === 'success' ? T.success : T.danger }}>{msg.text}</p>}
+        {sessions && (
+          <ul style={{ listStyle: 'none', margin: '14px 0 0', padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {sessions.map(s => (
+              <li key={s.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 14px', borderRadius: 10, border: `1px solid ${T.border}`, flexWrap: 'wrap' }}>
+                <div>
+                  <p style={{ fontSize: 13, fontWeight: 600, color: T.text }}>
+                    {describeDevice(s.userAgent)}
+                    {s.current && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 600, padding: '2px 8px', borderRadius: 20, background: 'rgba(62,207,142,0.12)', color: T.success }}>este aparelho</span>}
+                  </p>
+                  <p style={{ fontSize: 11, color: T.text4, marginTop: 3 }}>Entrou em {fmt(s.createdAt)} · último uso {fmt(s.lastSeenAt)}{s.ip ? ` · IP ${s.ip}` : ''}</p>
+                </div>
+                <BtnOutline onClick={() => end(s)} disabled={busy !== null} style={{ fontSize: 11, padding: '4px 10px', borderColor: 'rgba(248,113,113,0.25)', color: 'rgba(248,113,113,0.70)' }}>
+                  {busy === s.id ? '…' : s.current ? 'Sair deste aparelho' : 'Encerrar'}
+                </BtnOutline>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </Card>
+  )
+}
+
 type EmbeddingStatus = { provider: string; model: string; indexable: boolean; total?: number; indexed?: number }
 
 function EmbeddingIndexPanel() {
@@ -437,6 +530,7 @@ export default function Home() {
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileMsg, setProfileMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [showPasswordForm, setShowPasswordForm] = useState(false)
+  const [sessionsVersion, setSessionsVersion] = useState(0)
   const [currentPw, setCurrentPw] = useState('')
   const [newPw, setNewPw] = useState('')
   const [confirmPw, setConfirmPw] = useState('')
@@ -472,8 +566,12 @@ export default function Home() {
     setPwSaving(true); setPwMsg(null)
     try {
       const res = await fetch('/api/auth/profile', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ currentPassword: currentPw, newPassword: newPw }) })
-      const d = await res.json() as { error?: string }
-      if (res.ok) { setPwMsg({ type: 'success', text: 'Senha alterada!' }); setCurrentPw(''); setNewPw(''); setConfirmPw(''); setShowPasswordForm(false) }
+      const d = await res.json() as { error?: string; otherSessionsEnded?: number }
+      if (res.ok) {
+        const n = d.otherSessionsEnded ?? 0
+        setPwMsg({ type: 'success', text: n > 0 ? `Senha alterada! ${n} sessão(ões) em outros aparelhos foram encerradas.` : 'Senha alterada!' })
+        setCurrentPw(''); setNewPw(''); setConfirmPw(''); setShowPasswordForm(false); setSessionsVersion(v => v + 1)
+      }
       else setPwMsg({ type: 'error', text: d.error ?? 'Erro ao alterar senha' })
     } catch { setPwMsg({ type: 'error', text: 'Erro de rede' }) }
     finally { setPwSaving(false) }
@@ -493,7 +591,7 @@ export default function Home() {
 
   useEffect(() => { if (tab === 'config' && currentUser?.role === 'admin' && usersSectionOpen) loadManagedUsers() }, [tab, currentUser?.role, usersSectionOpen, loadManagedUsers])
 
-  const updateManagedUser = async (userId: string, body: Record<string, string>, successText: string) => {
+  const updateManagedUser = async (userId: string, body: Record<string, string | boolean>, successText: string) => {
     setUserActionId(userId); setUsersMsg(null)
     try {
       const res = await fetch(`/api/admin/users/${userId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -1155,6 +1253,8 @@ export default function Home() {
               </Card>
             )}
 
+            {currentUser && <SessionsPanel version={sessionsVersion} />}
+
             {/* Usuários */}
             <Card style={{ overflow: 'hidden' }}>
               <button
@@ -1218,6 +1318,7 @@ export default function Home() {
                                     {user.status !== 'disabled' && user.id !== currentUser?.id && <BtnOutline onClick={() => updateManagedUser(user.id, { status: 'disabled' }, 'Usuário desativado.')} disabled={userActionId === user.id} style={{ fontSize: 11, padding: '4px 10px', borderColor: 'rgba(248,113,113,0.25)', color: 'rgba(248,113,113,0.70)' }}>Desativar</BtnOutline>}
                                     {user.status === 'disabled' && <BtnOutline onClick={() => updateManagedUser(user.id, { status: 'active' }, 'Usuário reativado.')} disabled={userActionId === user.id} style={{ fontSize: 11, padding: '4px 10px' }}>Reativar</BtnOutline>}
                                     <BtnOutline gold onClick={() => resetManagedUserPassword(user)} disabled={userActionId === user.id} style={{ fontSize: 11, padding: '4px 10px' }}>Senha</BtnOutline>
+                                    {user.id !== currentUser?.id && user.status === 'active' && <BtnOutline onClick={() => { if (window.confirm(`Encerrar todas as sessões de ${user.name}? A pessoa precisará entrar de novo.`)) updateManagedUser(user.id, { revokeSessions: true }, 'Sessões encerradas.') }} disabled={userActionId === user.id} style={{ fontSize: 11, padding: '4px 10px' }}>Encerrar sessões</BtnOutline>}
                                     {user.id !== currentUser?.id && <BtnOutline onClick={() => deleteManagedUser(user)} disabled={userActionId === user.id} style={{ fontSize: 11, padding: '4px 10px', borderColor: 'rgba(248,113,113,0.25)', color: 'rgba(248,113,113,0.70)' }}>Excluir</BtnOutline>}
                                   </div>
                                 </td>

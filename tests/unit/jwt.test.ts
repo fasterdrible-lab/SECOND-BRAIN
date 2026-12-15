@@ -7,7 +7,7 @@ const SEGREDO = 'segredo-unitario-de-teste-0123456789abcdef'
 const OUTRO_SEGREDO = 'outro-segredo-unitario-de-teste-0123456789'
 const NOW = 1_800_000_000
 
-const claims: SessionClaims = { sub: 'syn-user-x', email: 'x@example.test', name: 'José Ñoño 🧠', plan: 'free', role: 'user' }
+const claims: SessionClaims = { sub: 'syn-user-x', sid: 'syn-sessao-x', email: 'x@example.test', name: 'José Ñoño 🧠', plan: 'free', role: 'user' }
 
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url')
 function forge(secret: string, payload: Record<string, unknown>, header: Record<string, unknown> = { alg: 'HS256', typ: 'JWT' }) {
@@ -80,6 +80,8 @@ describe('recusa tokens inválidos', () => {
     ['sem sub', { sub: undefined }],
     ['sub vazio', { sub: '' }],
     ['sub numérico', { sub: 123 }],
+    ['sem sid (token anterior às sessões revogáveis)', { sid: undefined }],
+    ['sid vazio', { sid: '' }],
     ['role desconhecido', { role: 'superadmin' }],
     ['sem role', { role: undefined }],
     ['sem exp', { exp: undefined }],

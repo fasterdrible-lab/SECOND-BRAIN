@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createUser, signJWT, countUsers, isJwtConfigured } from '@/lib/auth'
+import { createUser, countUsers, isJwtConfigured } from '@/lib/auth'
+import { startSession } from '@/lib/sessions'
 
 export const runtime = 'nodejs'
 
@@ -39,19 +40,11 @@ export async function POST(req: NextRequest) {
       })
     }
 
-    const token = await signJWT({ sub: user.id, email: user.email, name: user.name, plan: user.plan, role: user.role })
-
     const res = NextResponse.json({
       ok: true,
       user: { id: user.id, name: user.name, email: user.email, plan: user.plan, role: user.role, status: user.status },
     })
-    res.cookies.set('sb_session', token, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 30,
-    })
+    await startSession(req, res, user)
     return res
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)

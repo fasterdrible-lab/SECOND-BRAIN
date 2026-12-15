@@ -8,7 +8,7 @@ import { DELETE as fragmentDelete } from '@/app/api/fragments/[id]/route'
 import { GET as adminUsers } from '@/app/api/admin/users/route'
 import { proxy } from '@/proxy'
 import { TEST_JWT_SECRET, SEED_PASSWORD } from '../setup/test-env'
-import { req, routeCtx, signToken, USERS } from './helpers'
+import { req, routeCtx, sessionCookie, signToken, USERS } from './helpers'
 
 // Senha incorreta usada de propósito nos testes de login (não é um segredo).
 const SENHA_ERRADA = 'senha-incorreta-de-teste'
@@ -54,10 +54,16 @@ describe('proxy (guarda de acesso)', () => {
     expect(page.status).toBe(307)
     expect(page.headers.get('location')).toContain('/login')
   })
-  it('token válido passa e injeta x-user-id', async () => {
-    const res = await api(`sb_session=${signToken(TEST_JWT_SECRET, claims(USERS.alice.id))}`)
+  it('token válido com sessão viva passa e injeta x-user-id e x-session-id', async () => {
+    const { sid, cookie } = await sessionCookie(TEST_JWT_SECRET, USERS.alice.id)
+    const res = await api(cookie)
     expect(res.headers.get('x-middleware-next')).toBe('1')
     expect(res.headers.get('x-middleware-request-x-user-id')).toBe(USERS.alice.id)
+    expect(res.headers.get('x-middleware-request-x-session-id')).toBe(sid)
+  })
+  it('token bem assinado mas sem sessão no banco (sid inexistente ou ausente) → 401', async () => {
+    expect((await api(`sb_session=${signToken(TEST_JWT_SECRET, claims(USERS.alice.id, { sid: 'nao-existe' }))}`)).status).toBe(401)
+    expect((await api(`sb_session=${signToken(TEST_JWT_SECRET, claims(USERS.alice.id))}`)).status).toBe(401)
   })
   it('token adulterado (payload trocado) → 401', async () => {
     const [h, , s] = signToken(TEST_JWT_SECRET, claims(USERS.alice.id)).split('.')
@@ -72,7 +78,8 @@ describe('proxy (guarda de acesso)', () => {
     expect((await api(`sb_session=${forjado}`)).status).toBe(401)
   })
   it('cabeçalho x-user-id enviado pelo cliente é substituído pelo do token', async () => {
-    const r = req('/api/fragments', { userId: USERS.bob.id, cookie: `sb_session=${signToken(TEST_JWT_SECRET, claims(USERS.alice.id))}` })
+    const { cookie } = await sessionCookie(TEST_JWT_SECRET, USERS.alice.id)
+    const r = req('/api/fragments', { userId: USERS.bob.id, cookie })
     const res = await proxy(r)
     expect(res.headers.get('x-middleware-request-x-user-id')).toBe(USERS.alice.id)
   })

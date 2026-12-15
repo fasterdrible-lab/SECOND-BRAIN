@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { verifyJWT } from '@/lib/jwt'
+import { authenticateRequest } from '@/lib/sessions'
 
-const PUBLIC = ['/login', '/register', '/api/auth/', '/_next/', '/icons/', '/favicon', '/manifest.json', '/sw.js', '/logo.png']
+// Só o que funciona sem sessão. As demais rotas de /api/auth (me, profile, sessions) passam
+// pela guarda como qualquer outra.
+const PUBLIC = [
+  '/login', '/register',
+  '/api/auth/login', '/api/auth/register', '/api/auth/recover', '/api/auth/logout',
+  '/_next/', '/icons/', '/favicon', '/manifest.json', '/sw.js', '/logo.png',
+]
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl
@@ -9,18 +15,23 @@ export async function proxy(req: NextRequest) {
   // Public paths — no auth needed
   if (PUBLIC.some((p) => pathname.startsWith(p))) return NextResponse.next()
 
-  const token = req.cookies.get('sb_session')?.value
-  if (!token) return deny(req)
+  // Assinatura do token (sem JWT_SECRET válido, nada passa) + sessão viva no banco + usuário ativo.
+  let session
+  try {
+    session = await authenticateRequest(req)
+  } catch (err) {
+    // Banco fora do ar: nunca deixar passar sem conferir a sessão.
+    console.error('[proxy] falha ao validar sessão:', err instanceof Error ? err.message : err)
+    return unavailable(req)
+  }
+  if (!session) return deny(req)
 
-  // Sem JWT_SECRET válido, verifyJWT devolve null para qualquer token (falha fechada).
-  const payload = await verifyJWT(token)
-  if (!payload) return deny(req)
-
-  // Inject userId into request header so route handlers can read it
+  // Identidade injetada para as rotas; papel e plano vêm do banco (não do token).
   const headers = new Headers(req.headers)
-  headers.set('x-user-id', payload.sub)
-  headers.set('x-user-plan', payload.plan)
-  headers.set('x-user-role', payload.role)
+  headers.set('x-user-id', session.user.id)
+  headers.set('x-session-id', session.sid)
+  headers.set('x-user-plan', session.user.plan)
+  headers.set('x-user-role', session.user.role)
 
   return NextResponse.next({ request: { headers } })
 }
@@ -30,6 +41,16 @@ function deny(req: NextRequest) {
     return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
   }
   return NextResponse.redirect(new URL('/login', req.url))
+}
+
+function unavailable(req: NextRequest) {
+  if (req.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.json({ error: 'Serviço temporariamente indisponível' }, { status: 503 })
+  }
+  return new NextResponse('Serviço temporariamente indisponível. Tente de novo em instantes.', {
+    status: 503,
+    headers: { 'content-type': 'text/plain; charset=utf-8' },
+  })
 }
 
 export const config = {

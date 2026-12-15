@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { countActiveAdmins, deleteUser, getUserById, updateUserAccess, updateUserPassword } from '@/lib/auth'
 import { requireAdmin } from '@/lib/adminGuard'
+import { revokeAllSessions, revokeOtherSessions } from '@/lib/sessions'
 
 export const runtime = 'nodejs'
 
@@ -21,10 +22,14 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     status?: string
     plan?: string
     password?: string
+    revokeSessions?: boolean
   }
 
   if (id === admin.id && body.status && body.status !== 'active') {
     return NextResponse.json({ error: 'Administrador nao pode desativar a propria conta' }, { status: 400 })
+  }
+  if (id === admin.id && body.revokeSessions) {
+    return NextResponse.json({ error: 'Use "Encerrar outras sessões" para as suas próprias sessões' }, { status: 400 })
   }
   if (id === admin.id && body.role && body.role !== 'admin') {
     return NextResponse.json({ error: 'Administrador nao pode remover o proprio acesso admin' }, { status: 400 })
@@ -45,8 +50,24 @@ export async function PATCH(req: NextRequest, context: { params: Promise<{ id: s
     plan: body.plan as 'free' | 'pro' | undefined,
   })
 
+  // Senha redefinida, conta sem acesso ou pedido explícito: todas as sessões do usuário caem já.
+  let sessionsEnded = 0
+  if (body.password !== undefined) {
+    const currentSid = req.headers.get('x-session-id')
+    // A própria senha: mantém a sessão de quem está redefinindo, encerra as outras.
+    sessionsEnded += id === admin.id && currentSid
+      ? await revokeOtherSessions(id, currentSid, 'password_change')
+      : await revokeAllSessions(id, 'admin_password_reset')
+  }
+  if (body.status && body.status !== 'active') {
+    sessionsEnded += await revokeAllSessions(id, 'admin_disabled')
+  }
+  if (body.revokeSessions === true) {
+    sessionsEnded += await revokeAllSessions(id, 'admin_revoke')
+  }
+
   const updated = await getUserById(id)
-  return NextResponse.json({ ok: true, user: updated })
+  return NextResponse.json({ ok: true, user: updated, sessionsEnded })
 }
 
 export async function DELETE(req: NextRequest, context: { params: Promise<{ id: string }> }) {

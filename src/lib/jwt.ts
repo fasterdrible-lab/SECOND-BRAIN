@@ -5,7 +5,9 @@
 //  - Sem JWT_SECRET (ou com menos de 32 caracteres) NADA é assinado nem aceito: falha fechada.
 //    Não existe segredo padrão.
 //  - Só aceita header {alg: "HS256", typ: "JWT"} (recusa "none" e outros algoritmos).
-//  - Exige sub/email/name/plan/role/iat/exp válidos, exp no futuro e iat não muito no futuro.
+//  - Exige sub/sid/email/name/plan/role/iat/exp válidos, exp no futuro e iat não muito no futuro.
+//  - A assinatura só prova que o token foi emitido aqui; se a sessão (sid) ainda vale é
+//    conferido no banco por src/lib/sessions.ts (logout, revogação, usuário desativado).
 
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30 // 30 dias
 export const MIN_SECRET_LENGTH = 32
@@ -13,6 +15,7 @@ const CLOCK_SKEW_SECONDS = 60
 
 export interface JWTPayload {
   sub: string // id do usuário
+  sid: string // id da sessão em sb_sessions
   email: string
   name: string
   plan: string
@@ -90,6 +93,7 @@ function validClaims(p: unknown, now: number): p is JWTPayload {
   const c = p as Record<string, unknown>
   return (
     isNonEmptyString(c.sub) &&
+    isNonEmptyString(c.sid) &&
     typeof c.email === 'string' &&
     typeof c.name === 'string' &&
     typeof c.plan === 'string' &&

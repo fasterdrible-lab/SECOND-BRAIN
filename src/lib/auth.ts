@@ -222,7 +222,18 @@ export async function deleteUser(id: string): Promise<void> {
       await conn.execute('DELETE FROM sb_conversations WHERE user_id = ?', [id])
     }
 
+    const [sessionTables] = await conn.query<mysql.RowDataPacket[]>('SHOW TABLES LIKE ?', ['sb_sessions'])
+    if (sessionTables.length > 0) {
+      await conn.execute('DELETE FROM sb_sessions WHERE user_id = ?', [id])
+    }
+
     const [fragmentTables] = await conn.query<mysql.RowDataPacket[]>('SHOW TABLES LIKE ?', ['sb_fragments'])
+    const [embeddingTables] = await conn.query<mysql.RowDataPacket[]>('SHOW TABLES LIKE ?', ['sb_fragment_embeddings'])
+    if (fragmentTables.length > 0 && embeddingTables.length > 0) {
+      await conn.execute(
+        'DELETE e FROM sb_fragment_embeddings e JOIN sb_fragments f ON f.id = e.fragment_id WHERE f.user_id = ?', [id],
+      )
+    }
     if (fragmentTables.length > 0) {
       await conn.execute('DELETE FROM sb_fragments WHERE user_id = ?', [id])
     }

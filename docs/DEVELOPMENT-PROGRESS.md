@@ -16,7 +16,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 1.3 Administração e cadastro pessoal | APROVADO (em produção desde 2026-12-14) | `0ab0efd` |
 | 1.4 Proteção contra SSRF | APROVADO (em produção desde 2026-12-14) | `6111e70` |
 | 1.5 Segurança de uploads (corrige B3) | APROVADO (em produção desde 2026-12-15) | `b4c3cd8` |
-| 1.6 Isolamento de dados (corrige B9) | APROVADO no código (deploy aguarda autorização) | (este commit) |
+| 1.6 Isolamento de dados (corrige B9) | APROVADO (em produção desde 2026-12-15) | `a8573a2` |
 | 1.7 Proteção de infraestrutura e custos | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
@@ -549,5 +549,22 @@ Pedido do proprietário (2026-12-14): "não tem opção da Groq" no painel de ch
 |---|---|
 | Testes não executados | Isolamento pela tela com dois navegadores (coberto pelas rotas e pelo Proxy; o e2e de sessões já usa dois contextos) |
 | Riscos | Chamadas que antes "davam certo" sem apagar (registro alheio ou inexistente) agora recebem 404; a tela já tolera isso |
-| Status | APROVADO no código; deploy aguarda autorização |
+| Status | APROVADO (em produção desde 2026-12-15) |
 | Próxima tarefa | 1.7 — Proteção de infraestrutura e custos |
+
+### Deploy da 1.6 — 2026-12-15 (autorizado pelo proprietário)
+
+| Item | Resultado |
+|---|---|
+| Antes | backup `/root/sb-db-backups/sb-prod-20261215-122435.sql.gz` (840 KB) |
+| Publicação | dry-run OK, depois `deploy.sh`: `REVISION` = `a8573a2`; PM2 online |
+| Verificação (https) | `/login` 200; sem sessão → 401 em `fragments`, `history`, `vault/export`, `vault/graph`, `DELETE fragments/[id]`; `x-user-id` e `x-user-role: admin` forjados sem cookie → 401; `register` GET `{"open":true}`; nenhum erro de banco no log (o grafo agora usa o pool comum) |
+| Dados | 8 usuários, 158 fragmentos, 35 órfãos (inalterados); 14 conversas (eram 13: uso real entre os deploys) |
+| NÃO VERIFICADO | uso logado em produção (exige a sessão do proprietário) |
+| Rollback | versão anterior em `/root/sb-releases/20261215-122524` |
+
+---
+
+## Referência visual da Fase 2
+
+Mockup aprovado pelo proprietário em 2026-12-15: [`docs/design/nova-cara-v2.png`](design/nova-cara-v2.png) (11 telas). Funções que aparecem nele e ainda não existem no backend (login Google, Diário, Revisão, Foto/OCR, importar conversas de IA, Captura rápida, notificações, status de estudo, favoritos, conexões, "Meu Assistente SB") só entram quando forem implementadas de verdade, nunca como botão sem função.

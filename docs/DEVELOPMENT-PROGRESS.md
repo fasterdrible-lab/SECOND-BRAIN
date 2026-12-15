@@ -17,7 +17,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 1.4 Proteção contra SSRF | APROVADO (em produção desde 2026-12-14) | `6111e70` |
 | 1.5 Segurança de uploads (corrige B3) | APROVADO (em produção desde 2026-12-15) | `b4c3cd8` |
 | 1.6 Isolamento de dados (corrige B9) | APROVADO (em produção desde 2026-12-15) | `a8573a2` |
-| 1.7 Proteção de infraestrutura e custos | APROVADO no código (deploy aguarda autorização) | (este commit) |
+| 1.7 Proteção de infraestrutura e custos | APROVADO (em produção desde 2026-12-15) | `8fb13a2` |
 | 2.1 Novo logotipo (Fase 2; visual em `docs/design/nova-cara-v2.png`) | PENDENTE | — |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
@@ -632,5 +632,17 @@ Mockup aprovado pelo proprietário em 2026-12-15: [`docs/design/nova-cara-v2.png
 |---|---|
 | Testes não executados | Limites por IP no servidor real atrás do Cloudflare (o critério foi testado com cabeçalhos simulados; verificar após o deploy que "Sessões ativas" mostra o IP real) |
 | Riscos | A CSP pode bloquear algo não exercitado no e2e (o ditado por voz usa a API de fala do navegador, que a CSP não afeta). Usuários que importam muito podem encostar na cota diária (ajustável por variável) |
-| Status | APROVADO no código; deploy aguarda autorização |
+| Status | APROVADO (em produção desde 2026-12-15) |
 | Próxima tarefa | Fase 2 — 2.1 Novo logotipo (visual aprovado em `docs/design/nova-cara-v2.png`) |
+
+### Deploy da 1.7 — 2026-12-15 (autorizado pelo proprietário)
+
+| Item | Resultado |
+|---|---|
+| Antes | backup `/root/sb-db-backups/sb-prod-20261215-130955.sql.gz` (840 KB) |
+| Publicação | dry-run OK. A 1ª tentativa real falhou no build ao baixar a fonte Inter do Google (rede momentânea); o script abortou sem trocar nada (continuou `a8573a2`). 2ª tentativa OK: `REVISION` = `8fb13a2`; PM2 online |
+| Verificação (https) | `/login` 200 com CSP, HSTS (1 ano), `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, COOP; sem `X-Powered-By`; API com `Cache-Control: no-store`; POST de login com `Origin` de outro site → 403; senha errada da mesma origem → 401; `fragments`, `history`, `vault/export`, `vault/graph` sem sessão → 401; `x-user-id` forjado → 401; `register` `{"open":true}` |
+| Dados | 8 usuários, 158 fragmentos, 14 conversas (inalterados). `sb_usage_daily` ainda não existe: é criada no primeiro uso da cota |
+| Log | nenhum erro novo; só entradas antigas já registradas (`youtube_transcript_api` ausente; "Failed to find Server Action" de requisições externas) |
+| NÃO VERIFICADO | IP real em "Sessões ativas" e uso logado (exigem a sessão do proprietário) |
+| Rollback | versão anterior em `/root/sb-releases/20261215-131210` |

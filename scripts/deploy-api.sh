@@ -21,7 +21,7 @@
 #   --skip-tests   do not run the local test suite first
 #   --rollback     point "current" back to the previous release and reload
 #
-# See docs/DEPLOY.md for the one-time server setup.
+# See docs/api/DEPLOY.md for the one-time server setup.
 
 set -euo pipefail
 
@@ -38,7 +38,7 @@ for arg in "$@"; do
   esac
 done
 
-: "${DEPLOY_HOST:?Set DEPLOY_HOST (e.g. root@example.com). See docs/DEPLOY.md}"
+: "${DEPLOY_HOST:?Set DEPLOY_HOST (e.g. root@example.com). See docs/api/DEPLOY.md}"
 DEPLOY_PATH="${DEPLOY_PATH:-/srv/second-brain-api}"
 PM2_APP_NAME="${PM2_APP_NAME:-second-brain-api}"
 KEEP_RELEASES="${KEEP_RELEASES:-5}"
@@ -140,7 +140,7 @@ fail=0
 major="\$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)"
 if (( major >= 20 )); then echo "ok   node \$(node -v)"; else echo "FAIL node >= 20 required (found: \$major)"; fail=1; fi
 if command -v pm2 >/dev/null; then echo "ok   pm2 \$(pm2 -v)"; else echo "FAIL pm2 not installed"; fail=1; fi
-if [[ -f "\$ROOT/shared/.env" ]]; then echo "ok   \$ROOT/shared/.env (\$(read_host):\$(read_port))"; else echo "FAIL missing \$ROOT/shared/.env (see docs/DEPLOY.md)"; fail=1; fi
+if [[ -f "\$ROOT/shared/.env" ]]; then echo "ok   \$ROOT/shared/.env (\$(read_host):\$(read_port))"; else echo "FAIL missing \$ROOT/shared/.env (see docs/api/DEPLOY.md)"; fail=1; fi
 if [[ -L "\$ROOT/current" ]]; then
   cur="\$(readlink -f "\$ROOT/current")"
   echo "live \$(cat "\$cur/REVISION" 2>/dev/null || echo unknown) (\$cur)"

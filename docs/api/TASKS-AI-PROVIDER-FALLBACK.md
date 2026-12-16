@@ -5,8 +5,8 @@
 Status: implementada nesta primeira etapa.
 
 Arquivos criados/modificados:
-- `docs/SPEC-AI-PROVIDER-FALLBACK.md`
-- `docs/TASKS-AI-PROVIDER-FALLBACK.md`
+- `docs/api/SPEC-AI-PROVIDER-FALLBACK.md`
+- `docs/api/TASKS-AI-PROVIDER-FALLBACK.md`
 - `apps/api/package.json`
 - `apps/api/src/config.js`
 - `apps/api/src/http.js`
@@ -65,8 +65,8 @@ Arquivos criados/modificados:
 - `apps/api/src/server.js`
 - `apps/api/test/providerRouter.test.js`
 - `apps/api/test/server.test.js`
-- `docs/SPEC-AI-PROVIDER-FALLBACK.md`
-- `docs/TASKS-AI-PROVIDER-FALLBACK.md`
+- `docs/api/SPEC-AI-PROVIDER-FALLBACK.md`
+- `docs/api/TASKS-AI-PROVIDER-FALLBACK.md`
 
 Comportamento:
 - O router mantem estado por provedor em memoria.

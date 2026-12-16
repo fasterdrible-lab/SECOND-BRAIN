@@ -1,6 +1,6 @@
 // PM2 config for production. Used by scripts/deploy-api.sh; not needed locally.
 //
-// Server layout (see docs/DEPLOY.md):
+// Server layout (see docs/api/DEPLOY.md):
 //   <root>/releases/<id>/   — one copy of apps/api per deploy
 //   <root>/current          — symlink to the live release
 //   <root>/shared/.env      — secrets (never in git)

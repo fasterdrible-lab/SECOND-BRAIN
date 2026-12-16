@@ -94,7 +94,7 @@ Auth: header `x-api-password` com valor de `AUTH_PASSWORD`.
 - [x] Issue 5 — Streaming SSE: `/api/ai/chat/stream`, fallback antes do primeiro chunk
 - [x] Issue 6 — Dashboard de custos: `GET /api/ai/logs/stats?window=`, agrega NDJSON por provider/model/janela
 - [x] Issue 7 — Autenticação multiusuário: `AUTH_CLIENTS=id:senha,...`, rate limit e logs por identidade de cliente
-- [x] Issue 8 — Artefatos de deploy: `scripts/deploy-api.sh` (SSH + PM2, rollback), `ecosystem.config.cjs`, `env.example`, `docs/DEPLOY.md`; `HOST` e encerramento gracioso
+- [x] Issue 8 — Artefatos de deploy: `scripts/deploy-api.sh` (SSH + PM2, rollback), `ecosystem.config.cjs`, `env.example`, `docs/api/DEPLOY.md`; `HOST` e encerramento gracioso
 - [x] Ordem de providers configurável via `AI_PROVIDER_ORDER`
 - [x] Override de ordem por request (`body.providerOrder`)
 - [x] Auth por senha (`x-api-password`)

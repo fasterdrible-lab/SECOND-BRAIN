@@ -60,7 +60,7 @@
 
 ### Issue 8 — Deploy (artefatos)
 - `scripts/deploy-api.sh` — SSH + PM2, releases versionadas, health check, rollback automático e manual, `--dry-run`
-- `apps/api/ecosystem.config.cjs`, `apps/api/env.example`, `docs/DEPLOY.md`
+- `apps/api/ecosystem.config.cjs`, `apps/api/env.example`, `docs/api/DEPLOY.md`
 - `HOST` configurável e encerramento gracioso (`SIGINT`/`SIGTERM`) em `index.js`
 - 2 testes novos (47 no total, todos passando)
 - **Primeiro deploy em 2026-12-14**: VPS 77.42.30.4, `/srv/second-brain-api`, PM2 `second-brain-api`, release `d5dd21e`

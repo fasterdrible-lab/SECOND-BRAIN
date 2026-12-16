@@ -1,6 +1,7 @@
 import { isRetryableError } from "./http.js";
 import { createProviderCircuitBreaker } from "./providerCircuitBreaker.js";
 import { createAnthropicProvider } from "./providers/anthropicProvider.js";
+import { createDeepSeekProvider } from "./providers/deepseekProvider.js";
 import { createOpenAIProvider } from "./providers/openaiProvider.js";
 
 export class ProviderRouterError extends Error {
@@ -13,6 +14,7 @@ export class ProviderRouterError extends Error {
 
 export function createProviders(config) {
   return {
+    deepseek: createDeepSeekProvider(config.providers.deepseek),
     openai: createOpenAIProvider(config.providers.openai),
     anthropic: createAnthropicProvider(config.providers.anthropic)
   };

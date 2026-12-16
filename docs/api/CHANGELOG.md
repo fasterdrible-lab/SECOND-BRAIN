@@ -2,6 +2,17 @@
 
 ---
 
+## [0.9.0] — 2026-12-16
+
+### Adicionado — Provider DeepSeek
+
+- `apps/api/src/providers/deepseekProvider.js` — chat e streaming, reaproveitando o provider da OpenAI (mesmo protocolo)
+- Variáveis `DEEPSEEK_API_KEY` e `DEEPSEEK_MODEL` (padrão: `deepseek-flash`)
+- Ordem padrão de fallback: `deepseek,openai,anthropic`
+- `apps/api/test/deepseekProvider.test.js` — 4 testes
+
+---
+
 ## Repositório — 2026-12-16
 
 - A API passou do repositório `second-brain-ai-api` para `SECOND-BRAIN` (`apps/api`, `docs/api`, `scripts/deploy-api.sh`), com o histórico preservado. Sem mudança no código da API

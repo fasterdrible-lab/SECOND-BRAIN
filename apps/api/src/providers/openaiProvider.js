@@ -1,15 +1,18 @@
 import { HttpError, postJson } from "../http.js";
 import { parseSSELines } from "../sseParser.js";
 
-export function createOpenAIProvider(config) {
+export function createOpenAIProvider(
+  config,
+  { name = "openai", url = "https://api.openai.com/v1/chat/completions" } = {}
+) {
   return {
-    name: "openai",
+    name,
     model: config.model,
     isConfigured() {
       return Boolean(config.apiKey);
     },
     async *streamChat({ messages, signal }) {
-      const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      const response = await fetch(url, {
         method: "POST",
         headers: {
           "content-type": "application/json",
@@ -51,10 +54,10 @@ export function createOpenAIProvider(config) {
         }
       }
 
-      yield { type: "done", provider: "openai", model: config.model, usage };
+      yield { type: "done", provider: name, model: config.model, usage };
     },
     async chat({ messages, signal }) {
-      const payload = await postJson("https://api.openai.com/v1/chat/completions", {
+      const payload = await postJson(url, {
         signal,
         headers: {
           authorization: `Bearer ${config.apiKey}`
@@ -67,7 +70,7 @@ export function createOpenAIProvider(config) {
       });
 
       return {
-        provider: "openai",
+        provider: name,
         model: payload.model || config.model,
         content: payload.choices?.[0]?.message?.content || "",
         usage: payload.usage || null,

@@ -1,4 +1,4 @@
-const DEFAULT_PROVIDER_ORDER = ["openai", "anthropic"];
+const DEFAULT_PROVIDER_ORDER = ["deepseek", "openai", "anthropic"];
 
 function readProviderOrder(value = process.env.AI_PROVIDER_ORDER) {
   if (!value) return DEFAULT_PROVIDER_ORDER;
@@ -48,6 +48,10 @@ export function loadConfig(env = process.env) {
     rateLimitMaxRequests: readNumber(env.RATE_LIMIT_MAX_REQUESTS, 60),
     rateLimitWindowMs: readNumber(env.RATE_LIMIT_WINDOW_MS, 60000),
     providers: {
+      deepseek: {
+        apiKey: env.DEEPSEEK_API_KEY || "",
+        model: env.DEEPSEEK_MODEL || "deepseek-flash"
+      },
       openai: {
         apiKey: env.OPENAI_API_KEY || "",
         model: env.OPENAI_MODEL || "gpt-4o-mini"

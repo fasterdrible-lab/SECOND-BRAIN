@@ -4,7 +4,7 @@
 
 Criar uma camada backend para rotear chamadas de IA entre multiplos provedores. A aplicacao deve tentar um provedor principal e alternar automaticamente para o proximo quando houver erro temporario, timeout, limite de taxa ou indisponibilidade.
 
-O frontend, Obsidian, MCP ou qualquer cliente externo nao deve acessar chaves diretamente. Toda chamada para OpenAI ou Anthropic deve passar pelo backend.
+O frontend, Obsidian, MCP ou qualquer cliente externo nao deve acessar chaves diretamente. Toda chamada para DeepSeek, OpenAI ou Anthropic deve passar pelo backend.
 
 ## Paginas
 
@@ -72,6 +72,7 @@ Erros:
 
 ## Provedores suportados na primeira versao
 
+- DeepSeek via `DEEPSEEK_API_KEY`.
 - OpenAI via `OPENAI_API_KEY`.
 - Anthropic via `ANTHROPIC_API_KEY`.
 
@@ -81,11 +82,13 @@ Variaveis esperadas:
 
 - `PORT`: porta local da API. Padrao: `3333`.
 - `AUTH_PASSWORD`: senha obrigatoria para chamadas reais de IA.
-- `AI_PROVIDER_ORDER`: ordem de fallback. Padrao: `openai,anthropic`.
+- `AI_PROVIDER_ORDER`: ordem de fallback. Padrao: `deepseek,openai,anthropic`.
 - `AI_PROVIDER_TIMEOUT_MS`: timeout por provedor. Padrao: `30000`.
 - `AI_PROVIDER_SLOW_MS`: limite para considerar um provedor lento. Padrao: `10000`.
 - `AI_PROVIDER_FAILURE_THRESHOLD`: falhas recuperaveis antes de abrir cooldown. Padrao: `2`.
 - `AI_PROVIDER_COOLDOWN_MS`: tempo para pausar um provedor instavel. Padrao: `60000`.
+- `DEEPSEEK_API_KEY`: chave DeepSeek.
+- `DEEPSEEK_MODEL`: modelo DeepSeek. Padrao: `deepseek-flash`.
 - `OPENAI_API_KEY`: chave OpenAI.
 - `OPENAI_MODEL`: modelo OpenAI.
 - `ANTHROPIC_API_KEY`: chave Anthropic.

@@ -1,14 +1,14 @@
 # CURRENT STATE — Second Brain AI API
 
 **Data:** 2026-12-16
-**Versão:** 0.8.0
+**Versão:** 0.9.0
 **Branch:** main
 
 ---
 
 ## O que este projeto faz
 
-Vault Obsidian pessoal (Second Brain) com uma API backend que roteia chamadas de IA entre múltiplos provedores (OpenAI, Anthropic) com fallback automático e circuit breaker.
+Vault Obsidian pessoal (Second Brain) com uma API backend que roteia chamadas de IA entre múltiplos provedores (DeepSeek, OpenAI, Anthropic) com fallback automático e circuit breaker.
 
 Nenhum cliente (Obsidian, MCP, scripts) acessa chaves diretamente — tudo passa pela API.
 
@@ -22,7 +22,7 @@ Nenhum cliente (Obsidian, MCP, scripts) acessa chaves diretamente — tudo passa
 | Backend | Node.js >= 20, zero dependências npm |
 | HTTP | `node:http` nativo |
 | Testes | `node:test` nativo |
-| Providers | OpenAI, Anthropic via `fetch` nativo |
+| Providers | DeepSeek, OpenAI, Anthropic via `fetch` nativo |
 | Segredos | `.secrets/.env.local` (fora do git) |
 | Banco | Não implementado (MySQL mencionado no config, fora de escopo atual) |
 
@@ -117,7 +117,8 @@ Auth: header `x-api-password` com valor de `AUTH_PASSWORD`.
 
 | Risco | Detalhe |
 |-------|---------|
-| Chaves de IA inválidas em produção | OpenAI e Anthropic respondem 401 (verificado em 2026-12-16); o chat falha até trocar as chaves. O `/health` mostra `configured: true` porque só checa se a chave existe |
+| Sem fallback real em produção | As chaves da OpenAI e da Anthropic respondem 401 (verificado em 2026-12-16), então só a DeepSeek atende. O `/health` mostra `configured: true` porque só checa se a chave existe |
+| Chave da DeepSeek duplicada | Copiada do painel admin do site: ao trocar lá, troque também no `shared/.env` da API |
 | Estado em memória | Circuit breaker perde estado ao reiniciar — sem persistência |
 | Sem rate limit | Qualquer cliente com a senha pode saturar os providers |
 | Sem logging persistente | Não há rastreabilidade de custo ou erros após restart |
@@ -132,11 +133,13 @@ PORT=3333
 HOST=127.0.0.1               # opcional; vazio = todas as interfaces
 AUTH_PASSWORD=...            # cliente único (retrocompatível)
 AUTH_CLIENTS=obs:senha1,mcp:senha2  # multiusuário — substitui AUTH_PASSWORD
-AI_PROVIDER_ORDER=openai,anthropic
+AI_PROVIDER_ORDER=deepseek,openai,anthropic
 AI_PROVIDER_TIMEOUT_MS=30000
 AI_PROVIDER_SLOW_MS=10000
 AI_PROVIDER_FAILURE_THRESHOLD=2
 AI_PROVIDER_COOLDOWN_MS=60000
+DEEPSEEK_API_KEY=...
+DEEPSEEK_MODEL=deepseek-flash
 OPENAI_API_KEY=...
 OPENAI_MODEL=gpt-4o-mini
 ANTHROPIC_API_KEY=...

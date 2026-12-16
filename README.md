@@ -162,7 +162,7 @@ Proteção por senha única via cookie httpOnly:
 
 ## API de IA (`apps/api`)
 
-Serviço separado, em Node.js sem dependências, publicado em `https://api.seconbrain.com.br`. Encaminha chamadas de IA para a OpenAI e, se falhar, para a Anthropic. Não faz parte do build do site.
+Serviço separado, em Node.js sem dependências, publicado em `https://api.seconbrain.com.br`. Encaminha chamadas de IA para a DeepSeek e, se falhar, para a OpenAI e a Anthropic. Não faz parte do build do site.
 
 - Testes: `npm run test:api`
 - Rodar localmente: `npm --prefix apps/api run start:local` (lê `.secrets/.env.local` na raiz do repo)

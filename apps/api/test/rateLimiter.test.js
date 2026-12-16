@@ -110,6 +110,7 @@ test("POST /api/ai/chat returns 429 when rate limit exceeded", async () => {
       rateLimitMaxRequests: 1,
       rateLimitWindowMs: 60000,
       providers: {
+        deepseek: { apiKey: "", model: "m" },
         openai: { apiKey: "", model: "m" },
         anthropic: { apiKey: "", model: "m" }
       }

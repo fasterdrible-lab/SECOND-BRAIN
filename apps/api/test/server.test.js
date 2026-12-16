@@ -24,6 +24,7 @@ test("GET /health returns provider status without secrets", async () => {
       providerOrder: ["openai"],
       providerTimeoutMs: 1000,
       providers: {
+        deepseek: { apiKey: "", model: "m" },
         openai: { apiKey: "secret", model: "model-a" },
         anthropic: { apiKey: "", model: "model-b" }
       }
@@ -52,6 +53,7 @@ test("POST /api/ai/chat requires password", async () => {
       providerOrder: ["openai"],
       providerTimeoutMs: 1000,
       providers: {
+        deepseek: { apiKey: "", model: "m" },
         openai: { apiKey: "", model: "model-a" },
         anthropic: { apiKey: "", model: "model-b" }
       }
@@ -80,6 +82,7 @@ test("POST /api/ai/chat returns normalized router response", async () => {
       providerOrder: ["openai"],
       providerTimeoutMs: 1000,
       providers: {
+        deepseek: { apiKey: "", model: "m" },
         openai: { apiKey: "", model: "model-a" },
         anthropic: { apiKey: "", model: "model-b" }
       }
@@ -129,6 +132,7 @@ test("GET /api/ai/providers returns runtime status with auth", async () => {
       providerFailureThreshold: 2,
       providerCooldownMs: 60000,
       providers: {
+        deepseek: { apiKey: "", model: "m" },
         openai: { apiKey: "secret", model: "model-a" },
         anthropic: { apiKey: "", model: "model-b" }
       }
@@ -162,6 +166,7 @@ function makeMultiClientConfig() {
     providerOrder: ["openai"],
     providerTimeoutMs: 1000,
     providers: {
+      deepseek: { apiKey: "", model: "m" },
       openai: { apiKey: "", model: "m" },
       anthropic: { apiKey: "", model: "m" }
     }

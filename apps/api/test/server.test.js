@@ -25,6 +25,7 @@ test("GET /health returns provider status without secrets", async () => {
       providerTimeoutMs: 1000,
       providers: {
         deepseek: { apiKey: "", model: "m" },
+        groq: { apiKey: "", model: "m" },
         openai: { apiKey: "secret", model: "model-a" },
         anthropic: { apiKey: "", model: "model-b" }
       }
@@ -54,6 +55,7 @@ test("POST /api/ai/chat requires password", async () => {
       providerTimeoutMs: 1000,
       providers: {
         deepseek: { apiKey: "", model: "m" },
+        groq: { apiKey: "", model: "m" },
         openai: { apiKey: "", model: "model-a" },
         anthropic: { apiKey: "", model: "model-b" }
       }
@@ -83,6 +85,7 @@ test("POST /api/ai/chat returns normalized router response", async () => {
       providerTimeoutMs: 1000,
       providers: {
         deepseek: { apiKey: "", model: "m" },
+        groq: { apiKey: "", model: "m" },
         openai: { apiKey: "", model: "model-a" },
         anthropic: { apiKey: "", model: "model-b" }
       }
@@ -133,6 +136,7 @@ test("GET /api/ai/providers returns runtime status with auth", async () => {
       providerCooldownMs: 60000,
       providers: {
         deepseek: { apiKey: "", model: "m" },
+        groq: { apiKey: "", model: "m" },
         openai: { apiKey: "secret", model: "model-a" },
         anthropic: { apiKey: "", model: "model-b" }
       }
@@ -167,6 +171,7 @@ function makeMultiClientConfig() {
     providerTimeoutMs: 1000,
     providers: {
       deepseek: { apiKey: "", model: "m" },
+      groq: { apiKey: "", model: "m" },
       openai: { apiKey: "", model: "m" },
       anthropic: { apiKey: "", model: "m" }
     }

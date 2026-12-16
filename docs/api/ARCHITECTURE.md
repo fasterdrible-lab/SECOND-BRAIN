@@ -33,6 +33,7 @@ Cliente (Obsidian / MCP / script)
 └──────┬──────────────────────────────────┘
        │
        ├──▶ deepseekProvider.js   (DeepSeek, protocolo da OpenAI)
+       ├──▶ groqProvider.js       (Groq, protocolo da OpenAI)
        ├──▶ anthropicProvider.js  (Anthropic Messages API)
        └──▶ openaiProvider.js     (OpenAI Chat Completions)
 

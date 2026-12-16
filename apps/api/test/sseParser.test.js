@@ -94,6 +94,7 @@ test("POST /api/ai/chat/stream pipes SSE events from mock router", async () => {
       rateLimitWindowMs: 60000,
       providers: {
         deepseek: { apiKey: "", model: "m" },
+        groq: { apiKey: "", model: "m" },
         openai: { apiKey: "", model: "m" },
         anthropic: { apiKey: "", model: "m" }
       }
@@ -152,6 +153,7 @@ test("POST /api/ai/chat/stream returns 502 when all providers fail before first 
       rateLimitWindowMs: 60000,
       providers: {
         deepseek: { apiKey: "", model: "m" },
+        groq: { apiKey: "", model: "m" },
         openai: { apiKey: "", model: "m" },
         anthropic: { apiKey: "", model: "m" }
       }

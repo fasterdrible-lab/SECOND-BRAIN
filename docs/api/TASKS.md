@@ -76,14 +76,18 @@
 - Publicado em produção, release `ed8b135`; chat e streaming testados com chamadas reais em `https://api.seconbrain.com.br`
 - 0.9.1: contagem de tokens corrigida no chat e no streaming; log grava em ordem
 
+### Groq como segunda opção (0.10.0, 2026-12-16)
+- Provider `groq` (chat e streaming); ordem padrão `deepseek,groq,openai,anthropic`
+- `GEMINI_API_KEY` removida do `shared/.env` de produção
+
 ---
 
 ## Pendente
 
 ## Próxima tarefa recomendada
 
-1. Gerar chaves novas da OpenAI e da Anthropic no `shared/.env` de produção: as atuais são recusadas (401), então não há fallback se a DeepSeek falhar
-2. Remover `GEMINI_API_KEY` do `shared/.env` de produção (não é mais lida)
+1. Fazer erro de chave (401) ou de saldo (402) de um provider acionar o próximo; hoje o pedido falha direto (`isRetryableError` em `http.js`)
+2. Trocar as chaves da OpenAI e da Anthropic no `shared/.env` de produção (as atuais são recusadas) ou retirar esses providers
 
 ---
 

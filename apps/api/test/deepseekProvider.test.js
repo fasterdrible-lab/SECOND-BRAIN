@@ -19,7 +19,7 @@ function mockFetch(t, response) {
 }
 
 test("DeepSeek comes first in the default provider order", () => {
-  assert.deepEqual(loadConfig({}).providerOrder, ["deepseek", "openai", "anthropic"]);
+  assert.deepEqual(loadConfig({}).providerOrder, ["deepseek", "groq", "openai", "anthropic"]);
 });
 
 test("DeepSeek is configured only when its key is set", () => {

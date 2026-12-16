@@ -1,14 +1,14 @@
 # CURRENT STATE — Second Brain AI API
 
 **Data:** 2026-12-16
-**Versão:** 0.9.1
+**Versão:** 0.10.0
 **Branch:** main
 
 ---
 
 ## O que este projeto faz
 
-Vault Obsidian pessoal (Second Brain) com uma API backend que roteia chamadas de IA entre múltiplos provedores (DeepSeek, OpenAI, Anthropic) com fallback automático e circuit breaker.
+Vault Obsidian pessoal (Second Brain) com uma API backend que roteia chamadas de IA entre múltiplos provedores (DeepSeek, Groq, OpenAI, Anthropic) com fallback automático e circuit breaker.
 
 Nenhum cliente (Obsidian, MCP, scripts) acessa chaves diretamente — tudo passa pela API.
 
@@ -22,7 +22,7 @@ Nenhum cliente (Obsidian, MCP, scripts) acessa chaves diretamente — tudo passa
 | Backend | Node.js >= 20, zero dependências npm |
 | HTTP | `node:http` nativo |
 | Testes | `node:test` nativo |
-| Providers | DeepSeek, OpenAI, Anthropic via `fetch` nativo |
+| Providers | DeepSeek, Groq, OpenAI, Anthropic via `fetch` nativo |
 | Segredos | `.secrets/.env.local` (fora do git) |
 | Banco | Não implementado (MySQL mencionado no config, fora de escopo atual) |
 
@@ -117,8 +117,9 @@ Auth: header `x-api-password` com valor de `AUTH_PASSWORD`.
 
 | Risco | Detalhe |
 |-------|---------|
-| Sem fallback real em produção | As chaves da OpenAI e da Anthropic respondem 401 (verificado em 2026-12-16), então só a DeepSeek atende. O `/health` mostra `configured: true` porque só checa se a chave existe |
-| Chave da DeepSeek duplicada | Copiada do painel admin do site: ao trocar lá, troque também no `shared/.env` da API |
+| Erro de chave ou saldo não aciona o fallback | Só timeout, 408, 409, 429 e 5xx passam para o próximo provider (`isRetryableError`). Se a DeepSeek responder 401 (chave) ou 402 (saldo), o pedido falha sem tentar a Groq |
+| Chaves da OpenAI e da Anthropic inválidas | Respondem 401 em produção (verificado em 2026-12-16); só DeepSeek e Groq atendem. O `/health` mostra `configured: true` porque só checa se a chave existe |
+| Chaves da DeepSeek e da Groq duplicadas | Copiadas do painel admin do site: ao trocar lá, troque também no `shared/.env` da API |
 | Estado em memória | Circuit breaker perde estado ao reiniciar — sem persistência |
 | Sem rate limit | Qualquer cliente com a senha pode saturar os providers |
 | Sem logging persistente | Não há rastreabilidade de custo ou erros após restart |
@@ -133,13 +134,15 @@ PORT=3333
 HOST=127.0.0.1               # opcional; vazio = todas as interfaces
 AUTH_PASSWORD=...            # cliente único (retrocompatível)
 AUTH_CLIENTS=obs:senha1,mcp:senha2  # multiusuário — substitui AUTH_PASSWORD
-AI_PROVIDER_ORDER=deepseek,openai,anthropic
+AI_PROVIDER_ORDER=deepseek,groq,openai,anthropic
 AI_PROVIDER_TIMEOUT_MS=30000
 AI_PROVIDER_SLOW_MS=10000
 AI_PROVIDER_FAILURE_THRESHOLD=2
 AI_PROVIDER_COOLDOWN_MS=60000
 DEEPSEEK_API_KEY=...
 DEEPSEEK_MODEL=deepseek-flash
+GROQ_API_KEY=...
+GROQ_MODEL=openai/gpt-oss-120b
 OPENAI_API_KEY=...
 OPENAI_MODEL=gpt-4o-mini
 ANTHROPIC_API_KEY=...

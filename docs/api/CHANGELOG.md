@@ -2,6 +2,17 @@
 
 ---
 
+## [0.10.0] — 2026-12-16
+
+### Adicionado — Provider Groq
+
+- `apps/api/src/providers/groqProvider.js` — chat e streaming (protocolo da OpenAI)
+- Variáveis `GROQ_API_KEY` e `GROQ_MODEL` (padrão: `openai/gpt-oss-120b`)
+- Ordem padrão de fallback: `deepseek,groq,openai,anthropic`
+- `GEMINI_API_KEY` removida do `shared/.env` de produção
+
+---
+
 ## [0.9.1] — 2026-12-16
 
 ### Corrigido — Contagem de tokens em `/api/ai/logs/stats`

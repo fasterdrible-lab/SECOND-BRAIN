@@ -6,8 +6,8 @@ export const BOB = 'bob.sintetico@example.test'
 export const ADMIN = 'admin.sintetico@example.test'
 
 export async function preencherLogin(page: Page, email: string, senha = SENHA) {
-  await page.getByPlaceholder('seu@email.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(senha)
+  await page.getByPlaceholder('E-mail').fill(email)
+  await page.getByPlaceholder('Senha', { exact: true }).fill(senha)
   await page.locator('form').getByRole('button', { name: 'Entrar' }).click()
 }
 
@@ -23,7 +23,7 @@ const ROTA: Record<Modulo, string> = { Perguntar: '/', Aprender: '/aprender', Me
 /** Navega tocando no menu visível: lateral no computador; barra inferior (e "Mais") no celular. */
 export async function irPara(page: Page, modulo: Modulo) {
   const barra = page.getByRole('navigation', { name: 'Principal' })
-  const link = barra.getByRole('link', { name: modulo, exact: true })
+  const link = barra.getByRole('link', { name: modulo === 'Perguntar' ? /^(Perguntar|Início)$/ : modulo, exact: true })
   if (await link.count()) await link.click()
   else {
     await barra.getByRole('button', { name: 'Mais' }).click()
@@ -70,6 +70,8 @@ export async function simularIA(page: Page, op: { partes?: string[]; intervalo?:
     }
   }, { partes: op.partes ?? ['Resposta ', 'simulada.'], intervalo: op.intervalo ?? 80, falhas: op.falhas ?? [] })
 }
+
+export const abrirConfig = (page: Page, categoria: string) => page.getByRole('button', { name: new RegExp(`^${categoria}`) }).click()
 
 /** Nenhum elemento pode passar da largura da tela. */
 export async function semRolagemHorizontal(page: Page) {

@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { recentActivity, suggestions, summarizeMemory, timeAgo, type Activity } from '@/lib/memorySummary'
 import { useApp, useConversation, useLearn } from '../components/AppContext'
+import { Emblem, Mascot, SbName } from '../components/Brand'
 import { Icon, type IconName } from '../components/icons'
 import { NeuralLines } from '../components/NeuralLines'
 import { Philosophy } from '../components/Philosophy'
@@ -31,16 +32,34 @@ function Welcome() {
   const { user } = useApp()
   const first = user.data?.name.trim().split(/\s+/)[0]
   return (
-    <div className="relative flex flex-col items-center pb-7 pt-2 text-center md:pt-6">
-      <NeuralLines className="pointer-events-none absolute inset-x-0 top-0 h-56 w-full opacity-70 [mask-image:radial-gradient(ellipse_at_center,black_35%,transparent_75%)]" />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/logo.png" alt="" width={132} height={132} className="relative h-24 w-24 rounded-full shadow-[0_0_48px_rgb(245_185_66/0.22)] md:h-[132px] md:w-[132px]" />
-      <h1 className="relative mt-6 text-2xl font-semibold leading-snug md:text-[28px]">
-        {first ? `Olá, ${first}! ` : 'Olá! '}<span className="font-normal text-soft">Eu sou SB, seu segundo cérebro.</span>
+    <div className="relative flex flex-col items-center pb-6 text-center">
+      <NeuralLines className="pointer-events-none absolute right-0 top-0 h-40 w-full opacity-90 [mask-image:linear-gradient(90deg,transparent_15%,black_60%,transparent)]" />
+      <div className="relative hidden items-center gap-4 md:flex">
+        <Mascot className="h-[104px] w-[104px] drop-shadow-[0_0_22px_rgb(56_189_248/0.25)] md:h-32 md:w-32" />
+        <SbName />
+      </div>
+      <h1 className="relative mt-2 text-[23px] md:mt-3 font-bold leading-snug md:text-[30px]">
+        {first ? `Olá, ${first}! ` : 'Olá! '}<span className="font-normal italic">Eu sou SB, seu segundo cérebro.</span>
       </h1>
-      <p className="relative mt-1 text-[17px] text-muted">O que vamos aprender ou recordar hoje?</p>
-      <div className="relative mt-6 max-w-xl border-y border-gold/25 px-2 py-4"><Philosophy className="text-base md:text-lg" /></div>
+      <p className="relative mt-1 text-[17px] text-soft md:text-xl">O que vamos aprender ou recordar hoje?</p>
+      {/* No celular, o mockup 5 traz o emblema SB grande no lugar do robô. */}
+      <Emblem size={156} className="relative mt-6 drop-shadow-[0_0_36px_rgb(245_185_66/0.5)] md:hidden" />
+      <div className="relative mt-7 w-full max-w-2xl px-6 py-5 md:px-10">
+        <GoldArc className="absolute inset-x-0 top-0 h-5 w-full" />
+        <Philosophy className="text-[17px] !text-ink md:text-xl" />
+        <GoldArc className="absolute inset-x-0 bottom-0 h-5 w-full rotate-180" />
+      </div>
     </div>
+  )
+}
+
+/** Filete dourado curvo que emoldura a frase. */
+function GoldArc({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 600 20" preserveAspectRatio="none" aria-hidden="true" className={className}>
+      <defs><linearGradient id="arco" x1="0" x2="1"><stop offset="0" stopColor="#F5B942" stopOpacity="0" /><stop offset=".08" stopColor="#F5B942" /><stop offset=".5" stopColor="#FFD778" stopOpacity=".55" /><stop offset=".92" stopColor="#F5B942" /><stop offset="1" stopColor="#F5B942" stopOpacity="0" /></linearGradient></defs>
+      <path d="M0 18C20 6 40 4 80 4H520C560 4 580 6 600 18" fill="none" stroke="url(#arco)" strokeWidth="1.600" vectorEffect="non-scaling-stroke" />
+    </svg>
   )
 }
 
@@ -55,14 +74,18 @@ function Thread() {
         <Button small icon="plus" onClick={chat.clear}>Nova conversa</Button>
       </div>
       {chat.messages.map((m) => m.role === 'user'
-        ? <div key={m.id} className="max-w-[85%] self-end whitespace-pre-wrap break-words rounded-2xl rounded-br-md border border-gold/30 bg-gold/10 px-4 py-3 text-[15px]">{m.content}</div>
-        : <Card key={m.id} className="max-w-full self-start rounded-bl-md px-4 py-3.5 md:max-w-[92%]"><div className="sb-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown></div></Card>)}
-      {chat.busy && !chat.streaming && <Thinking label="Buscando na sua memória…" />}
+        ? <div key={m.id} className="max-w-[85%] self-end"><div className="sb-bubble whitespace-pre-wrap break-words px-4 py-3 text-[15px]">{m.content}</div><Time at={m.createdAt} /></div>
+        : <div key={m.id} className="flex max-w-full items-start gap-3 self-start md:max-w-[92%]"><Emblem size={40} className="sb-avatar" /><div className="min-w-0"><Card className="px-4 py-3.5"><div className="sb-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown></div></Card><Time at={m.createdAt} /></div></div>)}
+      {chat.busy && !chat.streaming && <div className="flex items-center gap-3"><Emblem size={40} className="sb-avatar" /><Thinking label="Buscando na sua memória…" /></div>}
       {chat.stopped && !chat.busy && <p role="status" className="text-sm text-muted">Resposta interrompida.</p>}
       <Failure />
       <div ref={end} className="scroll-mb-40" />
     </div>
   )
+}
+
+function Time({ at }: { at?: Date }) {
+  return at ? <p className="mt-1 text-right text-xs text-muted">{new Date(at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</p> : null
 }
 
 function Failure() {
@@ -107,7 +130,7 @@ function AskBox() {
   }
 
   return (
-    <div className="sticky bottom-[calc(66px+env(safe-area-inset-bottom))] z-20 bg-bg pb-2 pt-1 md:bottom-0">
+    <div className="sticky bottom-[calc(66px+env(safe-area-inset-bottom))] z-20 pb-2 pt-1 md:bottom-2">
       <form className="sb-ask" onSubmit={(e) => { e.preventDefault(); send() }}>
         <IconButton label={mic.listening ? 'Parar ditado' : 'Ditar pergunta'} icon="mic" aria-pressed={mic.listening} className={mic.listening ? '!bg-danger/20 !text-danger-text' : ''} onClick={mic.toggle} />
         <label htmlFor="pergunta" className="sr-only">Sua pergunta</label>
@@ -172,7 +195,7 @@ function Suggestions() {
   const noAi = !!providers.data && !providers.data.some((p) => p.configured)
   return (
     <div className="mt-4">
-      <h2 className="mb-2.5 text-[13px] font-medium text-muted">Sugestões para você</h2>
+      <h2 className="mb-2.5 text-sm font-medium text-gold">Sugestões para você:</h2>
       <div className="flex flex-wrap gap-2">
         {list.map((s) => (
           <button key={s.text} type="button" className="sb-chip" disabled={noAi}
@@ -197,8 +220,8 @@ function MemoryCard() {
       {sum
         ? <ul className="flex justify-between gap-3 xl:flex-col">
             {rows.map(([icon, n, label]) => (
-              <li key={icon} className="flex items-center gap-3">
-                <Icon name={icon} className="text-gold" />
+              <li key={icon} className="flex items-center gap-3 xl:border-b xl:border-line xl:pb-2.5 xl:last:border-0 xl:last:pb-0">
+                <Icon name={icon} size={24} className="text-gold" />
                 <span><span className="block text-lg font-semibold leading-tight">{n.toLocaleString('pt-BR')}</span><span className="block text-[13px] text-muted">{label}</span></span>
               </li>
             ))}
@@ -232,7 +255,7 @@ function ActivityCard() {
             </li>
           ))}
         </ul>
-        <Link href="/historico" className="sb-link mt-4 inline-block text-[13px]">Ver histórico</Link>
+        <Link href="/historico" className="sb-link mt-4 flex items-center justify-end gap-1 text-[13px]">Ver tudo <Icon name="arrow" size={15} /></Link>
       </>}
     </Card>
   )

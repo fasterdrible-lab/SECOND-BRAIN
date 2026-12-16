@@ -37,7 +37,7 @@ test.describe('login', () => {
 
   test('mostrar e ocultar senha', async ({ page }) => {
     await page.goto('/login')
-    const senha = page.getByPlaceholder('••••••••')
+    const senha = page.getByPlaceholder('Senha', { exact: true })
     await senha.fill('abc')
     await page.getByRole('button', { name: 'Mostrar senha' }).click()
     await expect(senha).toHaveAttribute('type', 'text')
@@ -78,6 +78,6 @@ test.describe('login', () => {
     await expect(page.getByText(/Fale com o administrador/)).toBeVisible()
     await expect(page.locator('form')).toHaveCount(0)
     await page.getByRole('link', { name: 'Voltar para o login' }).click()
-    await expect(page.getByPlaceholder('••••••••')).toBeVisible()
+    await expect(page.getByPlaceholder('Senha', { exact: true })).toBeVisible()
   })
 })

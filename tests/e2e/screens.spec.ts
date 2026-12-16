@@ -30,7 +30,6 @@ test('fotos', async ({ page, isMobile }) => {
   await page.context().clearCookies()
   await entrar(page, ADMIN)
   await page.goto('/configuracoes')
-  await page.getByRole('button', { name: /Gerenciamento de usuários/ }).click()
   await page.waitForLoadState('networkidle')
-  await page.screenshot({ path: nome('8-configuracoes'), fullPage: true })
+  await page.screenshot({ path: nome('8-configuracoes') })
 })

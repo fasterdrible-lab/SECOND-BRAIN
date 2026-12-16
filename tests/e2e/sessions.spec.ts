@@ -1,5 +1,5 @@
 import { expect, test, type Browser } from '@playwright/test'
-import { BOB, entrar, irPara } from './helpers'
+import { abrirConfig, BOB, entrar, irPara } from './helpers'
 
 // Dois "aparelhos" = dois contextos de navegador independentes (cookies separados).
 async function aparelho(browser: Browser) {
@@ -15,6 +15,7 @@ test.describe('sessões', () => {
     const b = await aparelho(browser)
 
     await irPara(a.page, 'Configurações')
+    await abrirConfig(a.page, 'Privacidade e segurança')
     const painel = a.page.getByRole('region', { name: 'Sessões ativas' })
     await expect(painel.getByText('este aparelho', { exact: true })).toHaveCount(1)
     await expect(painel.getByRole('listitem')).not.toHaveCount(1) // a outra sessão aparece

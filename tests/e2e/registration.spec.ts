@@ -1,11 +1,11 @@
 import { expect, test } from '@playwright/test'
-import { ADMIN, entrar, irPara } from './helpers'
+import { abrirConfig, ADMIN, entrar, irPara } from './helpers'
 
 test.describe('cadastro público', () => {
   test('admin fecha o cadastro e a tela de cadastro avisa; reabre e o formulário volta', async ({ page, browser }) => {
     await entrar(page, ADMIN)
     await irPara(page, 'Configurações')
-    await page.getByRole('button', { name: /Gerenciamento de usuários/ }).click()
+    await abrirConfig(page, 'Usuários')
 
     const modo = page.getByLabel('Cadastro público')
     await expect(modo).toHaveValue('open')

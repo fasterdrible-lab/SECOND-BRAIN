@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation'
 import { Suspense, useEffect, useState } from 'react'
 import { safeNextPath } from '@/lib/nextPath'
 import { AuthFrame } from '../components/AuthFrame'
+import { Icon } from '../components/icons'
 import { Alert, Button, Checkbox, PasswordField, TextField } from '../components/ui'
 
 export default function LoginPage() {
@@ -54,14 +55,14 @@ function Login({ next }: { next: string }) {
   return (
     <AuthFrame title="Acesse seu Second Brain">
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <TextField label="E-mail" type="email" name="email" autoComplete="username" autoFocus placeholder="seu@email.com" value={email} error={missing.email} onChange={(e) => setEmail(e.target.value)} />
-        <PasswordField label="Senha" name="password" autoComplete="current-password" placeholder="••••••••" value={password} error={missing.password} onChange={(e) => setPassword(e.target.value)} />
+        <TextField label="E-mail" hideLabel icon="mail" type="email" name="email" autoComplete="username" autoFocus placeholder="E-mail" value={email} error={missing.email} onChange={(e) => setEmail(e.target.value)} />
+        <PasswordField label="Senha" hideLabel icon="lock" name="password" autoComplete="current-password" placeholder="Senha" value={password} error={missing.password} onChange={(e) => setPassword(e.target.value)} />
         <div className="flex flex-wrap items-center justify-between gap-x-4">
           <Checkbox label="Manter conectado" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
           <Link href="/login?tab=recover" className="sb-link text-sm">Esqueci minha senha</Link>
         </div>
         {error && <Alert tone="error">{error}</Alert>}
-        <Button type="submit" variant="primary" loading={loading} className="w-full">{loading ? 'Entrando…' : 'Entrar'}</Button>
+        <Button type="submit" variant="primary" loading={loading} className="w-full">{loading ? 'Entrando…' : <>Entrar <Icon name="arrow" size={18} /></>}</Button>
       </form>
       <p className="mt-6 text-center text-sm text-muted">
         {registerOpen === false

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseChatError, recentActivity, suggestions, summarizeMemory, timeAgo, type FragmentLite } from '@/lib/memorySummary'
+import { connectionCounts, parseChatError, recentActivity, suggestions, summarizeMemory, timeAgo, type FragmentLite } from '@/lib/memorySummary'
 import { safeNextPath } from '@/lib/nextPath'
 
 const f = (id: string, source: string, createdAt: string, topics: string[] = [], sourceType = 'text'): FragmentLite => ({ id, text: 't', source, sourceType, createdAt, topics })
@@ -9,6 +9,13 @@ describe('summarizeMemory', () => {
   it('conta fontes e tópicos distintos, sem diferenciar maiúsculas nem repetir no mesmo fragmento', () => {
     const s = summarizeMemory([f('1', 'Livro', '2026-01-01', ['IA', 'ia', 'voz']), f('2', 'livro ', '2026-01-02', ['Voz']), f('3', '', '2026-01-03')])
     expect(s).toEqual({ fragments: 3, sources: 1, topics: [{ name: 'voz', count: 2 }, { name: 'ia', count: 1 }] })
+  })
+})
+
+describe('connectionCounts', () => {
+  it('conta os outros fragmentos com tópico em comum, uma vez cada', () => {
+    const c = connectionCounts([f('1', 's', '', ['IA', 'voz']), f('2', 's', '', ['ia', 'Voz']), f('3', 's', '', ['voz']), f('4', 's', '', ['pão']), f('5', 's', '')])
+    expect(Object.fromEntries(c)).toEqual({ 1: 2, 2: 2, 3: 2, 4: 0, 5: 0 })
   })
 })
 

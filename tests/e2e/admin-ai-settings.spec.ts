@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { entrar as login, irPara } from './helpers'
+import { abrirConfig, entrar as login, irPara } from './helpers'
 
 // Chave SINTÉTICA. O botão "Testar" não é clicado aqui: ele chamaria o provedor real
 // a partir do servidor (coberto com fetch simulado nos testes de integração).
@@ -13,13 +13,13 @@ async function entrar(page: Page, email: string) {
 test.describe('admin: chaves de API', () => {
   test('usuário comum não vê o painel', async ({ page }) => {
     await entrar(page, 'alice.sintetica@example.test')
-    await expect(page.getByRole('button', { name: /Gerenciamento de usuários/ })).toBeVisible()
-    await expect(page.getByRole('button', { name: /Chaves de API/ })).toHaveCount(0)
-    await expect(page.getByRole('region', { name: 'Índice de busca semântica' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: /^Perfil e conta/ })).toBeVisible()
+    for (const so of [/^Inteligência artificial/, /^Memória e busca/, /^Usuários/]) await expect(page.getByRole('button', { name: so })).toHaveCount(0)
   })
 
   test('admin vê o índice de busca (provedor legado: sem botão de indexar)', async ({ page }) => {
     await entrar(page, 'admin.sintetico@example.test')
+    await abrirConfig(page, 'Memória e busca')
     const indice = page.getByRole('region', { name: 'Índice de busca semântica' })
     await expect(indice.getByText('openai:text-embedding-3-small')).toBeVisible()
     await expect(indice.getByText(/EMBEDDING_PROVIDER=ollama/)).toBeVisible()
@@ -31,7 +31,7 @@ test.describe('admin: chaves de API', () => {
     page.on('pageerror', (e) => erros.push(e.message))
 
     await entrar(page, 'admin.sintetico@example.test')
-    await page.getByRole('button', { name: /Chaves de API/ }).click()
+    await abrirConfig(page, 'Inteligência artificial')
 
     const deepseek = page.getByRole('region', { name: 'Configuração DeepSeek' })
     const openai = page.getByRole('region', { name: 'Configuração OpenAI' })
@@ -55,7 +55,7 @@ test.describe('admin: chaves de API', () => {
 
     // Persiste depois de recarregar
     await page.reload()
-    await page.getByRole('button', { name: /Chaves de API/ }).click()
+    await abrirConfig(page, 'Inteligência artificial')
     await expect(deepseek.getByText('••••z9y8')).toBeVisible()
 
     await deepseek.getByRole('button', { name: 'Remover chave salva' }).click()

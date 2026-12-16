@@ -30,7 +30,11 @@
 @layer base {
   html { background: var(--color-bg); color: var(--color-ink); color-scheme: dark; }
   body {
-    background: var(--color-bg);
+    background:
+      radial-gradient(900px 520px at 85% -8%, rgb(24 58 110 / .30), transparent 70%),
+      radial-gradient(700px 480px at 10% 108%, rgb(20 48 92 / .26), transparent 70%),
+      var(--color-bg);
+    background-attachment: fixed;
     color: var(--color-ink);
     font-family: var(--font-sans);
     min-height: 100dvh;
@@ -83,7 +87,19 @@
   @media (min-width: 768px) { .sb-field { font-size: 14.5px; } }
 
   /* ── Superfícies ── */
-  .sb-card { background: var(--color-card); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
+  .sb-card { background: linear-gradient(180deg, #141C2A, #0E1420); border: 1px solid #26344A; border-radius: var(--radius-card); }
+  @media (min-width: 1024px) { .sb-periods { background: linear-gradient(180deg, #141C2A, #0E1420); border: 1px solid #26344A; border-radius: var(--radius-card); } }
+  .sb-card-link { transition: border-color .18s, box-shadow .18s, transform .18s; }
+  .sb-card-link:not(:disabled):hover { border-color: rgb(245 185 66 / .60); box-shadow: 0 6px 26px rgb(0 0 0 / .40), 0 0 18px rgb(245 185 66 / .08); transform: translateY(-2px); }
+  .sb-card-link[aria-pressed="true"], .sb-card-link[aria-expanded="true"] { border-color: var(--color-gold); }
+
+  /* ── Marca: SECOND em prata, BRAIN em ouro ── */
+  .sb-silver { background: linear-gradient(180deg, #FFFFFF 25%, #9FB0C6); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .sb-goldtext { background: linear-gradient(180deg, #FFE29A, #F5B942 55%, #D9912A); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+  /* ── Conversa ── */
+  .sb-bubble { background: linear-gradient(180deg, #2563C9, #1D4F9F); border-radius: 18px 18px 6px 18px; color: #FFFFFF; }
+  .sb-avatar { border-radius: 99px; border: 1.5px solid var(--color-gold); box-shadow: 0 0 14px rgb(245 185 66 / .30); }
 
   /* ── Selos e filtros ── */
   .sb-badge {
@@ -98,7 +114,7 @@
 
   .sb-chip {
     display: inline-flex; align-items: center; min-height: 38px; padding: 6px 15px; border-radius: 99px; text-align: left;
-    border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-soft); font-size: 13.5px;
+    border: 1px solid var(--color-line); background: var(--color-surface); color: var(--color-soft); font-size: 13.5px; white-space: normal;
     transition: border-color .18s, color .18s, background .18s;
   }
   .sb-chip:not(:disabled):hover { border-color: rgb(245 185 66 / .6); color: var(--color-ink); }
@@ -159,7 +175,7 @@
   /* ── Campo principal da tela Perguntar ── */
   .sb-ask {
     display: flex; align-items: flex-end; gap: 4px; padding: 7px; border-radius: 28px; background: var(--color-surface);
-    border: 1px solid rgb(245 185 66 / .50); box-shadow: 0 0 28px rgb(245 185 66 / .07); transition: border-color .18s, box-shadow .18s;
+    border: 1px solid rgb(245 185 66 / .70); box-shadow: 0 0 30px rgb(245 185 66 / .13), inset 0 0 18px rgb(56 189 248 / .05); transition: border-color .18s, box-shadow .18s;
   }
   .sb-ask:focus-within { border-color: var(--color-gold); box-shadow: 0 0 0 3px rgb(245 185 66 / .16); }
   .sb-ask textarea { flex: 1; min-width: 0; min-height: 44px; max-height: 180px; padding: 10px 6px; resize: none; background: none; border: 0; font-size: 16px; line-height: 24px; }

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { AuthFrame } from '../components/AuthFrame'
+import { Icon } from '../components/icons'
 import { Alert, Button, PasswordField, TextField } from '../components/ui'
 
 type Errors = { name?: string; email?: string; password?: string; confirm?: string }
@@ -53,13 +54,13 @@ export default function RegisterPage() {
         ? <Alert tone="warning">O cadastro de novos usuários está fechado. Fale com o administrador.</Alert>
         : (
           <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-            <TextField label="Nome" name="name" autoComplete="name" autoFocus placeholder="Seu nome" value={name} error={errors.name} onChange={(e) => setName(e.target.value)} />
-            <TextField label="E-mail" type="email" name="email" autoComplete="username" placeholder="seu@email.com" value={email} error={errors.email} onChange={(e) => setEmail(e.target.value)} />
-            <PasswordField label="Senha" name="password" autoComplete="new-password" placeholder="Mínimo 8 caracteres" value={password} error={errors.password} onChange={(e) => setPassword(e.target.value)} />
-            <PasswordField label="Confirmar senha" name="confirm" autoComplete="new-password" placeholder="Repita a senha" value={confirm} error={errors.confirm} onChange={(e) => setConfirm(e.target.value)} />
+            <TextField label="Nome" hideLabel icon="user" name="name" autoComplete="name" autoFocus placeholder="Nome" value={name} error={errors.name} onChange={(e) => setName(e.target.value)} />
+            <TextField label="E-mail" hideLabel icon="mail" type="email" name="email" autoComplete="username" placeholder="E-mail" value={email} error={errors.email} onChange={(e) => setEmail(e.target.value)} />
+            <PasswordField label="Senha" hideLabel icon="lock" name="password" autoComplete="new-password" placeholder="Senha (mínimo 8 caracteres)" value={password} error={errors.password} onChange={(e) => setPassword(e.target.value)} />
+            <PasswordField label="Confirmar senha" hideLabel icon="lock" name="confirm" autoComplete="new-password" placeholder="Confirmar senha" value={confirm} error={errors.confirm} onChange={(e) => setConfirm(e.target.value)} />
             {error && <Alert tone="error">{error}</Alert>}
             {success && <Alert tone="success">{success}</Alert>}
-            <Button type="submit" variant="primary" loading={loading} className="w-full">{loading ? 'Criando conta…' : 'Criar conta'}</Button>
+            <Button type="submit" variant="primary" loading={loading} className="w-full">{loading ? 'Criando conta…' : <>Criar conta <Icon name="arrow" size={18} /></>}</Button>
           </form>
         )}
       <p className="mt-6 text-center text-sm text-muted">Já tem uma conta? <Link href="/login" className="sb-link">Entrar</Link></p>

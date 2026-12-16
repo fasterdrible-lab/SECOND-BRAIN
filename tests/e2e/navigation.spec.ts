@@ -8,7 +8,7 @@ test.describe('navegação e sessão', () => {
   test('sem sessão, a página principal redireciona para o login', async ({ page }) => {
     await page.goto('/')
     await expect(page).toHaveURL(/\/login$/)
-    await expect(page.getByPlaceholder('seu@email.com')).toBeVisible()
+    await expect(page.getByPlaceholder('E-mail')).toBeVisible()
   })
 
   test('sem sessão, nenhuma tela interna abre', async ({ page }) => {
@@ -117,7 +117,8 @@ test.describe('navegação e sessão', () => {
     await expect(page.getByRole('menu')).toHaveCount(0)
     await expect(conta).toBeFocused()
 
-    await page.getByRole('button', { name: 'Limpar tudo' }).click()
+    await page.getByRole('button', { name: 'Mais opções' }).click()
+    await page.getByRole('menuitem', { name: 'Limpar tudo' }).click()
     await expect(page.getByRole('dialog', { name: 'Apagar toda a memória?' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Cancelar' })).toBeFocused()
     await page.keyboard.press('Escape')

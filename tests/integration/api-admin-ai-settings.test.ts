@@ -16,7 +16,7 @@ const CHAVE_OPENAI = 'fake-sintetica-openai-teste-00000000000000b7c6'
 const put = (userId: string, body: unknown) => putSettings(req('/api/admin/ai-settings', { method: 'PUT', userId, body }))
 const get = (userId: string) => getSettings(req('/api/admin/ai-settings', { userId }))
 const rawSettings = async () => {
-  const [rows] = await db().query<mysql.RowDataPacket[]>('SELECT name, value, updated_by FROM sb_settings ORDER BY name')
+  const [rows] = await db().query<mysql.RowDataPacket[]>("SELECT name, value, updated_by FROM sb_settings WHERE name LIKE 'ai.%' ORDER BY name")
   return rows
 }
 

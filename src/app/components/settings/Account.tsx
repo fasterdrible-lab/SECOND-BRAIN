@@ -35,7 +35,7 @@ function Profile({ onPasswordChanged }: { onPasswordChanged: () => void }) {
   }
 
   return (
-    <Section title="Perfil e conta">
+    <Section label="Perfil e conta">
       <div className="flex items-center gap-4">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-gold text-lg font-bold text-bg" aria-hidden="true">{me.name.charAt(0).toUpperCase()}</span>
         <div className="min-w-0">
@@ -142,7 +142,7 @@ export function SessionsPanel({ version }: { version: number }) {
   }
 
   return (
-    <Section title="Sessões ativas" text="Aparelhos conectados à sua conta. Encerre os que você não reconhece.">
+    <Section label="Sessões ativas" title="Sessões ativas" text="Aparelhos conectados à sua conta. Encerre os que você não reconhece.">
       {!sessions && !msg && <div role="status" aria-label="Carregando sessões" className="sb-skeleton h-16" />}
       <Message msg={msg} className="mb-3" />
       {sessions && (

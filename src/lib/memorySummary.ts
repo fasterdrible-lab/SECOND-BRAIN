@@ -27,6 +27,18 @@ export function summarizeMemory(fragments: FragmentLite[]): MemorySummary {
   }
 }
 
+/** Conexões de um fragmento = quantos outros têm ao menos um tópico em comum com ele. */
+export function connectionCounts(fragments: FragmentLite[]): Map<string, number> {
+  const byTopic = new Map<string, string[]>()
+  const topicsOf = fragments.map((f) => [...new Set((f.topics ?? []).map(key).filter(Boolean))])
+  fragments.forEach((f, i) => topicsOf[i].forEach((t) => { const l = byTopic.get(t); if (l) l.push(f.id); else byTopic.set(t, [f.id]) }))
+  return new Map(fragments.map((f, i) => {
+    const others = new Set(topicsOf[i].flatMap((t) => byTopic.get(t)!))
+    others.delete(f.id)
+    return [f.id, others.size]
+  }))
+}
+
 export type Activity = { id: string; kind: 'text' | 'file' | 'url' | 'voice' | 'question'; title: string; at: string; fragments: number }
 
 /** Um arquivo vira vários fragmentos gravados juntos: aparece uma vez só. */

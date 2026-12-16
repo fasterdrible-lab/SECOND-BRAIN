@@ -774,7 +774,7 @@ Mockup aprovado pelo proprietário em 2026-12-15: [`docs/design/nova-cara-v2.png
 | Decisão | Motivo |
 |---|---|
 | Diário, Revisão, notificações e login do Google não aparecem | Ainda não funcionam (regras 14 e 15) |
-| Logo oficial no lugar do robô e do "S" do mockup | Decisão do proprietário na 2.1 |
+| Logo oficial (monograma SB) no lugar do "S" do mockup | Decisão do proprietário na 2.1. O robô SB do mockup (mascote) foi mantido, desenhado em SVG |
 | "Esqueci minha senha" orienta a falar com o administrador | O sistema não envia e-mail. O formulário antigo respondia "Solicitação recebida", mas nada era registrado (regra 16) |
 | Situação da IA começa como "configurada" e só vira "disponível" depois de uma resposta | Não afirmar o que não foi testado |
 
@@ -797,4 +797,30 @@ Defeitos achados pelos testes e corrigidos: dica escondida alargava a página no
 | BLOQUEADO | `npm run lint` (ESLint 10 incompatível com eslint-plugin-react; anterior a esta tarefa) |
 | Pendência | Recuperação de senha por e-mail: precisa de um serviço de envio (decisão do proprietário) |
 | Fotos das telas | `FOTOS=pasta npx playwright test screens` |
-| Status | APROVADO no código; deploy aguarda a aprovação visual do proprietário |
+| Status | (ver revisão abaixo) |
+
+### Revisão: telas refeitas pelos mockups de `Telas/` (pedido do proprietário, 2026-12-16)
+
+A primeira versão foi apresentada como fiel ao mockup sem comparação lado a lado; não era. Refeita comparando cada foto com `Telas/desktop_*` e `Telas/mobile_*`.
+
+| Tela | O que segue o mockup | O que ficou de fora, e por quê |
+|---|---|---|
+| Login e cadastro | Ondas douradas, SECOND prata / BRAIN ouro, "Seu Segundo Cérebro", SB "Éss Bí" sobre o formulário, campos com ícone | "Continuar com Google" (não existe). A frase obrigatória fica no lugar de "Sua memória. Seu conhecimento. Seu SB." |
+| Menu | Emblema + SECOND BRAIN; lupa e conta no alto; "Início" no celular | Sino de notificações, Diário e Revisão (não existem) |
+| Perguntar | Robô SB e "SB / Éss Bí", linhas neurais, saudação em negrito + itálico, frase entre filetes dourados, campo com brilho, sugestões; no celular o emblema SB grande | — |
+| Conversa | Avatar SB ao lado da resposta, balão azul da pessoa, horário | Ouvir, avaliar e "ver fontes" (fazem parte da voz, 12.3) |
+| Aprender | Grade de cartões (3 colunas no computador, 2 no celular): Texto, Voz, Link/Site, YouTube, Documento, Áudio/Vídeo; o cartão escolhido abre o formulário | Foto/OCR, Conversa (IA), Captura rápida (não funcionam) |
+| Memória | Busca com lupa, "+ Novo", cartões com miniatura por tipo, tópicos como selos, data, tipo e conexões reais (outros fragmentos com tópico em comum); exportar e limpar no menu "⋯" | Estrelas e estados Estudado/Testado/Validado (o sistema não guarda isso) |
+| Grafo | "Grafo de Conhecimentos", pílulas com brilho, tópico mais frequente como círculo dourado central, ligações douradas, enquadrar e tela cheia | Filtros e compartilhar (não existem) |
+| Histórico | "Histórico de Conversas", períodos com contagem à esquerda (chips no celular), busca, linhas com ícone | Favoritas (não existe) |
+| Configurações | Lista de categorias com ícone e seta: Perfil e conta, Inteligência artificial*, Memória e busca*, Privacidade e segurança, Usuários*, Aplicativo (*só admin) | "Meu Assistente SB" (nada a personalizar ainda) |
+
+| # | Teste | Resultado | Status |
+|---|---|---|---|
+| 1 | Conexões: conta cada outro fragmento com tópico em comum uma vez, sem diferenciar maiúsculas | passou (unitário) | APROVADO |
+| 2 | Testes de navegador atualizados para os novos caminhos (placeholders "E-mail"/"Senha", "Início", "Limpar tudo" no menu, categorias abertas antes de usar) — mesmos comportamentos verificados, nenhum teste removido | passou | APROVADO |
+| — | Suíte: Vitest 487 passam + 3 falhas esperadas (3 execuções seguidas); Playwright 77 ok, 3 pulados; `tsc` e `next build` OK | | APROVADO |
+
+Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do campo de busca da Memória; `api-admin-ai-settings.test.ts` falhava às vezes porque outro arquivo de teste, rodando ao mesmo tempo, grava `auth.registration` na mesma tabela (agora conta só as linhas `ai.*`, que é o que o teste verifica).
+
+| Status final | APROVADO no código; deploy aguarda a aprovação visual do proprietário |

@@ -2,28 +2,40 @@
 
 import { useState } from 'react'
 import { useApp } from '../../components/AppContext'
+import { Icon } from '../../components/icons'
 import { ProfilePanel, SessionsPanel } from '../../components/settings/Account'
 import { AiSettingsPanel, EmbeddingIndexPanel } from '../../components/settings/Ai'
 import { FoldSection, Section } from '../../components/settings/Section'
 import { UsersPanel } from '../../components/settings/Users'
 import { PageHeader } from '../../components/ui'
 
+// "Meu Assistente SB" (mockup 11) entra quando houver o que personalizar.
 export default function SettingsPage() {
   const { user, refreshProviders } = useApp()
   const [sessionsVersion, setSessionsVersion] = useState(0)
   const admin = user.data?.role === 'admin'
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5">
-      <PageHeader title="Configurações" subtitle="Sua conta, seus aparelhos e a inteligência artificial." />
-      <ProfilePanel onPasswordChanged={() => setSessionsVersion((v) => v + 1)} />
-      <SessionsPanel version={sessionsVersion} />
-      <FoldSection title="Gerenciamento de usuários" text={admin ? 'Aprove contas, ajuste perfis e redefina senhas.' : 'Somente administradores têm acesso.'}><UsersPanel /></FoldSection>
-      {admin && <FoldSection title="Chaves de API (IA)" text="Insira, teste e troque as chaves e os modelos dos provedores de IA."><AiSettingsPanel onSaved={refreshProviders} /></FoldSection>}
-      {admin && <EmbeddingIndexPanel />}
-      <Section title="Sobre">
+    <div className="flex w-full max-w-3xl flex-col gap-3">
+      <div className="mb-3"><PageHeader title="Configurações" icon="settings" subtitle="Personalize o seu Second Brain." /></div>
+      <FoldSection icon="user" title="Perfil e conta" text="Seus dados e sua senha"><ProfilePanel onPasswordChanged={() => setSessionsVersion((v) => v + 1)} /></FoldSection>
+      {admin && <FoldSection icon="chip" title="Inteligência artificial" text="Provedores, modelos e chaves de API"><AiSettingsPanel onSaved={refreshProviders} /></FoldSection>}
+      {admin && <FoldSection icon="memory" title="Memória e busca" text="Indexação dos conhecimentos"><EmbeddingIndexPanel /></FoldSection>}
+      <FoldSection icon="shield" title="Privacidade e segurança" text="Sessões abertas e cópia dos seus dados">
+        <div className="flex flex-col gap-7">
+          <SessionsPanel version={sessionsVersion} />
+          <Section label="Exportar memória" title="Exportar memória" text="Baixe uma cópia de tudo o que você guardou.">
+            <div className="flex flex-wrap gap-2">
+              <a href="/api/vault/export?format=json" download className="sb-btn sb-btn-secondary sb-btn-sm"><Icon name="download" size={16} />JSON</a>
+              <a href="/api/vault/export?format=markdown" download className="sb-btn sb-btn-secondary sb-btn-sm"><Icon name="download" size={16} />Markdown</a>
+            </div>
+          </Section>
+        </div>
+      </FoldSection>
+      {admin && <FoldSection icon="users" title="Usuários" text="Aprove contas, ajuste perfis e redefina senhas"><UsersPanel /></FoldSection>}
+      <FoldSection icon="phone" title="Aplicativo" text="Sobre o Second Brain">
         <p className="text-sm leading-relaxed text-soft">O Second Brain aprende o que você ensina por texto, voz, arquivos, links e áudios, e lembra quando você pergunta.</p>
         <p className="mt-3 text-xs text-muted">© 2026 HEXAGON TECNOLOGIA. Todos os direitos reservados.</p>
-      </Section>
+      </FoldSection>
     </div>
   )
 }

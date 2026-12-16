@@ -45,6 +45,7 @@ export function Tooltip({ text, side = 'top', children, className }: { text: str
 
 // ── Campos ───────────────────────────────────────────────────────────
 type FieldExtras = { label: string; error?: string | null; hint?: React.ReactNode; hideLabel?: boolean }
+const FieldIcon = ({ name }: { name: IconName }) => <Icon name={name} size={19} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-soft" />
 function FieldFrame({ id, label, error, hint, hideLabel, children }: FieldExtras & { id: string; children: React.ReactNode }) {
   return (
     <div className="w-full min-w-0">
@@ -57,22 +58,26 @@ function FieldFrame({ id, label, error, hint, hideLabel, children }: FieldExtras
 }
 const describedBy = (id: string, error?: string | null, hint?: React.ReactNode) => error ? `${id}-erro` : hint ? `${id}-dica` : undefined
 
-export function TextField({ label, error, hint, hideLabel, id, className, ...props }: FieldExtras & React.InputHTMLAttributes<HTMLInputElement>) {
+export function TextField({ label, error, hint, hideLabel, icon, id, className, ...props }: FieldExtras & { icon?: IconName } & React.InputHTMLAttributes<HTMLInputElement>) {
   const auto = useId(); const fid = id ?? auto
   return (
     <FieldFrame id={fid} label={label} error={error} hint={hint} hideLabel={hideLabel}>
-      <input {...props} id={fid} aria-invalid={!!error || undefined} aria-describedby={describedBy(fid, error, hint)} className={cx('sb-field', className)} />
+      <div className="relative">
+        {icon && <FieldIcon name={icon} />}
+        <input {...props} id={fid} aria-invalid={!!error || undefined} aria-describedby={describedBy(fid, error, hint)} className={cx('sb-field', icon && 'pl-11', className)} />
+      </div>
     </FieldFrame>
   )
 }
 
-export function PasswordField({ label, error, hint, hideLabel, id, ...props }: FieldExtras & React.InputHTMLAttributes<HTMLInputElement>) {
+export function PasswordField({ label, error, hint, hideLabel, icon, id, ...props }: FieldExtras & { icon?: IconName } & React.InputHTMLAttributes<HTMLInputElement>) {
   const auto = useId(); const fid = id ?? auto
   const [show, setShow] = useState(false)
   return (
     <FieldFrame id={fid} label={label} error={error} hint={hint} hideLabel={hideLabel}>
       <div className="relative">
-        <input {...props} id={fid} type={show ? 'text' : 'password'} aria-invalid={!!error || undefined} aria-describedby={describedBy(fid, error, hint)} className="sb-field pr-12" />
+        {icon && <FieldIcon name={icon} />}
+        <input {...props} id={fid} type={show ? 'text' : 'password'} aria-invalid={!!error || undefined} aria-describedby={describedBy(fid, error, hint)} className={cx('sb-field pr-12', icon && 'pl-11')} />
         <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={show}
           className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-muted hover:text-gold">
           <Icon name={show ? 'eyeOff' : 'eye'} size={19} />
@@ -105,11 +110,11 @@ export function Card({ children, className }: { children: React.ReactNode; class
   return <div className={cx('sb-card', className)}>{children}</div>
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: React.ReactNode; actions?: React.ReactNode }) {
+export function PageHeader({ title, subtitle, actions, icon }: { title: string; subtitle?: React.ReactNode; actions?: React.ReactNode; icon?: IconName }) {
   return (
     <header className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold text-ink">{title}</h1>
+        <h1 className="flex items-center gap-2.5 text-2xl font-semibold text-ink">{icon && <Icon name={icon} size={24} className="text-gold md:hidden" />}{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

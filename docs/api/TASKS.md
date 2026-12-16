@@ -81,13 +81,16 @@
 - `GEMINI_API_KEY` removida do `shared/.env` de produção
 - 0.10.1: erro de chave, saldo ou permissão (401, 402, 403) também aciona o próximo provider
 
+### Remoção da OpenAI e da Anthropic (0.11.0, 2026-12-16)
+- A API usa só DeepSeek → Groq; chaves recusadas removidas do `shared/.env` de produção
+
 ---
 
 ## Pendente
 
 ## Próxima tarefa recomendada
 
-1. Trocar as chaves da OpenAI e da Anthropic no `shared/.env` de produção (as atuais são recusadas) ou retirar esses providers
+Nenhuma. Ver o backlog abaixo.
 
 ---
 

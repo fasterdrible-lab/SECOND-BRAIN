@@ -1,4 +1,4 @@
-const DEFAULT_PROVIDER_ORDER = ["deepseek", "groq", "openai", "anthropic"];
+const DEFAULT_PROVIDER_ORDER = ["deepseek", "groq"];
 
 function readProviderOrder(value = process.env.AI_PROVIDER_ORDER) {
   if (!value) return DEFAULT_PROVIDER_ORDER;
@@ -55,14 +55,6 @@ export function loadConfig(env = process.env) {
       groq: {
         apiKey: env.GROQ_API_KEY || "",
         model: env.GROQ_MODEL || "openai/gpt-oss-120b"
-      },
-      openai: {
-        apiKey: env.OPENAI_API_KEY || "",
-        model: env.OPENAI_MODEL || "gpt-4o-mini"
-      },
-      anthropic: {
-        apiKey: env.ANTHROPIC_API_KEY || "",
-        model: env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest"
       }
     }
   };

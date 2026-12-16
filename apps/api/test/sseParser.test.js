@@ -82,27 +82,25 @@ test("POST /api/ai/chat/stream pipes SSE events from mock router", async () => {
   async function* mockStream() {
     yield { type: "delta", content: "Hello" };
     yield { type: "delta", content: " world" };
-    yield { type: "done", provider: "openai", model: "gpt-4o-mini", usage: { inputTokens: 5, outputTokens: 2 } };
+    yield { type: "done", provider: "deepseek", model: "deepseek-flash", usage: { inputTokens: 5, outputTokens: 2 } };
   }
 
   const app = createApp({
     config: {
       authPassword: "test",
-      providerOrder: ["openai"],
+      providerOrder: ["deepseek"],
       providerTimeoutMs: 1000,
       rateLimitMaxRequests: 100,
       rateLimitWindowMs: 60000,
       providers: {
         deepseek: { apiKey: "", model: "m" },
-        groq: { apiKey: "", model: "m" },
-        openai: { apiKey: "", model: "m" },
-        anthropic: { apiKey: "", model: "m" }
+        groq: { apiKey: "", model: "m" }
       }
     },
     router: {
       async chat() {},
       async streamChat() {
-        return { provider: "openai", model: "gpt-4o-mini", attempts: [], stream: mockStream() };
+        return { provider: "deepseek", model: "deepseek-flash", attempts: [], stream: mockStream() };
       }
     }
   });
@@ -118,7 +116,7 @@ test("POST /api/ai/chat/stream pipes SSE events from mock router", async () => {
 
     assert.equal(response.status, 200);
     assert.ok(response.headers.get("content-type").includes("text/event-stream"));
-    assert.equal(response.headers.get("x-provider"), "openai");
+    assert.equal(response.headers.get("x-provider"), "deepseek");
 
     const text = await response.text();
     const events = text
@@ -135,7 +133,7 @@ test("POST /api/ai/chat/stream pipes SSE events from mock router", async () => {
     assert.equal(events[1].type, "delta");
     assert.equal(events[1].content, " world");
     assert.equal(events[2].type, "done");
-    assert.equal(events[2].provider, "openai");
+    assert.equal(events[2].provider, "deepseek");
   } finally {
     await close(app);
   }
@@ -147,15 +145,13 @@ test("POST /api/ai/chat/stream returns 502 when all providers fail before first 
   const app = createApp({
     config: {
       authPassword: "test",
-      providerOrder: ["openai"],
+      providerOrder: ["deepseek"],
       providerTimeoutMs: 1000,
       rateLimitMaxRequests: 100,
       rateLimitWindowMs: 60000,
       providers: {
         deepseek: { apiKey: "", model: "m" },
-        groq: { apiKey: "", model: "m" },
-        openai: { apiKey: "", model: "m" },
-        anthropic: { apiKey: "", model: "m" }
+        groq: { apiKey: "", model: "m" }
       }
     },
     router: {

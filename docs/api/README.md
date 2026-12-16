@@ -1,6 +1,6 @@
 # Second Brain AI API
 
-Gateway de IA pessoal para Obsidian vault. Roteia chamadas de chat entre múltiplos provedores de LLM (OpenAI, Anthropic, Gemini) com fallback automático, circuit breaker, rate limiting, streaming SSE e logging persistente.
+Gateway de IA pessoal para Obsidian vault. Roteia chamadas de chat entre múltiplos provedores de LLM (DeepSeek e Groq) com fallback automático, circuit breaker, rate limiting, streaming SSE e logging persistente.
 
 Nenhum plugin do Obsidian, script externo ou cliente MCP acessa chaves de API diretamente — tudo passa por este gateway.
 
@@ -19,7 +19,7 @@ Ter três provedores de IA configurados separadamente em cada ferramenta é frá
 | Runtime | Node.js >= 20 |
 | HTTP | `node:http` nativo |
 | Testes | `node:test` nativo |
-| Providers | OpenAI, Anthropic, Gemini via `fetch` nativo |
+| Providers | DeepSeek e Groq via `fetch` nativo |
 | Logging | NDJSON append em arquivo local |
 | Dependências npm | **Zero** |
 
@@ -49,13 +49,12 @@ Sem autenticação. Retorna status do serviço e providers configurados.
   "service": "second-brain-ai-api",
   "authConfigured": true,
   "providers": {
-    "openai": { "configured": true, "model": "gpt-4o-mini" },
-    "anthropic": { "configured": true, "model": "claude-3-5-haiku-latest" },
-    "gemini": { "configured": false, "model": "gemini-1.5-flash" }
+    "deepseek": { "configured": true, "model": "deepseek-flash" },
+    "groq": { "configured": true, "model": "openai/gpt-oss-120b" }
   },
   "providerRuntime": {
-    "openai": { "state": "available", "failureCount": 0 },
-    "anthropic": { "state": "available", "failureCount": 0 }
+    "deepseek": { "state": "available", "failureCount": 0 },
+    "groq": { "state": "available", "failureCount": 0 }
   }
 }
 ```
@@ -84,7 +83,7 @@ Requer `x-api-password`. Chat não-streaming com fallback automático.
     { "role": "system", "content": "Você é um assistente de Second Brain." },
     { "role": "user",   "content": "Resuma minhas notas sobre Zettelkasten." }
   ],
-  "providerOrder": ["anthropic", "openai"]
+  "providerOrder": ["groq", "deepseek"]
 }
 ```
 
@@ -94,12 +93,12 @@ O campo `providerOrder` é opcional — substitui a ordem padrão definida em `A
 ```json
 {
   "requestId": "a1b2c3d4-...",
-  "provider": "anthropic",
-  "model": "claude-3-5-haiku-latest",
+  "provider": "groq",
+  "model": "openai/gpt-oss-120b",
   "content": "Zettelkasten é um método de...",
-  "usage": { "input_tokens": 42, "output_tokens": 120 },
+  "usage": { "prompt_tokens": 42, "completion_tokens": 120 },
   "attempts": [
-    { "provider": "anthropic", "status": "success", "latencyMs": 843 }
+    { "provider": "groq", "status": "success", "latencyMs": 843 }
   ]
 }
 ```
@@ -110,8 +109,8 @@ O campo `providerOrder` é opcional — substitui a ordem padrão definida em `A
   "error": "No AI provider completed the request",
   "requestId": "...",
   "attempts": [
-    { "provider": "openai",    "status": "failed",  "reason": "AbortError", "latencyMs": 30001 },
-    { "provider": "anthropic", "status": "failed",  "reason": "HttpError",  "latencyMs": 250  }
+    { "provider": "deepseek",    "status": "failed",  "reason": "AbortError", "latencyMs": 30001 },
+    { "provider": "groq", "status": "failed",  "reason": "HttpError",  "latencyMs": 250  }
   ]
 }
 ```
@@ -134,7 +133,7 @@ curl -N -X POST http://localhost:3333/api/ai/chat/stream \
 data: {"type":"delta","content":"Olá"}
 data: {"type":"delta","content":"! Tudo"}
 data: {"type":"delta","content":" bem por aqui."}
-data: {"type":"done","provider":"anthropic","model":"claude-3-5-haiku-latest","usage":{"inputTokens":8,"outputTokens":12}}
+data: {"type":"done","provider":"groq","model":"openai/gpt-oss-120b","usage":{"inputTokens":8,"outputTokens":12}}
 ```
 
 Se todos os providers falharem **antes** do primeiro chunk, retorna `502` JSON normal.  
@@ -151,7 +150,7 @@ PORT=3333
 AUTH_PASSWORD=sua-senha-aqui
 
 # Ordem de fallback (padrão se não definido)
-AI_PROVIDER_ORDER=openai,anthropic,gemini
+AI_PROVIDER_ORDER=deepseek,groq
 
 # Timeouts e circuit breaker
 AI_PROVIDER_TIMEOUT_MS=30000
@@ -163,17 +162,13 @@ AI_PROVIDER_COOLDOWN_MS=60000
 RATE_LIMIT_MAX_REQUESTS=60
 RATE_LIMIT_WINDOW_MS=60000
 
-# OpenAI
-OPENAI_API_KEY=sk-...
-OPENAI_MODEL=gpt-4o-mini
+# DeepSeek
+DEEPSEEK_API_KEY=sk-...
+DEEPSEEK_MODEL=deepseek-flash
 
-# Anthropic
-ANTHROPIC_API_KEY=sk-ant-...
-ANTHROPIC_MODEL=claude-3-5-haiku-latest
-
-# Google Gemini
-GOOGLE_GENERATIVE_AI_API_KEY=AIza...
-GEMINI_MODEL=gemini-1.5-flash
+# Groq
+GROQ_API_KEY=gsk_...
+GROQ_MODEL=openai/gpt-oss-120b
 ```
 
 Providers sem `API_KEY` definida são automaticamente ignorados no fallback.
@@ -216,8 +211,8 @@ npm test
 Cada chamada grava uma linha em `apps/api/logs/attempts.ndjson`:
 
 ```jsonl
-{"ts":"2026-06-21T10:00:00Z","requestId":"abc123","provider":"anthropic","model":"claude-3-5-haiku-latest","status":"success","latencyMs":843,"inputTokens":42,"outputTokens":120}
-{"ts":"2026-06-21T10:00:05Z","requestId":"abc124","provider":"openai","status":"failed","latencyMs":30001,"error":"AbortError"}
+{"ts":"2026-06-21T10:00:00Z","requestId":"abc123","provider":"groq","model":"openai/gpt-oss-120b","status":"success","latencyMs":843,"inputTokens":42,"outputTokens":120}
+{"ts":"2026-06-21T10:00:05Z","requestId":"abc124","provider":"deepseek","status":"failed","latencyMs":30001,"error":"AbortError"}
 ```
 
 O diretório `logs/` é criado automaticamente e está no `.gitignore`.
@@ -242,9 +237,9 @@ SECON BRAIN/
 │       │   ├── config.js         — env vars e defaults
 │       │   ├── http.js           — postJson, isRetryableError
 │       │   └── providers/
-│       │       ├── openaiProvider.js    — chat + streamChat
-│       │       ├── anthropicProvider.js — chat + streamChat
-│       │       └── geminiProvider.js    — chat + streamChat
+│       │       ├── deepseekProvider.js
+│       │       ├── groqProvider.js
+│       │       └── openaiCompatibleProvider.js — chat + streamChat (usado pelos dois)
 │       ├── test/
 │       │   ├── providerRouter.test.js
 │       │   ├── server.test.js

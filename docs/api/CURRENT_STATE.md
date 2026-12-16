@@ -1,14 +1,14 @@
 # CURRENT STATE — Second Brain AI API
 
 **Data:** 2026-12-16
-**Versão:** 0.10.1
+**Versão:** 0.11.0
 **Branch:** main
 
 ---
 
 ## O que este projeto faz
 
-Vault Obsidian pessoal (Second Brain) com uma API backend que roteia chamadas de IA entre múltiplos provedores (DeepSeek, Groq, OpenAI, Anthropic) com fallback automático e circuit breaker.
+Vault Obsidian pessoal (Second Brain) com uma API backend que roteia chamadas de IA entre múltiplos provedores (DeepSeek e Groq) com fallback automático e circuit breaker.
 
 Nenhum cliente (Obsidian, MCP, scripts) acessa chaves diretamente — tudo passa pela API.
 
@@ -22,7 +22,7 @@ Nenhum cliente (Obsidian, MCP, scripts) acessa chaves diretamente — tudo passa
 | Backend | Node.js >= 20, zero dependências npm |
 | HTTP | `node:http` nativo |
 | Testes | `node:test` nativo |
-| Providers | DeepSeek, Groq, OpenAI, Anthropic via `fetch` nativo |
+| Providers | DeepSeek e Groq via `fetch` nativo |
 | Segredos | `.secrets/.env.local` (fora do git) |
 | Banco | Não implementado (MySQL mencionado no config, fora de escopo atual) |
 
@@ -46,8 +46,9 @@ SECON BRAIN/
 │       │   ├── config.js         — env vars, defaults
 │       │   ├── http.js           — isRetryableError
 │       │   └── providers/
-│       │       ├── anthropicProvider.js  — chat + streamChat
-│       │       └── openaiProvider.js     — chat + streamChat
+│       │       ├── deepseekProvider.js
+│       │       ├── groqProvider.js
+│       │       └── openaiCompatibleProvider.js — chat + streamChat (usado pelos dois)
 │       ├── logs/                 — gerado em runtime, no git
 │       │   └── attempts.ndjson
 │       └── test/
@@ -87,7 +88,7 @@ Auth: header `x-api-password` com valor de `AUTH_PASSWORD`.
 
 ## Funcionalidades implementadas
 
-- [x] Issue 1 — Backend mínimo de fallback entre providers (OpenAI → Anthropic)
+- [x] Issue 1 — Backend mínimo de fallback entre providers
 - [x] Issue 2 — Circuit breaker por provider: cooldown após N falhas, penalidade por resposta lenta
 - [x] Issue 3 — Logging de tentativas em NDJSON (provider, status, latência, tokens, requestId)
 - [x] Issue 4 — Rate limit por cliente: fixed window em memória, 429 + Retry-After + X-RateLimit-*
@@ -117,7 +118,6 @@ Auth: header `x-api-password` com valor de `AUTH_PASSWORD`.
 
 | Risco | Detalhe |
 |-------|---------|
-| Chaves da OpenAI e da Anthropic inválidas | Respondem 401 em produção (verificado em 2026-12-16); só DeepSeek e Groq atendem. O `/health` mostra `configured: true` porque só checa se a chave existe |
 | Chaves da DeepSeek e da Groq duplicadas | Copiadas do painel admin do site: ao trocar lá, troque também no `shared/.env` da API |
 | Estado em memória | Circuit breaker perde estado ao reiniciar — sem persistência |
 | Sem rate limit | Qualquer cliente com a senha pode saturar os providers |
@@ -133,7 +133,7 @@ PORT=3333
 HOST=127.0.0.1               # opcional; vazio = todas as interfaces
 AUTH_PASSWORD=...            # cliente único (retrocompatível)
 AUTH_CLIENTS=obs:senha1,mcp:senha2  # multiusuário — substitui AUTH_PASSWORD
-AI_PROVIDER_ORDER=deepseek,groq,openai,anthropic
+AI_PROVIDER_ORDER=deepseek,groq
 AI_PROVIDER_TIMEOUT_MS=30000
 AI_PROVIDER_SLOW_MS=10000
 AI_PROVIDER_FAILURE_THRESHOLD=2
@@ -142,10 +142,6 @@ DEEPSEEK_API_KEY=...
 DEEPSEEK_MODEL=deepseek-flash
 GROQ_API_KEY=...
 GROQ_MODEL=openai/gpt-oss-120b
-OPENAI_API_KEY=...
-OPENAI_MODEL=gpt-4o-mini
-ANTHROPIC_API_KEY=...
-ANTHROPIC_MODEL=claude-3-5-haiku-latest
 ```
 
 Arquivo local: `.secrets/.env.local`

@@ -38,10 +38,10 @@ test("validateMessages rejects empty or malformed payloads", () => {
 test("router skips unconfigured providers and uses the next configured one", async () => {
   const router = createProviderRouter({
     timeoutMs: 1000,
-    providerOrder: ["openai", "anthropic"],
+    providerOrder: ["deepseek", "groq"],
     providers: {
-      openai: provider({ name: "openai", configured: false }),
-      anthropic: provider({ name: "anthropic" })
+      deepseek: provider({ name: "deepseek", configured: false }),
+      groq: provider({ name: "groq" })
     }
   });
 
@@ -49,7 +49,7 @@ test("router skips unconfigured providers and uses the next configured one", asy
     messages: [{ role: "user", content: "Hello" }]
   });
 
-  assert.equal(result.provider, "anthropic");
+  assert.equal(result.provider, "groq");
   assert.deepEqual(
     result.attempts.map((attempt) => attempt.status),
     ["skipped", "success"]
@@ -60,10 +60,10 @@ test("router falls back after retryable provider error", async () => {
   const retryableError = Object.assign(new Error("rate limited"), { statusCode: 429 });
   const router = createProviderRouter({
     timeoutMs: 1000,
-    providerOrder: ["openai", "anthropic"],
+    providerOrder: ["deepseek", "groq"],
     providers: {
-      openai: provider({ name: "openai", error: retryableError }),
-      anthropic: provider({ name: "anthropic", response: { provider: "anthropic", model: "claude", content: "fallback" } })
+      deepseek: provider({ name: "deepseek", error: retryableError }),
+      groq: provider({ name: "groq", response: { provider: "groq", model: "m", content: "fallback" } })
     }
   });
 
@@ -71,7 +71,7 @@ test("router falls back after retryable provider error", async () => {
     messages: [{ role: "user", content: "Hello" }]
   });
 
-  assert.equal(result.provider, "anthropic");
+  assert.equal(result.provider, "groq");
   assert.equal(result.content, "fallback");
   assert.equal(result.attempts[0].retryable, true);
 });
@@ -81,16 +81,16 @@ for (const statusCode of [401, 402, 403]) {
     const error = Object.assign(new Error("account refused"), { statusCode });
     const router = createProviderRouter({
       timeoutMs: 1000,
-      providerOrder: ["openai", "anthropic"],
+      providerOrder: ["deepseek", "groq"],
       providers: {
-        openai: {
-          ...provider({ name: "openai", error }),
+        deepseek: {
+          ...provider({ name: "deepseek", error }),
           async *streamChat() {
             throw error;
           }
         },
-        anthropic: {
-          ...provider({ name: "anthropic" }),
+        groq: {
+          ...provider({ name: "groq" }),
           async *streamChat() {
             yield { type: "delta", content: "ok" };
           }
@@ -99,8 +99,8 @@ for (const statusCode of [401, 402, 403]) {
     });
     const messages = [{ role: "user", content: "Hello" }];
 
-    assert.equal((await router.chat({ messages })).provider, "anthropic");
-    assert.equal((await router.streamChat({ messages })).provider, "anthropic");
+    assert.equal((await router.chat({ messages })).provider, "groq");
+    assert.equal((await router.streamChat({ messages })).provider, "groq");
   });
 }
 
@@ -108,10 +108,10 @@ test("router stops on non-retryable provider error", async () => {
   const nonRetryableError = Object.assign(new Error("bad request"), { statusCode: 400 });
   const router = createProviderRouter({
     timeoutMs: 1000,
-    providerOrder: ["openai", "anthropic"],
+    providerOrder: ["deepseek", "groq"],
     providers: {
-      openai: provider({ name: "openai", error: nonRetryableError }),
-      anthropic: provider({ name: "anthropic" })
+      deepseek: provider({ name: "deepseek", error: nonRetryableError }),
+      groq: provider({ name: "groq" })
     }
   });
 
@@ -159,11 +159,11 @@ test("router opens circuit after retryable failures and skips provider on next r
 
   const router = createProviderRouter({
     timeoutMs: 1000,
-    providerOrder: ["openai", "anthropic"],
+    providerOrder: ["deepseek", "groq"],
     circuitBreaker,
     providers: {
-      openai: provider({ name: "openai", error: retryableError }),
-      anthropic: provider({ name: "anthropic" })
+      deepseek: provider({ name: "deepseek", error: retryableError }),
+      groq: provider({ name: "groq" })
     }
   });
 
@@ -174,9 +174,9 @@ test("router opens circuit after retryable failures and skips provider on next r
     messages: [{ role: "user", content: "Hello again" }]
   });
 
-  assert.equal(first.provider, "anthropic");
+  assert.equal(first.provider, "groq");
   assert.equal(first.attempts[0].circuitOpened, true);
-  assert.equal(second.provider, "anthropic");
+  assert.equal(second.provider, "groq");
   assert.equal(second.attempts[0].reason, "circuit_open");
 });
 
@@ -186,10 +186,10 @@ test("router marks slow success as degraded and opens cooldown for later request
     slowMs: 1,
     failureThreshold: 1,
     cooldownMs: 60000,
-    providerOrder: ["openai", "anthropic"],
+    providerOrder: ["deepseek", "groq"],
     providers: {
-      openai: provider({ name: "openai", delayMs: 5, response: { provider: "openai", model: "slow", content: "slow ok" } }),
-      anthropic: provider({ name: "anthropic", response: { provider: "anthropic", model: "fast", content: "fast ok" } })
+      deepseek: provider({ name: "deepseek", delayMs: 5, response: { provider: "deepseek", model: "slow", content: "slow ok" } }),
+      groq: provider({ name: "groq", response: { provider: "groq", model: "fast", content: "fast ok" } })
     }
   });
 
@@ -200,47 +200,43 @@ test("router marks slow success as degraded and opens cooldown for later request
     messages: [{ role: "user", content: "Hello again" }]
   });
 
-  assert.equal(first.provider, "openai");
+  assert.equal(first.provider, "deepseek");
   assert.equal(first.attempts[0].status, "success_slow");
   assert.equal(first.attempts[0].degraded, true);
-  assert.equal(second.provider, "anthropic");
+  assert.equal(second.provider, "groq");
   assert.equal(second.attempts[0].reason, "circuit_open");
 });
 
-for (const [format, usage] of [
-  ["OpenAI/DeepSeek", { prompt_tokens: 10, completion_tokens: 4 }],
-  ["Anthropic", { input_tokens: 10, output_tokens: 4 }]
-]) {
-  test(`router logs chat tokens reported in ${format} format`, async () => {
-    const entries = [];
-    const router = createProviderRouter({
-      timeoutMs: 1000,
-      providerOrder: ["openai"],
-      providers: {
-        openai: provider({ name: "openai", response: { provider: "openai", model: "m", content: "ok", usage } })
-      },
-      logger: { logAttempt: (entry) => entries.push(entry) }
-    });
-
-    const result = await router.chat({ messages: [{ role: "user", content: "Hello" }] });
-
-    assert.equal(entries[0].inputTokens, 10);
-    assert.equal(entries[0].outputTokens, 4);
-    assert.deepEqual(result.usage, usage);
+test("router logs chat tokens reported by the provider", async () => {
+  const usage = { prompt_tokens: 10, completion_tokens: 4 };
+  const entries = [];
+  const router = createProviderRouter({
+    timeoutMs: 1000,
+    providerOrder: ["deepseek"],
+    providers: {
+      deepseek: provider({ name: "deepseek", response: { provider: "deepseek", model: "m", content: "ok", usage } })
+    },
+    logger: { logAttempt: (entry) => entries.push(entry) }
   });
-}
+
+  const result = await router.chat({ messages: [{ role: "user", content: "Hello" }] });
+
+  assert.equal(entries[0].inputTokens, 10);
+  assert.equal(entries[0].outputTokens, 4);
+  assert.deepEqual(result.usage, usage);
+});
 
 test("router logs stream tokens once the stream finishes", async () => {
   const entries = [];
   const router = createProviderRouter({
     timeoutMs: 1000,
-    providerOrder: ["openai"],
+    providerOrder: ["deepseek"],
     providers: {
-      openai: {
-        ...provider({ name: "openai" }),
+      deepseek: {
+        ...provider({ name: "deepseek" }),
         async *streamChat() {
           yield { type: "delta", content: "ok" };
-          yield { type: "done", provider: "openai", model: "m", usage: { inputTokens: 10, outputTokens: 4 } };
+          yield { type: "done", provider: "deepseek", model: "m", usage: { inputTokens: 10, outputTokens: 4 } };
         }
       }
     },
@@ -260,7 +256,7 @@ test("router logs stream tokens once the stream finishes", async () => {
   assert.deepEqual(entries[1], {
     requestId: "req-1",
     clientId: "client-1",
-    provider: "openai",
+    provider: "deepseek",
     model: "m",
     status: "stream_end",
     inputTokens: 10,

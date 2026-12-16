@@ -2,6 +2,16 @@
 
 ---
 
+## [0.11.0] — 2026-12-16
+
+### Removido — Providers OpenAI e Anthropic
+
+- Ordem padrão de fallback: `deepseek,groq`. Um pedido que liste só `openai` ou `anthropic` em `providerOrder` agora recebe 502 (`unknown_provider`)
+- Variáveis `OPENAI_*` e `ANTHROPIC_*` não são mais lidas; as chaves (recusadas) saíram do `shared/.env` de produção
+- `openaiProvider.js` virou `openaiCompatibleProvider.js`, o cliente comum da DeepSeek e da Groq
+
+---
+
 ## [0.10.1] — 2026-12-16
 
 ### Corrigido — Fallback em erro de chave ou saldo

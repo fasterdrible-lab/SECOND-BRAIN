@@ -21,7 +21,7 @@ test("logAttempt writes a valid NDJSON line", async () => {
 
     logger.logAttempt({
       requestId: "req-1",
-      provider: "anthropic",
+      provider: "groq",
       status: "success",
       latencyMs: 500,
       inputTokens: 10,
@@ -37,7 +37,7 @@ test("logAttempt writes a valid NDJSON line", async () => {
     const entry = JSON.parse(lines[0]);
     assert.equal(typeof entry.ts, "string");
     assert.equal(entry.requestId, "req-1");
-    assert.equal(entry.provider, "anthropic");
+    assert.equal(entry.provider, "groq");
     assert.equal(entry.status, "success");
     assert.equal(entry.latencyMs, 500);
     assert.equal(entry.inputTokens, 10);
@@ -49,8 +49,8 @@ test("logAttempt appends multiple entries", async () => {
   await withTempLog(async (logFile) => {
     const logger = createLogger({ logFile });
 
-    logger.logAttempt({ requestId: "req-1", provider: "openai", status: "failed" });
-    logger.logAttempt({ requestId: "req-1", provider: "anthropic", status: "success" });
+    logger.logAttempt({ requestId: "req-1", provider: "deepseek", status: "failed" });
+    logger.logAttempt({ requestId: "req-1", provider: "groq", status: "success" });
 
     await new Promise((resolve) => setTimeout(resolve, 50));
 
@@ -58,8 +58,8 @@ test("logAttempt appends multiple entries", async () => {
     const lines = content.trim().split("\n");
     assert.equal(lines.length, 2);
 
-    assert.equal(JSON.parse(lines[0]).provider, "openai");
-    assert.equal(JSON.parse(lines[1]).provider, "anthropic");
+    assert.equal(JSON.parse(lines[0]).provider, "deepseek");
+    assert.equal(JSON.parse(lines[1]).provider, "groq");
   });
 });
 
@@ -69,13 +69,13 @@ test("logAttempt creates log directory if it does not exist", async () => {
 
   try {
     const logger = createLogger({ logFile });
-    logger.logAttempt({ requestId: "req-1", provider: "anthropic", status: "skipped" });
+    logger.logAttempt({ requestId: "req-1", provider: "groq", status: "skipped" });
 
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     const content = await readFile(logFile, "utf8");
     const entry = JSON.parse(content.trim());
-    assert.equal(entry.provider, "anthropic");
+    assert.equal(entry.provider, "groq");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

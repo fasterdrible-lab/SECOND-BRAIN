@@ -105,20 +105,18 @@ test("POST /api/ai/chat returns 429 when rate limit exceeded", async () => {
   const app = createApp({
     config: {
       authPassword: "test",
-      providerOrder: ["openai"],
+      providerOrder: ["deepseek"],
       providerTimeoutMs: 1000,
       rateLimitMaxRequests: 1,
       rateLimitWindowMs: 60000,
       providers: {
         deepseek: { apiKey: "", model: "m" },
-        groq: { apiKey: "", model: "m" },
-        openai: { apiKey: "", model: "m" },
-        anthropic: { apiKey: "", model: "m" }
+        groq: { apiKey: "", model: "m" }
       }
     },
     router: {
       async chat() {
-        return { provider: "openai", model: "m", content: "ok", usage: null, attempts: [] };
+        return { provider: "deepseek", model: "m", content: "ok", usage: null, attempts: [] };
       }
     },
     rateLimiter: mockRateLimiter

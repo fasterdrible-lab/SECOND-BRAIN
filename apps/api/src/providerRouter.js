@@ -1,9 +1,7 @@
 import { isRetryableError } from "./http.js";
 import { createProviderCircuitBreaker } from "./providerCircuitBreaker.js";
-import { createAnthropicProvider } from "./providers/anthropicProvider.js";
 import { createDeepSeekProvider } from "./providers/deepseekProvider.js";
 import { createGroqProvider } from "./providers/groqProvider.js";
-import { createOpenAIProvider } from "./providers/openaiProvider.js";
 
 export class ProviderRouterError extends Error {
   constructor(message, attempts = []) {
@@ -16,18 +14,15 @@ export class ProviderRouterError extends Error {
 export function createProviders(config) {
   return {
     deepseek: createDeepSeekProvider(config.providers.deepseek),
-    groq: createGroqProvider(config.providers.groq),
-    openai: createOpenAIProvider(config.providers.openai),
-    anthropic: createAnthropicProvider(config.providers.anthropic)
+    groq: createGroqProvider(config.providers.groq)
   };
 }
 
-// Providers name token counts differently: OpenAI/DeepSeek chat uses prompt_tokens,
-// Anthropic chat uses input_tokens, and our own stream events use inputTokens.
+// Chat responses keep the provider format (prompt_tokens); our own stream events use inputTokens.
 function readTokens(usage) {
   return {
-    inputTokens: usage?.inputTokens ?? usage?.input_tokens ?? usage?.prompt_tokens ?? null,
-    outputTokens: usage?.outputTokens ?? usage?.output_tokens ?? usage?.completion_tokens ?? null
+    inputTokens: usage?.inputTokens ?? usage?.prompt_tokens ?? null,
+    outputTokens: usage?.outputTokens ?? usage?.completion_tokens ?? null
   };
 }
 

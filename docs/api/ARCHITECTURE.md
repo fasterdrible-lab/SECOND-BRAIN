@@ -32,10 +32,8 @@ Cliente (Obsidian / MCP / script)
 │     falharem                            │
 └──────┬──────────────────────────────────┘
        │
-       ├──▶ deepseekProvider.js   (DeepSeek, protocolo da OpenAI)
-       ├──▶ groqProvider.js       (Groq, protocolo da OpenAI)
-       ├──▶ anthropicProvider.js  (Anthropic Messages API)
-       └──▶ openaiProvider.js     (OpenAI Chat Completions)
+       ├──▶ deepseekProvider.js ──┐
+       └──▶ groqProvider.js ──────┴──▶ openaiCompatibleProvider.js (protocolo da OpenAI)
 
 ┌─────────────────────────────────────────┐
 │        providerCircuitBreaker.js        │

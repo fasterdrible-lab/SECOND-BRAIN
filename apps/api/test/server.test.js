@@ -21,13 +21,11 @@ test("GET /health returns provider status without secrets", async () => {
   const app = createApp({
     config: {
       authPassword: "test",
-      providerOrder: ["openai"],
+      providerOrder: ["deepseek"],
       providerTimeoutMs: 1000,
       providers: {
-        deepseek: { apiKey: "", model: "m" },
-        groq: { apiKey: "", model: "m" },
-        openai: { apiKey: "secret", model: "model-a" },
-        anthropic: { apiKey: "", model: "model-b" }
+        deepseek: { apiKey: "secret", model: "model-a" },
+        groq: { apiKey: "", model: "model-b" }
       }
     }
   });
@@ -39,8 +37,8 @@ test("GET /health returns provider status without secrets", async () => {
     const body = await response.json();
 
     assert.equal(response.status, 200);
-    assert.equal(body.providers.openai.configured, true);
-    assert.equal(body.providerRuntime.openai.state, "available");
+    assert.equal(body.providers.deepseek.configured, true);
+    assert.equal(body.providerRuntime.deepseek.state, "available");
     assert.equal(JSON.stringify(body).includes("secret"), false);
   } finally {
     await close(app);
@@ -51,13 +49,11 @@ test("POST /api/ai/chat requires password", async () => {
   const app = createApp({
     config: {
       authPassword: "test",
-      providerOrder: ["openai"],
+      providerOrder: ["deepseek"],
       providerTimeoutMs: 1000,
       providers: {
-        deepseek: { apiKey: "", model: "m" },
-        groq: { apiKey: "", model: "m" },
-        openai: { apiKey: "", model: "model-a" },
-        anthropic: { apiKey: "", model: "model-b" }
+        deepseek: { apiKey: "", model: "model-a" },
+        groq: { apiKey: "", model: "model-b" }
       }
     }
   });
@@ -81,23 +77,21 @@ test("POST /api/ai/chat returns normalized router response", async () => {
   const app = createApp({
     config: {
       authPassword: "test",
-      providerOrder: ["openai"],
+      providerOrder: ["deepseek"],
       providerTimeoutMs: 1000,
       providers: {
-        deepseek: { apiKey: "", model: "m" },
-        groq: { apiKey: "", model: "m" },
-        openai: { apiKey: "", model: "model-a" },
-        anthropic: { apiKey: "", model: "model-b" }
+        deepseek: { apiKey: "", model: "model-a" },
+        groq: { apiKey: "", model: "model-b" }
       }
     },
     router: {
       async chat() {
         return {
-          provider: "openai",
+          provider: "deepseek",
           model: "model-a",
           content: "ok",
           usage: null,
-          attempts: [{ provider: "openai", status: "success", latencyMs: 1 }]
+          attempts: [{ provider: "deepseek", status: "success", latencyMs: 1 }]
         };
       }
     }
@@ -117,7 +111,7 @@ test("POST /api/ai/chat returns normalized router response", async () => {
     const body = await response.json();
 
     assert.equal(response.status, 200);
-    assert.equal(body.provider, "openai");
+    assert.equal(body.provider, "deepseek");
     assert.equal(body.content, "ok");
     assert.equal(Array.isArray(body.attempts), true);
   } finally {
@@ -129,16 +123,14 @@ test("GET /api/ai/providers returns runtime status with auth", async () => {
   const app = createApp({
     config: {
       authPassword: "test",
-      providerOrder: ["openai", "anthropic"],
+      providerOrder: ["deepseek", "groq"],
       providerTimeoutMs: 1000,
       providerSlowMs: 100,
       providerFailureThreshold: 2,
       providerCooldownMs: 60000,
       providers: {
-        deepseek: { apiKey: "", model: "m" },
-        groq: { apiKey: "", model: "m" },
-        openai: { apiKey: "secret", model: "model-a" },
-        anthropic: { apiKey: "", model: "model-b" }
+        deepseek: { apiKey: "secret", model: "model-a" },
+        groq: { apiKey: "", model: "model-b" }
       }
     }
   });
@@ -152,9 +144,9 @@ test("GET /api/ai/providers returns runtime status with auth", async () => {
     const body = await response.json();
 
     assert.equal(response.status, 200);
-    assert.deepEqual(body.providerOrder, ["openai", "anthropic"]);
-    assert.equal(body.configured.openai.configured, true);
-    assert.equal(body.runtime.openai.state, "available");
+    assert.deepEqual(body.providerOrder, ["deepseek", "groq"]);
+    assert.equal(body.configured.deepseek.configured, true);
+    assert.equal(body.runtime.deepseek.state, "available");
     assert.equal(JSON.stringify(body).includes("secret"), false);
   } finally {
     await close(app);
@@ -167,13 +159,11 @@ function makeMultiClientConfig() {
       ["pass-obsidian", "obsidian"],
       ["pass-mcp", "mcp"]
     ]),
-    providerOrder: ["openai"],
+    providerOrder: ["deepseek"],
     providerTimeoutMs: 1000,
     providers: {
       deepseek: { apiKey: "", model: "m" },
-      groq: { apiKey: "", model: "m" },
-      openai: { apiKey: "", model: "m" },
-      anthropic: { apiKey: "", model: "m" }
+      groq: { apiKey: "", model: "m" }
     }
   };
 }
@@ -181,7 +171,7 @@ function makeMultiClientConfig() {
 test("multi-client: each known password authenticates successfully", async () => {
   const mockRouter = {
     async chat() {
-      return { provider: "openai", model: "m", content: "ok", usage: null, attempts: [] };
+      return { provider: "deepseek", model: "m", content: "ok", usage: null, attempts: [] };
     },
     getStatus() { return {}; }
   };
@@ -230,7 +220,7 @@ test("multi-client: rate limits are isolated per client identity", async () => {
 
   const mockRouter = {
     async chat() {
-      return { provider: "openai", model: "m", content: "ok", usage: null, attempts: [] };
+      return { provider: "deepseek", model: "m", content: "ok", usage: null, attempts: [] };
     },
     getStatus() { return {}; }
   };

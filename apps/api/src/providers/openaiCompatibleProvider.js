@@ -1,10 +1,8 @@
 import { HttpError, postJson } from "../http.js";
 import { parseSSELines } from "../sseParser.js";
 
-export function createOpenAIProvider(
-  config,
-  { name = "openai", url = "https://api.openai.com/v1/chat/completions" } = {}
-) {
+// Client for any service that speaks the OpenAI Chat Completions protocol.
+export function createOpenAICompatibleProvider(config, { name, url }) {
   return {
     name,
     model: config.model,

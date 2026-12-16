@@ -46,11 +46,15 @@ _repo_SECOND-BRAIN/
 ├── AGENTS.md          # Aviso sobre Next.js 16 (incluso via CLAUDE.md)
 ├── CLAUDE.md          # @AGENTS.md
 ├── DEVELOPMENT.md     # Histórico de fases e regras técnicas
+├── apps/
+│   └── api/               # API de IA (api.seconbrain.com.br): serviço Node separado, fora do build do site
 ├── docs/
+│   ├── api/                            # Documentos da API de IA (estado, tarefas, deploy, changelog)
 │   ├── SPEC-AI-PROVIDER-FALLBACK.md    # Arquitetura multi-provider
 │   └── TASKS-AI-PROVIDER-FALLBACK.md  # Tasks do fallback de IA
 ├── scripts/
 │   ├── deploy.sh          # Deploy para a VPS de produção (rodar local; ver "Deploy VPS")
+│   ├── deploy-api.sh      # Deploy da API de IA (independente do site; ver docs/api/DEPLOY.md)
 │   ├── setup-vps.sh       # Provisionamento inicial de uma VPS nova (não rodar na VPS atual: ela é compartilhada)
 │   ├── mysql_setup.py     # Inicialização do banco (lê MYSQL_* do ambiente)
 │   └── gen-icons.mjs      # Geração de ícones PWA
@@ -299,6 +303,15 @@ bash scripts/deploy.sh             # publica de verdade
 O script envia o HEAD via `git archive`, monta uma cópia em `/srv/second-brain.release` (mantendo `.env.local`, `ecosystem.config.js` e `node_modules`), roda `npm install` + `npm run build` na cópia e só então troca as pastas e reinicia o PM2. Se o build falhar, nada muda; se o app não responder 200 depois do restart, volta a versão anterior sozinho. Backups das 3 últimas versões ficam em `/root/sb-releases/`. Requer SSH por chave para `root@77.42.30.4`.
 
 > `/srv/second-brain` **não** é um clone git — não usar `git pull` lá. O arquivo `REVISION` na pasta indica o commit publicado.
+
+### Deploy da API de IA (`apps/api`)
+
+```bash
+DEPLOY_HOST=root@77.42.30.4 bash scripts/deploy-api.sh --dry-run
+DEPLOY_HOST=root@77.42.30.4 bash scripts/deploy-api.sh
+```
+
+Independente do site: pasta `/srv/second-brain-api`, processo PM2 `second-brain-api`. Detalhes em `docs/api/DEPLOY.md`.
 
 ### Verificação da VPS
 

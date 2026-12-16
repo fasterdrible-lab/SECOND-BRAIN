@@ -2,6 +2,12 @@
 
 ---
 
+## Repositório — 2026-12-16
+
+- A API passou do repositório `second-brain-ai-api` para `SECOND-BRAIN` (`apps/api`, `docs/api`, `scripts/deploy-api.sh`), com o histórico preservado. Sem mudança no código da API
+
+---
+
 ## [0.8.0] — 2026-12-16
 
 ### Removido — Provider Gemini

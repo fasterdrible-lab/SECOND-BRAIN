@@ -25,8 +25,7 @@ test("GET /health returns provider status without secrets", async () => {
       providerTimeoutMs: 1000,
       providers: {
         openai: { apiKey: "secret", model: "model-a" },
-        anthropic: { apiKey: "", model: "model-b" },
-        gemini: { apiKey: "", model: "model-c" }
+        anthropic: { apiKey: "", model: "model-b" }
       }
     }
   });
@@ -54,8 +53,7 @@ test("POST /api/ai/chat requires password", async () => {
       providerTimeoutMs: 1000,
       providers: {
         openai: { apiKey: "", model: "model-a" },
-        anthropic: { apiKey: "", model: "model-b" },
-        gemini: { apiKey: "", model: "model-c" }
+        anthropic: { apiKey: "", model: "model-b" }
       }
     }
   });
@@ -83,8 +81,7 @@ test("POST /api/ai/chat returns normalized router response", async () => {
       providerTimeoutMs: 1000,
       providers: {
         openai: { apiKey: "", model: "model-a" },
-        anthropic: { apiKey: "", model: "model-b" },
-        gemini: { apiKey: "", model: "model-c" }
+        anthropic: { apiKey: "", model: "model-b" }
       }
     },
     router: {
@@ -133,8 +130,7 @@ test("GET /api/ai/providers returns runtime status with auth", async () => {
       providerCooldownMs: 60000,
       providers: {
         openai: { apiKey: "secret", model: "model-a" },
-        anthropic: { apiKey: "", model: "model-b" },
-        gemini: { apiKey: "", model: "model-c" }
+        anthropic: { apiKey: "", model: "model-b" }
       }
     }
   });
@@ -167,8 +163,7 @@ function makeMultiClientConfig() {
     providerTimeoutMs: 1000,
     providers: {
       openai: { apiKey: "", model: "m" },
-      anthropic: { apiKey: "", model: "m" },
-      gemini: { apiKey: "", model: "m" }
+      anthropic: { apiKey: "", model: "m" }
     }
   };
 }

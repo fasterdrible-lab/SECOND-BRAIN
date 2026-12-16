@@ -1,4 +1,4 @@
-const DEFAULT_PROVIDER_ORDER = ["openai", "anthropic", "gemini"];
+const DEFAULT_PROVIDER_ORDER = ["openai", "anthropic"];
 
 function readProviderOrder(value = process.env.AI_PROVIDER_ORDER) {
   if (!value) return DEFAULT_PROVIDER_ORDER;
@@ -55,10 +55,6 @@ export function loadConfig(env = process.env) {
       anthropic: {
         apiKey: env.ANTHROPIC_API_KEY || "",
         model: env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest"
-      },
-      gemini: {
-        apiKey: env.GOOGLE_GENERATIVE_AI_API_KEY || env.GEMINI_API_KEY || "",
-        model: env.GEMINI_MODEL || "gemini-1.5-flash"
       }
     }
   };

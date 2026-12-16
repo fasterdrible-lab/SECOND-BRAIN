@@ -1,6 +1,6 @@
 # TASKS — Second Brain AI API
 
-**Atualizado:** 2026-12-14 (sexta atualização)
+**Atualizado:** 2026-12-16 (sétima atualização)
 
 ---
 
@@ -65,6 +65,10 @@
 - 2 testes novos (47 no total, todos passando)
 - **Primeiro deploy em 2026-12-14**: VPS 77.42.30.4, `/srv/second-brain-api`, PM2 `second-brain-api`, release `d5dd21e`
 - **Acesso externo em 2026-12-14**: `https://api.seconbrain.com.br` (Cloudflare → nginx `seconbrain-api.conf` → `172.20.0.1:3333`), certificado Let's Encrypt
+- **Senha de produção trocada em 2026-12-16**: 64 caracteres hex aleatórios; cópia local em `.secrets/api-producao.env` (fora do git)
+
+### Remoção do Gemini (0.8.0, 2026-12-16)
+- Provider, configuração e variáveis do Gemini removidos; fallback passa a ser OpenAI → Anthropic
 
 ---
 
@@ -72,8 +76,8 @@
 
 ## Próxima tarefa recomendada
 
-1. **Trocar a senha de produção** por uma longa e aleatória (a API agora está exposta na internet)
-2. Atualizar o modelo Gemini (`gemini-1.5-flash` pode estar descontinuado)
+1. **Gerar chaves novas da OpenAI e da Anthropic** e colocar no `shared/.env` de produção: as atuais são recusadas (401, verificado em 2026-12-16), então o chat não funciona
+2. Publicar a 0.8.0 (sem Gemini) em produção e remover `GEMINI_API_KEY` do `shared/.env`
 3. Testar uma chamada real em `/api/ai/chat` e `/api/ai/chat/stream` via `https://api.seconbrain.com.br`
 
 ---

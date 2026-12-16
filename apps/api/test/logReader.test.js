@@ -93,11 +93,11 @@ test("filters entries outside the time window", async () => {
 test("window=all includes entries with old timestamps", async () => {
   await withTempLog(async (logFile) => {
     const oldTs = new Date("2020-01-01T00:00:00.000Z").toISOString();
-    await writeFile(logFile, entry({ ts: oldTs, provider: "gemini", status: "success" }) + "\n");
+    await writeFile(logFile, entry({ ts: oldTs, provider: "anthropic", status: "success" }) + "\n");
 
     const stats = await readLogStats({ logFile, window: "all" });
     assert.equal(stats.totals.requests, 1);
-    assert.ok(stats.providers.gemini);
+    assert.ok(stats.providers.anthropic);
     assert.equal(stats.since, null);
   });
 });
@@ -127,10 +127,10 @@ test("stream_start status counts as success", async () => {
 
 test("success_slow status counts as success", async () => {
   await withTempLog(async (logFile) => {
-    await writeFile(logFile, entry({ provider: "gemini", status: "success_slow" }) + "\n");
+    await writeFile(logFile, entry({ provider: "anthropic", status: "success_slow" }) + "\n");
 
     const stats = await readLogStats({ logFile, window: "all" });
-    assert.equal(stats.providers.gemini.successes, 1);
+    assert.equal(stats.providers.anthropic.successes, 1);
   });
 });
 

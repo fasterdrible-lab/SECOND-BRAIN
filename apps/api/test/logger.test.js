@@ -69,13 +69,13 @@ test("logAttempt creates log directory if it does not exist", async () => {
 
   try {
     const logger = createLogger({ logFile });
-    logger.logAttempt({ requestId: "req-1", provider: "gemini", status: "skipped" });
+    logger.logAttempt({ requestId: "req-1", provider: "anthropic", status: "skipped" });
 
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     const content = await readFile(logFile, "utf8");
     const entry = JSON.parse(content.trim());
-    assert.equal(entry.provider, "gemini");
+    assert.equal(entry.provider, "anthropic");
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

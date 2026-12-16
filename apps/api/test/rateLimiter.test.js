@@ -111,8 +111,7 @@ test("POST /api/ai/chat returns 429 when rate limit exceeded", async () => {
       rateLimitWindowMs: 60000,
       providers: {
         openai: { apiKey: "", model: "m" },
-        anthropic: { apiKey: "", model: "m" },
-        gemini: { apiKey: "", model: "m" }
+        anthropic: { apiKey: "", model: "m" }
       }
     },
     router: {

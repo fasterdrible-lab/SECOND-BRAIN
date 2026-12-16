@@ -4,7 +4,7 @@
 
 Criar uma camada backend para rotear chamadas de IA entre multiplos provedores. A aplicacao deve tentar um provedor principal e alternar automaticamente para o proximo quando houver erro temporario, timeout, limite de taxa ou indisponibilidade.
 
-O frontend, Obsidian, MCP ou qualquer cliente externo nao deve acessar chaves diretamente. Toda chamada para OpenAI, Anthropic ou Gemini deve passar pelo backend.
+O frontend, Obsidian, MCP ou qualquer cliente externo nao deve acessar chaves diretamente. Toda chamada para OpenAI ou Anthropic deve passar pelo backend.
 
 ## Paginas
 
@@ -74,7 +74,6 @@ Erros:
 
 - OpenAI via `OPENAI_API_KEY`.
 - Anthropic via `ANTHROPIC_API_KEY`.
-- Google Gemini via `GOOGLE_GENERATIVE_AI_API_KEY`.
 
 ## Configuracao
 
@@ -82,7 +81,7 @@ Variaveis esperadas:
 
 - `PORT`: porta local da API. Padrao: `3333`.
 - `AUTH_PASSWORD`: senha obrigatoria para chamadas reais de IA.
-- `AI_PROVIDER_ORDER`: ordem de fallback. Padrao: `openai,anthropic,gemini`.
+- `AI_PROVIDER_ORDER`: ordem de fallback. Padrao: `openai,anthropic`.
 - `AI_PROVIDER_TIMEOUT_MS`: timeout por provedor. Padrao: `30000`.
 - `AI_PROVIDER_SLOW_MS`: limite para considerar um provedor lento. Padrao: `10000`.
 - `AI_PROVIDER_FAILURE_THRESHOLD`: falhas recuperaveis antes de abrir cooldown. Padrao: `2`.
@@ -91,8 +90,6 @@ Variaveis esperadas:
 - `OPENAI_MODEL`: modelo OpenAI.
 - `ANTHROPIC_API_KEY`: chave Anthropic.
 - `ANTHROPIC_MODEL`: modelo Anthropic.
-- `GOOGLE_GENERATIVE_AI_API_KEY`: chave Gemini.
-- `GEMINI_MODEL`: modelo Gemini.
 
 Execucao local:
 

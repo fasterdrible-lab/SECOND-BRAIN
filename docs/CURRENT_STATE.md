@@ -1,14 +1,14 @@
 # CURRENT STATE — Second Brain AI API
 
-**Data:** 2026-12-14
-**Versão:** 0.7.0
+**Data:** 2026-12-16
+**Versão:** 0.8.0 (produção ainda em 0.7.0)
 **Branch:** main
 
 ---
 
 ## O que este projeto faz
 
-Vault Obsidian pessoal (Second Brain) com uma API backend que roteia chamadas de IA entre múltiplos provedores (OpenAI, Anthropic, Gemini) com fallback automático e circuit breaker.
+Vault Obsidian pessoal (Second Brain) com uma API backend que roteia chamadas de IA entre múltiplos provedores (OpenAI, Anthropic) com fallback automático e circuit breaker.
 
 Nenhum cliente (Obsidian, MCP, scripts) acessa chaves diretamente — tudo passa pela API.
 
@@ -22,7 +22,7 @@ Nenhum cliente (Obsidian, MCP, scripts) acessa chaves diretamente — tudo passa
 | Backend | Node.js >= 20, zero dependências npm |
 | HTTP | `node:http` nativo |
 | Testes | `node:test` nativo |
-| Providers | OpenAI, Anthropic, Gemini via `fetch` nativo |
+| Providers | OpenAI, Anthropic via `fetch` nativo |
 | Segredos | `.secrets/.env.local` (fora do git) |
 | Banco | Não implementado (MySQL mencionado no config, fora de escopo atual) |
 
@@ -47,7 +47,6 @@ SECON BRAIN/
 │       │   ├── http.js           — isRetryableError
 │       │   └── providers/
 │       │       ├── anthropicProvider.js  — chat + streamChat
-│       │       ├── geminiProvider.js     — chat + streamChat
 │       │       └── openaiProvider.js     — chat + streamChat
 │       ├── logs/                 — gerado em runtime, no git
 │       │   └── attempts.ndjson
@@ -88,11 +87,11 @@ Auth: header `x-api-password` com valor de `AUTH_PASSWORD`.
 
 ## Funcionalidades implementadas
 
-- [x] Issue 1 — Backend mínimo de fallback entre providers (OpenAI → Anthropic → Gemini)
+- [x] Issue 1 — Backend mínimo de fallback entre providers (OpenAI → Anthropic)
 - [x] Issue 2 — Circuit breaker por provider: cooldown após N falhas, penalidade por resposta lenta
 - [x] Issue 3 — Logging de tentativas em NDJSON (provider, status, latência, tokens, requestId)
 - [x] Issue 4 — Rate limit por cliente: fixed window em memória, 429 + Retry-After + X-RateLimit-*
-- [x] Issue 5 — Streaming SSE: `/api/ai/chat/stream`, fallback antes do primeiro chunk, 3 providers
+- [x] Issue 5 — Streaming SSE: `/api/ai/chat/stream`, fallback antes do primeiro chunk
 - [x] Issue 6 — Dashboard de custos: `GET /api/ai/logs/stats?window=`, agrega NDJSON por provider/model/janela
 - [x] Issue 7 — Autenticação multiusuário: `AUTH_CLIENTS=id:senha,...`, rate limit e logs por identidade de cliente
 - [x] Issue 8 — Artefatos de deploy: `scripts/deploy-api.sh` (SSH + PM2, rollback), `ecosystem.config.cjs`, `env.example`, `docs/DEPLOY.md`; `HOST` e encerramento gracioso
@@ -109,6 +108,7 @@ Auth: header `x-api-password` com valor de `AUTH_PASSWORD`.
 
 - [x] Deploy (2026-12-14): VPS 77.42.30.4, `/srv/second-brain-api`, PM2 `second-brain-api`, em `172.20.0.1:3333`
 - [x] Acesso externo: `https://api.seconbrain.com.br` (Cloudflare + nginx + Let's Encrypt)
+- [x] Senha de produção longa e aleatória (2026-12-16); cópia local em `.secrets/api-producao.env`
 - [ ] Frontend / dashboard de visualização (fora de escopo da API atual)
 
 ---
@@ -117,12 +117,11 @@ Auth: header `x-api-password` com valor de `AUTH_PASSWORD`.
 
 | Risco | Detalhe |
 |-------|---------|
+| Chaves de IA inválidas em produção | OpenAI e Anthropic respondem 401 (verificado em 2026-12-16); o chat falha até trocar as chaves. O `/health` mostra `configured: true` porque só checa se a chave existe |
 | Estado em memória | Circuit breaker perde estado ao reiniciar — sem persistência |
 | Sem rate limit | Qualquer cliente com a senha pode saturar os providers |
 | Sem logging persistente | Não há rastreabilidade de custo ou erros após restart |
-| Senha curta em produção | API exposta em `api.seconbrain.com.br` com `AUTH_PASSWORD` de 9 caracteres — trocar por senha longa |
 | `client_secret_*.json` no root | Arquivo de credencial Google visível — verificar se está no `.gitignore` |
-| Modelo Gemini desatualizado | Config usa `gemini-1.5-flash`; modelo pode ter sido descontinuado |
 
 ---
 
@@ -133,7 +132,7 @@ PORT=3333
 HOST=127.0.0.1               # opcional; vazio = todas as interfaces
 AUTH_PASSWORD=...            # cliente único (retrocompatível)
 AUTH_CLIENTS=obs:senha1,mcp:senha2  # multiusuário — substitui AUTH_PASSWORD
-AI_PROVIDER_ORDER=openai,anthropic,gemini
+AI_PROVIDER_ORDER=openai,anthropic
 AI_PROVIDER_TIMEOUT_MS=30000
 AI_PROVIDER_SLOW_MS=10000
 AI_PROVIDER_FAILURE_THRESHOLD=2
@@ -142,8 +141,6 @@ OPENAI_API_KEY=...
 OPENAI_MODEL=gpt-4o-mini
 ANTHROPIC_API_KEY=...
 ANTHROPIC_MODEL=claude-3-5-haiku-latest
-GOOGLE_GENERATIVE_AI_API_KEY=...
-GEMINI_MODEL=gemini-1.5-flash
 ```
 
 Arquivo local: `.secrets/.env.local`

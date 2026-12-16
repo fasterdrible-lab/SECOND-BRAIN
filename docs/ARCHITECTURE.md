@@ -1,6 +1,6 @@
 # ARCHITECTURE — Second Brain AI API
 
-**Atualizado:** 2026-06-02
+**Atualizado:** 2026-12-16
 
 ---
 
@@ -33,8 +33,7 @@ Cliente (Obsidian / MCP / script)
 └──────┬──────────────────────────────────┘
        │
        ├──▶ anthropicProvider.js  (Anthropic Messages API)
-       ├──▶ openaiProvider.js     (OpenAI Chat Completions)
-       └──▶ geminiProvider.js     (Google Gemini generateContent)
+       └──▶ openaiProvider.js     (OpenAI Chat Completions)
 
 ┌─────────────────────────────────────────┐
 │        providerCircuitBreaker.js        │

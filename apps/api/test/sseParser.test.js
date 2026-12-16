@@ -94,8 +94,7 @@ test("POST /api/ai/chat/stream pipes SSE events from mock router", async () => {
       rateLimitWindowMs: 60000,
       providers: {
         openai: { apiKey: "", model: "m" },
-        anthropic: { apiKey: "", model: "m" },
-        gemini: { apiKey: "", model: "m" }
+        anthropic: { apiKey: "", model: "m" }
       }
     },
     router: {
@@ -152,8 +151,7 @@ test("POST /api/ai/chat/stream returns 502 when all providers fail before first 
       rateLimitWindowMs: 60000,
       providers: {
         openai: { apiKey: "", model: "m" },
-        anthropic: { apiKey: "", model: "m" },
-        gemini: { apiKey: "", model: "m" }
+        anthropic: { apiKey: "", model: "m" }
       }
     },
     router: {

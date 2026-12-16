@@ -2,6 +2,25 @@
 
 ---
 
+## [0.8.0] — 2026-12-16 (ainda não publicado em produção)
+
+### Removido — Provider Gemini
+
+- `apps/api/src/providers/geminiProvider.js` e o modelo `gemini-1.5-flash`
+- Variáveis `GOOGLE_GENERATIVE_AI_API_KEY`, `GEMINI_API_KEY` e `GEMINI_MODEL` não são mais lidas
+- Ordem padrão de fallback: `openai,anthropic`. Pedidos com `gemini` em `providerOrder` são pulados (`unknown_provider`)
+
+---
+
+## Operação — 2026-12-16
+
+### Segurança
+
+- `AUTH_PASSWORD` de produção trocada por 64 caracteres hex aleatórios (sem mudança de código nem de versão); a senha anterior deixou de ser aceita
+- Em arquivos `.env`, `#` sem aspas inicia comentário no Node e trunca o valor: evite `#` em senhas ou use aspas
+
+---
+
 ## [0.7.0] — 2026-12-14
 
 ### Adicionado — Issue 8: Deploy (artefatos, ainda não executado)

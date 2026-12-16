@@ -2,7 +2,7 @@
 
 ---
 
-## [0.8.0] — 2026-12-16 (ainda não publicado em produção)
+## [0.8.0] — 2026-12-16
 
 ### Removido — Provider Gemini
 

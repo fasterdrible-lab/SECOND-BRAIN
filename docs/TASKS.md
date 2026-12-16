@@ -69,6 +69,7 @@
 
 ### Remoção do Gemini (0.8.0, 2026-12-16)
 - Provider, configuração e variáveis do Gemini removidos; fallback passa a ser OpenAI → Anthropic
+- Publicado em produção em 2026-12-16, release `bd0dcb2`
 
 ---
 
@@ -77,8 +78,9 @@
 ## Próxima tarefa recomendada
 
 1. **Gerar chaves novas da OpenAI e da Anthropic** e colocar no `shared/.env` de produção: as atuais são recusadas (401, verificado em 2026-12-16), então o chat não funciona
-2. Publicar a 0.8.0 (sem Gemini) em produção e remover `GEMINI_API_KEY` do `shared/.env`
+2. Remover `GEMINI_API_KEY` do `shared/.env` de produção (não é mais lida)
 3. Testar uma chamada real em `/api/ai/chat` e `/api/ai/chat/stream` via `https://api.seconbrain.com.br`
+4. Corrigir a ordem de escrita em `logger.js`: gravações simultâneas podem sair trocadas, o que deixa `logger.test.js` instável
 
 ---
 

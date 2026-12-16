@@ -1,7 +1,7 @@
 # CURRENT STATE — Second Brain AI API
 
 **Data:** 2026-12-16
-**Versão:** 0.8.0 (produção ainda em 0.7.0)
+**Versão:** 0.8.0
 **Branch:** main
 
 ---

@@ -79,6 +79,7 @@
 ### Groq como segunda opção (0.10.0, 2026-12-16)
 - Provider `groq` (chat e streaming); ordem padrão `deepseek,groq,openai,anthropic`
 - `GEMINI_API_KEY` removida do `shared/.env` de produção
+- 0.10.1: erro de chave, saldo ou permissão (401, 402, 403) também aciona o próximo provider
 
 ---
 
@@ -86,8 +87,7 @@
 
 ## Próxima tarefa recomendada
 
-1. Fazer erro de chave (401) ou de saldo (402) de um provider acionar o próximo; hoje o pedido falha direto (`isRetryableError` em `http.js`)
-2. Trocar as chaves da OpenAI e da Anthropic no `shared/.env` de produção (as atuais são recusadas) ou retirar esses providers
+1. Trocar as chaves da OpenAI e da Anthropic no `shared/.env` de produção (as atuais são recusadas) ou retirar esses providers
 
 ---
 

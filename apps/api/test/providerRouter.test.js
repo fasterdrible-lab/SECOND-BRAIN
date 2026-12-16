@@ -76,6 +76,34 @@ test("router falls back after retryable provider error", async () => {
   assert.equal(result.attempts[0].retryable, true);
 });
 
+for (const statusCode of [401, 402, 403]) {
+  test(`router falls back when the provider account is refused (${statusCode})`, async () => {
+    const error = Object.assign(new Error("account refused"), { statusCode });
+    const router = createProviderRouter({
+      timeoutMs: 1000,
+      providerOrder: ["openai", "anthropic"],
+      providers: {
+        openai: {
+          ...provider({ name: "openai", error }),
+          async *streamChat() {
+            throw error;
+          }
+        },
+        anthropic: {
+          ...provider({ name: "anthropic" }),
+          async *streamChat() {
+            yield { type: "delta", content: "ok" };
+          }
+        }
+      }
+    });
+    const messages = [{ role: "user", content: "Hello" }];
+
+    assert.equal((await router.chat({ messages })).provider, "anthropic");
+    assert.equal((await router.streamChat({ messages })).provider, "anthropic");
+  });
+}
+
 test("router stops on non-retryable provider error", async () => {
   const nonRetryableError = Object.assign(new Error("bad request"), { statusCode: 400 });
   const router = createProviderRouter({

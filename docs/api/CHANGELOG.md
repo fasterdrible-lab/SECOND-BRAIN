@@ -2,6 +2,15 @@
 
 ---
 
+## [0.10.1] — 2026-12-16
+
+### Corrigido — Fallback em erro de chave ou saldo
+
+- `apps/api/src/http.js` — 401, 402 e 403 de um provider agora passam para o próximo, no chat e no streaming (antes o pedido falhava com 502)
+- Também contam para o cooldown do provider, como as quedas
+
+---
+
 ## [0.10.0] — 2026-12-16
 
 ### Adicionado — Provider Groq

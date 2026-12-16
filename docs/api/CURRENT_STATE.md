@@ -1,7 +1,7 @@
 # CURRENT STATE — Second Brain AI API
 
 **Data:** 2026-12-16
-**Versão:** 0.10.0
+**Versão:** 0.10.1
 **Branch:** main
 
 ---
@@ -117,7 +117,6 @@ Auth: header `x-api-password` com valor de `AUTH_PASSWORD`.
 
 | Risco | Detalhe |
 |-------|---------|
-| Erro de chave ou saldo não aciona o fallback | Só timeout, 408, 409, 429 e 5xx passam para o próximo provider (`isRetryableError`). Se a DeepSeek responder 401 (chave) ou 402 (saldo), o pedido falha sem tentar a Groq |
 | Chaves da OpenAI e da Anthropic inválidas | Respondem 401 em produção (verificado em 2026-12-16); só DeepSeek e Groq atendem. O `/health` mostra `configured: true` porque só checa se a chave existe |
 | Chaves da DeepSeek e da Groq duplicadas | Copiadas do painel admin do site: ao trocar lá, troque também no `shared/.env` da API |
 | Estado em memória | Circuit breaker perde estado ao reiniciar — sem persistência |

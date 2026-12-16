@@ -63,8 +63,8 @@ Cliente (Obsidian / MCP / script)
    - Timeout criado via `AbortController`
    - `provider.chat()` chamado
    - Sucesso → retorna resultado + attempts
-   - Falha retryable → próximo provider + atualiza circuit
-   - Falha não retryable → lança imediatamente
+   - Falha retryable (timeout, rede, 401, 402, 403, 408, 409, 429, 5xx) → próximo provider + atualiza circuit
+   - Falha não retryable (ex.: 400) → lança imediatamente
 7. Se esgotou todos → `ProviderRouterError` → HTTP 502
 
 ---

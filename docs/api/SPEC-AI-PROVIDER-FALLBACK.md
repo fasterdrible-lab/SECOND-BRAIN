@@ -34,7 +34,7 @@ Comportamento:
 - Exige autenticacao via header `x-api-password` quando `AUTH_PASSWORD` esta configurado.
 - Usa a ordem configurada em `AI_PROVIDER_ORDER`.
 - Tenta o primeiro provedor configurado.
-- Em erro temporario, tenta o proximo provedor.
+- Em erro temporario, de chave ou de saldo, tenta o proximo provedor.
 - Retorna o texto gerado, o provedor usado e o historico resumido das tentativas.
 
 Sucesso:

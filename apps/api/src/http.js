@@ -39,6 +39,11 @@ export async function postJson(url, { headers = {}, body, signal }) {
   return payload;
 }
 
+// Invalid key, no balance, no permission: the account at this provider is the
+// problem, not the request, so another provider may still answer.
+const ACCOUNT_ERRORS = [401, 402, 403];
+
+// True when the router should move on to the next provider.
 export function isRetryableError(error) {
   if (error?.name === "AbortError" || error?.name === "TimeoutError") {
     return true;
@@ -49,5 +54,11 @@ export function isRetryableError(error) {
   }
 
   const statusCode = error?.statusCode || error?.details?.providerStatus;
-  return statusCode === 408 || statusCode === 409 || statusCode === 429 || statusCode >= 500;
+  return (
+    ACCOUNT_ERRORS.includes(statusCode) ||
+    statusCode === 408 ||
+    statusCode === 409 ||
+    statusCode === 429 ||
+    statusCode >= 500
+  );
 }

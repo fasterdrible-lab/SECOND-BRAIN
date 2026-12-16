@@ -12,6 +12,8 @@ const DEFAULT_LOG_FILE = join(
 export function createLogger({ logFile = DEFAULT_LOG_FILE } = {}) {
   const dir = dirname(logFile);
   let dirReady = false;
+  // Writes run one at a time so lines keep the order of the logAttempt calls.
+  let queue = Promise.resolve();
 
   async function ensureDir() {
     if (dirReady) return;
@@ -22,7 +24,8 @@ export function createLogger({ logFile = DEFAULT_LOG_FILE } = {}) {
   return {
     logAttempt(entry) {
       const line = JSON.stringify({ ts: new Date().toISOString(), ...entry }) + "\n";
-      ensureDir()
+      queue = queue
+        .then(ensureDir)
         .then(() => appendFile(logFile, line))
         .catch(() => {});
     }

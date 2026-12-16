@@ -74,7 +74,7 @@
 ### DeepSeek como provider principal (0.9.0, 2026-12-16)
 - Provider `deepseek` (chat e streaming); ordem padrão `deepseek,openai,anthropic`
 - Publicado em produção, release `ed8b135`; chat e streaming testados com chamadas reais em `https://api.seconbrain.com.br`
-- 0.9.1: contagem de tokens corrigida no chat e no streaming
+- 0.9.1: contagem de tokens corrigida no chat e no streaming; log grava em ordem
 
 ---
 
@@ -84,7 +84,6 @@
 
 1. Gerar chaves novas da OpenAI e da Anthropic no `shared/.env` de produção: as atuais são recusadas (401), então não há fallback se a DeepSeek falhar
 2. Remover `GEMINI_API_KEY` do `shared/.env` de produção (não é mais lida)
-3. Corrigir a ordem de escrita em `logger.js`: gravações simultâneas podem sair trocadas, o que deixa `logger.test.js` instável
 
 ---
 

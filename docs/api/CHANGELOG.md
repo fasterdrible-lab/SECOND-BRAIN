@@ -10,6 +10,10 @@
 - Streaming: nova linha de log `stream_end` com os tokens; não conta como outra requisição
 - A resposta da API não mudou. Chamadas anteriores continuam sem tokens. Um streaming interrompido antes do fim não registra tokens
 
+### Corrigido — Ordem das linhas de log
+
+- `apps/api/src/logger.js` grava uma linha de cada vez: gravações simultâneas podiam sair trocadas, o que deixava `logger.test.js` instável
+
 ---
 
 ## [0.9.0] — 2026-12-16

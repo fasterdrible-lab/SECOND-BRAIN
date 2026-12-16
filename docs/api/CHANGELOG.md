@@ -2,6 +2,16 @@
 
 ---
 
+## [0.9.1] — 2026-12-16
+
+### Corrigido — Contagem de tokens em `/api/ai/logs/stats`
+
+- Chat: os tokens eram gravados como `null`, porque o router não reconhecia os nomes usados pelos providers (`prompt_tokens`, `input_tokens`)
+- Streaming: nova linha de log `stream_end` com os tokens; não conta como outra requisição
+- A resposta da API não mudou. Chamadas anteriores continuam sem tokens. Um streaming interrompido antes do fim não registra tokens
+
+---
+
 ## [0.9.0] — 2026-12-16
 
 ### Adicionado — Provider DeepSeek

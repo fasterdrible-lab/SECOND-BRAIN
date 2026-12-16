@@ -105,10 +105,17 @@ export async function readLogStats({ logFile = DEFAULT_LOG_FILE, window = "24h",
 
     if (!providers[provider]) providers[provider] = makeProviderBucket();
     const ps = providers[provider];
-    ps.requests++;
-    totals.requests++;
 
-    if (status === "success" || status === "success_slow" || status === "stream_start") {
+    // stream_end only adds tokens to a request already counted by its stream_start.
+    const isStreamEnd = status === "stream_end";
+    if (!isStreamEnd) {
+      ps.requests++;
+      totals.requests++;
+    }
+
+    if (isStreamEnd) {
+      // Outcome already counted.
+    } else if (status === "success" || status === "success_slow" || status === "stream_start") {
       ps.successes++;
       totals.successes++;
     } else if (status === "skipped") {
@@ -131,7 +138,7 @@ export async function readLogStats({ logFile = DEFAULT_LOG_FILE, window = "24h",
       ps._latencyCount++;
     }
 
-    if (model) {
+    if (model && !isStreamEnd) {
       if (!models[model]) models[model] = { requests: 0 };
       models[model].requests++;
     }

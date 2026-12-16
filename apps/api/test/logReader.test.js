@@ -125,6 +125,21 @@ test("stream_start status counts as success", async () => {
   });
 });
 
+test("stream_end adds tokens without counting another request", async () => {
+  await withTempLog(async (logFile) => {
+    const lines = [
+      entry({ provider: "deepseek", model: "m", status: "stream_start", latencyMs: 100, inputTokens: undefined, outputTokens: undefined }),
+      entry({ provider: "deepseek", model: "m", status: "stream_end", latencyMs: undefined, inputTokens: 7, outputTokens: 3 })
+    ].join("\n") + "\n";
+    await writeFile(logFile, lines);
+
+    const stats = await readLogStats({ logFile, window: "all" });
+    assert.deepEqual(stats.totals, { requests: 1, successes: 1, errors: 0, inputTokens: 7, outputTokens: 3 });
+    assert.equal(stats.providers.deepseek.avgLatencyMs, 100);
+    assert.equal(stats.models.m.requests, 1);
+  });
+});
+
 test("success_slow status counts as success", async () => {
   await withTempLog(async (logFile) => {
     await writeFile(logFile, entry({ provider: "anthropic", status: "success_slow" }) + "\n");

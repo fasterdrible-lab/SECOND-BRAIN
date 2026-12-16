@@ -20,6 +20,15 @@ export function createProviders(config) {
   };
 }
 
+// Providers name token counts differently: OpenAI/DeepSeek chat uses prompt_tokens,
+// Anthropic chat uses input_tokens, and our own stream events use inputTokens.
+function readTokens(usage) {
+  return {
+    inputTokens: usage?.inputTokens ?? usage?.input_tokens ?? usage?.prompt_tokens ?? null,
+    outputTokens: usage?.outputTokens ?? usage?.output_tokens ?? usage?.completion_tokens ?? null
+  };
+}
+
 function createTimeoutSignal(timeoutMs) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
@@ -133,9 +142,24 @@ export function createProviderRouter({
 
           // Return committed stream — no more fallback possible after this
           async function* committedStream() {
+            // Token counts only exist at the end, so they get their own log entry.
+            const logUsage = (chunk) => {
+              if (chunk.type !== "done") return;
+              logger?.logAttempt({
+                requestId,
+                clientId,
+                provider: provider.name,
+                model: chunk.model || provider.model,
+                status: "stream_end",
+                ...readTokens(chunk.usage)
+              });
+            };
+
             try {
+              logUsage(first.value);
               yield first.value;
               for await (const chunk of gen) {
+                logUsage(chunk);
                 yield chunk;
               }
             } finally {
@@ -236,8 +260,7 @@ export function createProviderRouter({
             model: result.model,
             status,
             latencyMs,
-            inputTokens: result.usage?.inputTokens ?? null,
-            outputTokens: result.usage?.outputTokens ?? null
+            ...readTokens(result.usage)
           });
 
           return {

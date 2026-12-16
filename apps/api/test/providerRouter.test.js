@@ -178,3 +178,64 @@ test("router marks slow success as degraded and opens cooldown for later request
   assert.equal(second.provider, "anthropic");
   assert.equal(second.attempts[0].reason, "circuit_open");
 });
+
+for (const [format, usage] of [
+  ["OpenAI/DeepSeek", { prompt_tokens: 10, completion_tokens: 4 }],
+  ["Anthropic", { input_tokens: 10, output_tokens: 4 }]
+]) {
+  test(`router logs chat tokens reported in ${format} format`, async () => {
+    const entries = [];
+    const router = createProviderRouter({
+      timeoutMs: 1000,
+      providerOrder: ["openai"],
+      providers: {
+        openai: provider({ name: "openai", response: { provider: "openai", model: "m", content: "ok", usage } })
+      },
+      logger: { logAttempt: (entry) => entries.push(entry) }
+    });
+
+    const result = await router.chat({ messages: [{ role: "user", content: "Hello" }] });
+
+    assert.equal(entries[0].inputTokens, 10);
+    assert.equal(entries[0].outputTokens, 4);
+    assert.deepEqual(result.usage, usage);
+  });
+}
+
+test("router logs stream tokens once the stream finishes", async () => {
+  const entries = [];
+  const router = createProviderRouter({
+    timeoutMs: 1000,
+    providerOrder: ["openai"],
+    providers: {
+      openai: {
+        ...provider({ name: "openai" }),
+        async *streamChat() {
+          yield { type: "delta", content: "ok" };
+          yield { type: "done", provider: "openai", model: "m", usage: { inputTokens: 10, outputTokens: 4 } };
+        }
+      }
+    },
+    logger: { logAttempt: (entry) => entries.push(entry) }
+  });
+
+  const { stream } = await router.streamChat({
+    messages: [{ role: "user", content: "Hello" }],
+    requestId: "req-1",
+    clientId: "client-1"
+  });
+  const chunks = [];
+  for await (const chunk of stream) chunks.push(chunk);
+
+  assert.equal(chunks.length, 2);
+  assert.deepEqual(entries.map((entry) => entry.status), ["stream_start", "stream_end"]);
+  assert.deepEqual(entries[1], {
+    requestId: "req-1",
+    clientId: "client-1",
+    provider: "openai",
+    model: "m",
+    status: "stream_end",
+    inputTokens: 10,
+    outputTokens: 4
+  });
+});

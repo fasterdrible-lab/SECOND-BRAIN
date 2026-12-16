@@ -19,6 +19,7 @@
     "test:integration": "vitest run --project integration",
     "test:e2e": "next build && playwright test",
     "test:watch": "vitest --project unit",
+    "test:api": "npm --prefix apps/api test",
     "test:all": "vitest run && next build && playwright test"
   },
   "dependencies": {

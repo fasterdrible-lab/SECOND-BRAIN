@@ -38,8 +38,8 @@ echo "==> Deploy de $REV para $VPS_HOST (dry-run=$DRY_RUN)"
 
 echo "==> Enviando código..."
 # Testes e suas configurações não vão para produção: importam scripts/dev (não enviado)
-# e o `next build` faria o typecheck deles.
-git archive --format=tar.gz HEAD -- . ':!scripts' ':!docs' ':!tests' ':!playwright.config.ts' ':!vitest.config.mts' \
+# e o `next build` faria o typecheck deles. apps/ (API de IA) tem deploy próprio: deploy-api.sh.
+git archive --format=tar.gz HEAD -- . ':!apps' ':!scripts' ':!docs' ':!tests' ':!playwright.config.ts' ':!vitest.config.mts' \
   | ssh -o BatchMode=yes "root@$VPS_HOST" "cat > /tmp/sb-$REV.tar.gz"
 
 ssh -o BatchMode=yes "root@$VPS_HOST" \

@@ -160,6 +160,17 @@ Proteção por senha única via cookie httpOnly:
 
 ---
 
+## API de IA (`apps/api`)
+
+Serviço separado, em Node.js sem dependências, publicado em `https://api.seconbrain.com.br`. Encaminha chamadas de IA para a OpenAI e, se falhar, para a Anthropic. Não faz parte do build do site.
+
+- Testes: `npm run test:api`
+- Rodar localmente: `npm --prefix apps/api run start:local` (lê `.secrets/.env.local` na raiz do repo)
+- Deploy: `DEPLOY_HOST=root@77.42.30.4 bash scripts/deploy-api.sh --dry-run` e depois sem `--dry-run`
+- Documentação: [docs/api/](docs/api/) (comece por `CURRENT_STATE.md` e `TASKS.md`)
+
+---
+
 ## Deploy
 
 ### Produção — VPS `77.42.30.4`

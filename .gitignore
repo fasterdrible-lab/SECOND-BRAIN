@@ -35,6 +35,9 @@ yarn-error.log*
 .env.local
 .env.*.local
 
+# segredos locais da API de IA (apps/api)
+.secrets/
+
 # backups de banco (podem conter dados pessoais)
 /backups/
 

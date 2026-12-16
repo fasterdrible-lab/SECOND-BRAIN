@@ -6,7 +6,7 @@ import type mysql from 'mysql2/promise'
 import type { NextRequest, NextResponse } from 'next/server'
 import { clientIp } from './clientIp'
 import { db } from './db'
-import { SESSION_TTL_SECONDS, signJWT, verifyJWT, type JWTPayload } from './jwt'
+import { SESSION_TTL_SECONDS, SHORT_SESSION_TTL_SECONDS, signJWT, verifyJWT, type JWTPayload } from './jwt'
 
 export const SESSION_COOKIE = 'sb_session'
 const TOUCH_EVERY_SECONDS = 300
@@ -59,26 +59,27 @@ function clientInfo(req: NextRequest) {
   }
 }
 
-export async function createSession(userId: string, info: { userAgent: string | null; ip: string | null }): Promise<string> {
+export async function createSession(userId: string, info: { userAgent: string | null; ip: string | null }, remember = true): Promise<string> {
   await ensureTable()
   const id = crypto.randomUUID()
   await db().execute(
     `INSERT INTO sb_sessions (id, user_id, expires_at, user_agent, ip)
      VALUES (?, ?, DATE_ADD(NOW(), INTERVAL ? SECOND), ?, ?)`,
-    [id, userId, SESSION_TTL_SECONDS, info.userAgent, info.ip],
+    [id, userId, remember ? SESSION_TTL_SECONDS : SHORT_SESSION_TTL_SECONDS, info.userAgent, info.ip],
   )
   // Limpeza oportunista: sessões vencidas há mais de KEEP_HISTORY_DAYS.
   await db().execute('DELETE FROM sb_sessions WHERE expires_at < DATE_SUB(NOW(), INTERVAL ? DAY)', [KEEP_HISTORY_DAYS])
   return id
 }
 
-function setCookie(res: NextResponse, token: string) {
+/** Sem "manter conectado" o cookie não leva maxAge: o navegador o descarta ao ser fechado. */
+function setCookie(res: NextResponse, token: string, remember: boolean) {
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'strict',
     path: '/',
-    maxAge: SESSION_TTL_SECONDS,
+    ...(remember ? { maxAge: SESSION_TTL_SECONDS } : {}),
   })
 }
 
@@ -92,16 +93,22 @@ export function clearSessionCookie(res: NextResponse) {
   })
 }
 
+const claimsFor = (sid: string, user: SessionUser, remember: boolean) => ({
+  sub: user.id, sid, email: user.email, name: user.name, plan: user.plan, role: user.role,
+  ...(remember ? {} : { short: true }),
+})
+
 /** Cria a sessão no banco, assina o token e grava o cookie. */
-export async function startSession(req: NextRequest, res: NextResponse, user: SessionUser): Promise<string> {
-  const sid = await createSession(user.id, clientInfo(req))
-  setCookie(res, await signJWT({ sub: user.id, sid, email: user.email, name: user.name, plan: user.plan, role: user.role }))
+export async function startSession(req: NextRequest, res: NextResponse, user: SessionUser, remember = true): Promise<string> {
+  const sid = await createSession(user.id, clientInfo(req), remember)
+  setCookie(res, await signJWT(claimsFor(sid, user, remember)), remember)
   return sid
 }
 
-/** Reemite o token da MESMA sessão (ex.: nome alterado). Não prolonga a validade no banco. */
-export async function refreshSessionCookie(res: NextResponse, sid: string, user: SessionUser) {
-  setCookie(res, await signJWT({ sub: user.id, sid, email: user.email, name: user.name, plan: user.plan, role: user.role }))
+/** Reemite o token da MESMA sessão (ex.: nome alterado), no mesmo modo de conexão. Não prolonga a validade no banco. */
+export async function refreshSessionCookie(res: NextResponse, session: AuthenticatedSession, user: SessionUser) {
+  const remember = !session.payload.short
+  setCookie(res, await signJWT(claimsFor(session.sid, user, remember)), remember)
 }
 
 /**

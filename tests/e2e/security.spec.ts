@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
+import { ALICE, entrar, irPara, SENHA } from './helpers'
 
 // Tarefa 1.7 — cabeçalhos de segurança no build de produção (next start) e nenhuma violação de
 // CSP ao usar o app de verdade (todas as abas, ditado, gráfico, upload).
-const SENHA = 'Senha-Teste-123'
 
 function vigiarCsp(page: Page) {
   const violacoes: string[] = []
@@ -41,16 +41,11 @@ test.describe('segurança', () => {
     expect(res.status()).toBe(403)
   })
 
-  test('uso real do app sem nenhuma violação de CSP; cookie de sessão protegido', async ({ page, context, isMobile }) => {
-    test.skip(isMobile, 'B11: abas fora da tela no celular; a CSP é a mesma')
+  test('uso real do app sem nenhuma violação de CSP; cookie de sessão protegido', async ({ page, context }) => {
     const violacoes = vigiarCsp(page)
     await page.goto('/login')
     await page.goto('/register')
-    await page.goto('/login')
-    await page.getByPlaceholder('seu@email.com').fill('alice.sintetica@example.test')
-    await page.getByPlaceholder('••••••••').fill(SENHA)
-    await page.locator('form').getByRole('button', { name: 'Entrar' }).click()
-    await expect(page).toHaveURL(/\/$/)
+    await entrar(page, ALICE)
 
     const cookie = (await context.cookies()).find((c) => c.name === 'sb_session')
     expect(cookie?.httpOnly).toBe(true)
@@ -58,8 +53,8 @@ test.describe('segurança', () => {
     expect(cookie?.sameSite).toBe('Strict')
     expect(await page.evaluate(() => document.cookie)).not.toContain('sb_session')
 
-    for (const aba of ['Perguntar', 'Histórico', 'Memória', 'Grafo', 'Config', 'Aprender']) {
-      await page.getByRole('button', { name: aba, exact: true }).click()
+    for (const aba of ['Perguntar', 'Histórico', 'Memória', 'Grafo', 'Configurações', 'Aprender'] as const) {
+      await irPara(page, aba)
       await page.waitForTimeout(aba === 'Grafo' ? 2500 : 600)
     }
     // Upload de texto: fetch + FormData passam pela CSP.

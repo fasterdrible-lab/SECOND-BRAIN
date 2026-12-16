@@ -1,18 +1,10 @@
 import { expect, test } from '@playwright/test'
-
-const SENHA = 'Senha-Teste-123'
+import { ADMIN, entrar, irPara } from './helpers'
 
 test.describe('cadastro público', () => {
-  // B11: a aba Config fica fora da tela no celular (registrado; corrigir nas Tarefas 2.4/12.1).
-  test.skip(({ isMobile }) => isMobile, 'B11')
-
   test('admin fecha o cadastro e a tela de cadastro avisa; reabre e o formulário volta', async ({ page, browser }) => {
-    await page.goto('/login')
-    await page.getByPlaceholder('seu@email.com').fill('admin.sintetico@example.test')
-    await page.getByPlaceholder('••••••••').fill(SENHA)
-    await page.locator('form').getByRole('button', { name: 'Entrar' }).click()
-    await expect(page).toHaveURL(/\/$/)
-    await page.getByRole('button', { name: 'Config', exact: true }).click()
+    await entrar(page, ADMIN)
+    await irPara(page, 'Configurações')
     await page.getByRole('button', { name: /Gerenciamento de usuários/ }).click()
 
     const modo = page.getByLabel('Cadastro público')
@@ -25,6 +17,10 @@ test.describe('cadastro público', () => {
     await reg.goto('/register')
     await expect(reg.getByText('O cadastro de novos usuários está fechado.', { exact: false })).toBeVisible()
     await expect(reg.locator('form')).toHaveCount(0)
+    await reg.goto('/login') // o login também deixa de oferecer "Criar conta"
+    await expect(reg.getByText('O cadastro de novas contas está fechado.')).toBeVisible()
+    await expect(reg.getByRole('link', { name: 'Criar conta' })).toHaveCount(0)
+    await reg.goto('/register')
 
     await modo.selectOption('open')
     await expect(page.getByText(/Cadastro aberto/)).toBeVisible()

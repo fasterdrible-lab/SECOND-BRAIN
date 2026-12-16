@@ -54,6 +54,36 @@ describe('logout efetivo', () => {
   })
 })
 
+describe('manter conectado (Tarefa 2.3)', () => {
+  const entrarCom = (extra: object) => login(req('/api/auth/login', { method: 'POST', body: { email: EMAIL, password: SENHA, ...extra } }))
+  const horasNoBanco = async (cookie: string) => {
+    const sid = (await proxy(req('/api/fragments', { cookie }))).headers.get('x-middleware-request-x-session-id')
+    const [rows] = await db().query('SELECT TIMESTAMPDIFF(MINUTE, NOW(), expires_at) AS m FROM sb_sessions WHERE id = ?', [sid])
+    return Math.round(Number((rows as { m: number }[])[0].m) / 60)
+  }
+  it('marcado (ou não informado): cookie de 30 dias e 30 dias no banco', async () => {
+    for (const extra of [{ remember: true }, {}]) {
+      const c = (await entrarCom(extra)).cookies.get('sb_session')!
+      expect(c.maxAge).toBe(30 * 86_400)
+      expect(await horasNoBanco(`sb_session=${c.value}`)).toBe(720)
+    }
+  })
+  it('desmarcado: cookie sem data, 24 h no banco, e trocar o nome NÃO transforma em sessão longa', async () => {
+    const c = (await entrarCom({ remember: false })).cookies.get('sb_session')!
+    expect(c.maxAge).toBeUndefined()
+    const cookie = `sb_session=${c.value}`
+    expect(await horasNoBanco(cookie)).toBe(24)
+    const r = await profile(req('/api/auth/profile', { method: 'PATCH', cookie, body: { name: 'Usuário Sessão' } }))
+    expect(r.status).toBe(200)
+    expect(r.cookies.get('sb_session')!.maxAge).toBeUndefined()
+    expect(await horasNoBanco(`sb_session=${r.cookies.get('sb_session')!.value}`)).toBe(24)
+  })
+  it('o Proxy guarda a tela pedida ao mandar para o login', async () => {
+    expect((await proxy(req('/memoria?x=1'))).headers.get('location')).toBe('http://localhost/login?next=%2Fmemoria%3Fx%3D1')
+    expect((await proxy(req('/'))).headers.get('location')).toBe('http://localhost/login')
+  })
+})
+
 describe('gerenciar as próprias sessões', () => {
   it('lista só as sessões ativas do usuário, marcando a atual', async () => {
     const a = await entrar()

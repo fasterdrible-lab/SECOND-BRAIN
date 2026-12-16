@@ -71,7 +71,11 @@ function deny(req: NextRequest) {
   if (req.nextUrl.pathname.startsWith('/api/')) {
     return NextResponse.json({ error: 'Não autenticado' }, { status: 401 })
   }
-  return NextResponse.redirect(new URL('/login', req.url))
+  // Guarda a tela pedida para voltar a ela depois do login (validada em src/lib/nextPath.ts).
+  const login = new URL('/login', req.url)
+  const { pathname, search } = req.nextUrl
+  if (pathname !== '/') login.searchParams.set('next', pathname + search)
+  return NextResponse.redirect(login)
 }
 
 function unavailable(req: NextRequest) {

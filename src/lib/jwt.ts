@@ -9,7 +9,8 @@
 //  - A assinatura só prova que o token foi emitido aqui; se a sessão (sid) ainda vale é
 //    conferido no banco por src/lib/sessions.ts (logout, revogação, usuário desativado).
 
-export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30 // 30 dias
+export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30 // 30 dias ("manter conectado")
+export const SHORT_SESSION_TTL_SECONDS = 60 * 60 * 24 // sem "manter conectado": até fechar o navegador, no máximo 24 h
 export const MIN_SECRET_LENGTH = 32
 const CLOCK_SKEW_SECONDS = 60
 
@@ -20,6 +21,7 @@ export interface JWTPayload {
   name: string
   plan: string
   role: 'admin' | 'user'
+  short?: boolean // true = entrou sem "manter conectado"
   iat: number
   exp: number
 }
@@ -78,7 +80,7 @@ async function hmacKey(secret: string): Promise<CryptoKey> {
 export async function signJWT(claims: SessionClaims, now = Math.floor(Date.now() / 1000)): Promise<string> {
   const secret = readSecret()
   if (!secret) throw new JwtConfigError('JWT_SECRET não configurado')
-  const payload: JWTPayload = { ...claims, iat: now, exp: now + SESSION_TTL_SECONDS }
+  const payload: JWTPayload = { ...claims, iat: now, exp: now + (claims.short ? SHORT_SESSION_TTL_SECONDS : SESSION_TTL_SECONDS) }
   const header = b64urlEncode(enc.encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })))
   const body = b64urlEncode(enc.encode(JSON.stringify(payload)))
   const sig = await crypto.subtle.sign('HMAC', await hmacKey(secret), enc.encode(`${header}.${body}`))
@@ -98,6 +100,7 @@ function validClaims(p: unknown, now: number): p is JWTPayload {
     typeof c.name === 'string' &&
     typeof c.plan === 'string' &&
     (c.role === 'admin' || c.role === 'user') &&
+    (c.short === undefined || typeof c.short === 'boolean') &&
     isInt(c.iat) &&
     isInt(c.exp) &&
     c.exp > now &&

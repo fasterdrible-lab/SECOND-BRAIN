@@ -48,7 +48,6 @@ Testes de bugs já confirmados ficam marcados como **falha esperada**: `it.fails
 | B4 — busca devolve fragmentos com nota 0 | `unit/search.test.ts` (2) | Tarefa 4.4 |
 | B5 — `AI_CHAT_PROVIDER` ignorado | `unit/aiProviders.test.ts` | Tarefa 5.5 |
 | B10 — chunker gera pedaço de 1501 caracteres | `unit/chunker.test.ts` | Tarefa 4.2 |
-| B11 — página mais larga que a tela no celular | `e2e/navigation.spec.ts` (2, só no projeto `mobile`) | Tarefas 2.4 / 12.1 |
 
 PDFs de teste são gerados por `tests/helpers/makePdf.ts` (válidos, com várias páginas ou protegidos por senha), sem arquivo binário no repositório.
 

@@ -1,30 +1,20 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser } from '@playwright/test'
+import { BOB, entrar, irPara } from './helpers'
 
 // Dois "aparelhos" = dois contextos de navegador independentes (cookies separados).
-const SENHA = 'Senha-Teste-123'
-const BOB = 'bob.sintetico@example.test'
-
 async function aparelho(browser: Browser) {
   const ctx = await browser.newContext()
   const page = await ctx.newPage()
-  await page.goto('/login')
-  await page.getByPlaceholder('seu@email.com').fill(BOB)
-  await page.getByPlaceholder('••••••••').fill(SENHA)
-  await page.locator('form').getByRole('button', { name: 'Entrar' }).click()
-  await expect(page).toHaveURL(/\/$/)
+  await entrar(page, BOB)
   return { ctx, page }
 }
-const config = (page: Page) => page.getByRole('button', { name: 'Config', exact: true }).click()
 
 test.describe('sessões', () => {
-  // B11: a aba Config fica fora da tela no celular (registrado; corrigir nas Tarefas 2.4/12.1).
-  test.skip(({ isMobile }) => isMobile, 'B11')
-
   test('encerrar outras sessões derruba o outro aparelho; sair invalida o cookie', async ({ browser }) => {
     const a = await aparelho(browser)
     const b = await aparelho(browser)
 
-    await config(a.page)
+    await irPara(a.page, 'Configurações')
     const painel = a.page.getByRole('region', { name: 'Sessões ativas' })
     await expect(painel.getByText('este aparelho', { exact: true })).toHaveCount(1)
     await expect(painel.getByRole('listitem')).not.toHaveCount(1) // a outra sessão aparece

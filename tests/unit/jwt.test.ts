@@ -1,7 +1,7 @@
 // Testes do módulo de sessão (src/lib/jwt.ts). Segredos aqui são fixos e só de teste.
 import { createHmac } from 'node:crypto'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { signJWT, verifyJWT, isJwtConfigured, JwtConfigError, SESSION_TTL_SECONDS, type SessionClaims } from '@/lib/jwt'
+import { signJWT, verifyJWT, isJwtConfigured, JwtConfigError, SESSION_TTL_SECONDS, SHORT_SESSION_TTL_SECONDS, type SessionClaims } from '@/lib/jwt'
 
 const SEGREDO = 'segredo-unitario-de-teste-0123456789abcdef'
 const OUTRO_SEGREDO = 'outro-segredo-unitario-de-teste-0123456789'
@@ -30,6 +30,12 @@ describe('signJWT / verifyJWT', () => {
     const token = await signJWT(claims, NOW)
     const p = await verifyJWT(token, NOW + 1)
     expect(p).toEqual({ ...claims, iat: NOW, exp: NOW + SESSION_TTL_SECONDS })
+  })
+  it('sem "manter conectado" (short) vale 24 h; short de tipo errado é recusado', async () => {
+    const p = await verifyJWT(await signJWT({ ...claims, short: true }, NOW), NOW + 1)
+    expect(p).toMatchObject({ short: true, exp: NOW + SHORT_SESSION_TTL_SECONDS })
+    expect(SHORT_SESSION_TTL_SECONDS).toBe(86_400)
+    expect(await verifyJWT(forge(SEGREDO, full({ short: 'sim' })), NOW)).toBeNull()
   })
   it('token gerado é compatível com HMAC-SHA256 padrão (node:crypto)', async () => {
     expect(await verifyJWT(forge(SEGREDO, full()), NOW)).toMatchObject({ sub: 'syn-user-x' })

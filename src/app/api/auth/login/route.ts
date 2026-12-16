@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
     if (!isJwtConfigured()) {
       return NextResponse.json({ error: 'Autenticação indisponível. Avise o administrador.' }, { status: 500 })
     }
-    let body: { email?: unknown; password?: unknown }
+    let body: { email?: unknown; password?: unknown; remember?: unknown }
     try {
       body = await req.json()
     } catch {
@@ -66,7 +66,8 @@ export async function POST(req: NextRequest) {
       ok: true,
       user: { id: user.id, name: user.name, email: user.email, plan: user.plan, role: user.role, status: user.status },
     })
-    await startSession(req, res, user)
+    // Só "remember: false" explícito encurta a sessão; quem não manda o campo segue como antes.
+    await startSession(req, res, user, body.remember !== false)
     return res
   } catch (err) {
     // Só tipo e mensagem mascarada no log (o erro do mysql2 traz a consulta com o e-mail).

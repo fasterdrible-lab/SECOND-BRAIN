@@ -1,23 +1,16 @@
 import { expect, test, type Page } from '@playwright/test'
+import { entrar as login, irPara } from './helpers'
 
 // Chave SINTÉTICA. O botão "Testar" não é clicado aqui: ele chamaria o provedor real
 // a partir do servidor (coberto com fetch simulado nos testes de integração).
 const CHAVE = 'fake-sintetica-e2e-0000000000000000000z9y8'
-const SENHA = 'Senha-Teste-123'
 
 async function entrar(page: Page, email: string) {
-  await page.goto('/login')
-  await page.getByPlaceholder('seu@email.com').fill(email)
-  await page.getByPlaceholder('••••••••').fill(SENHA)
-  await page.locator('form').getByRole('button', { name: 'Entrar' }).click()
-  await expect(page).toHaveURL(/\/$/)
-  await page.getByRole('button', { name: 'Config', exact: true }).click()
+  await login(page, email)
+  await irPara(page, 'Configurações')
 }
 
 test.describe('admin: chaves de API', () => {
-  // B11: a aba Config fica fora da tela no celular (registrado; corrigir nas Tarefas 2.4/12.1).
-  test.skip(({ isMobile }) => isMobile, 'B11')
-
   test('usuário comum não vê o painel', async ({ page }) => {
     await entrar(page, 'alice.sintetica@example.test')
     await expect(page.getByRole('button', { name: /Gerenciamento de usuários/ })).toBeVisible()
@@ -36,7 +29,6 @@ test.describe('admin: chaves de API', () => {
   test('admin salva, vê só a máscara e remove a chave', async ({ page }) => {
     const erros: string[] = []
     page.on('pageerror', (e) => erros.push(e.message))
-    page.on('dialog', (d) => d.accept())
 
     await entrar(page, 'admin.sintetico@example.test')
     await page.getByRole('button', { name: /Chaves de API/ }).click()
@@ -63,11 +55,11 @@ test.describe('admin: chaves de API', () => {
 
     // Persiste depois de recarregar
     await page.reload()
-    await page.getByRole('button', { name: 'Config', exact: true }).click()
     await page.getByRole('button', { name: /Chaves de API/ }).click()
     await expect(deepseek.getByText('••••z9y8')).toBeVisible()
 
     await deepseek.getByRole('button', { name: 'Remover chave salva' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: 'Remover' }).click()
     await expect(page.getByText('Chave de DeepSeek removida.')).toBeVisible()
     await expect(deepseek.getByText('Sem chave')).toBeVisible()
 

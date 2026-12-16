@@ -19,7 +19,11 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 1.6 Isolamento de dados (corrige B9) | APROVADO (em produção desde 2026-12-15) | `a8573a2` |
 | 1.7 Proteção de infraestrutura e custos | APROVADO (em produção desde 2026-12-15) | `8fb13a2` |
 | Extra D — Limite de 500 fragmentos no plano gratuito (decisão do proprietário) | APROVADO (em produção desde 2026-12-15) | `04f2109` |
-| 2.1 Novo logotipo (original em `docs/design/logo-oficial.png`) | APROVADO no código (deploy aguarda autorização) | (este commit) |
+| 2.1 Novo logotipo (original em `docs/design/logo-oficial.png`) | APROVADO (em produção desde 2026-12-16, `98a9d05`) | `98a9d05` |
+| 2.2 Design system | APROVADO no código (deploy aguarda autorização) | (este commit) |
+| 2.3 Nova tela de login | APROVADO no código, com 1 pendência (recuperação por e-mail, ver abaixo) | (este commit) |
+| 2.4 Estrutura e navegação (corrige B11) | APROVADO no código | (este commit) |
+| 2.5 Tela Perguntar | APROVADO no código; resposta de IA real NÃO VERIFICADA nesta versão | (este commit) |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
 
@@ -743,3 +747,54 @@ Mockup aprovado pelo proprietário em 2026-12-15: [`docs/design/nova-cara-v2.png
 | NÃO VERIFICADO | O ícone instalado na tela inicial de um celular real. Quem já instalou o app pode continuar vendo o ícone antigo até reinstalar (depende do sistema) |
 | Fora do escopo | O layout novo das telas (menu lateral, login em duas colunas, "SB / Èss Bí") fica para as próximas tarefas da Fase 2 |
 | Status | APROVADO no código; deploy aguarda autorização |
+
+---
+
+## 2.2 a 2.5 — Novo visual: design system, login, navegação e tela Perguntar
+
+| Campo | Informação |
+|---|---|
+| ID | 2.2, 2.3, 2.4, 2.5 (feitas juntas: as telas dependem umas das outras; branch `feature/nova-cara`) |
+| Referência | `docs/design/nova-cara-v2.png` e paleta da seção 4 do prompt master |
+| Situação inicial | Uma única página de 1.413 linhas com seis abas em estado local: sem endereço por tela, recarregar voltava a "Aprender", cores repetidas em cada elemento, caixas `alert/confirm/prompt` do navegador, celular com abas fora da tela (B11) |
+
+### O que mudou
+
+| Parte | Mudança |
+|---|---|
+| Design system | Cores, tipografia e animações só em `globals.css` (tokens do Tailwind); componentes em `components/ui.tsx` (botões, campos, cartões, selos, filtros, janela, menu, dica, esqueleto, vazio, erro, confirmação, notificação) e `icons.tsx`. Nenhuma dependência nova |
+| Rotas | `/` (Perguntar), `/aprender`, `/memoria`, `/grafo`, `/historico`, `/configuracoes`, no grupo `src/app/(app)`. O layout fica montado: a conversa e o rascunho não se perdem ao navegar. Todas protegidas pelo Proxy |
+| Menu | Lateral e recolhível no computador (a escolha fica no aparelho); barra inferior + "Mais" no celular |
+| Login | Duas colunas, frase central, erros por campo, volta à tela pedida (`?next=`, só caminhos internos). "Manter conectado": marcado = 30 dias (como antes); desmarcado = cookie que acaba com o navegador e no máximo 24 h no servidor |
+| Perguntar | Saudação, frase obrigatória, campo com ditado e anexo, sugestões pelos tópicos reais, contadores e atividade reais, provedor e situação da IA, interromper, tentar de novo, trocar de provedor após falha |
+| Memória e Histórico | Busca, filtro por tipo, "mostrar mais" (antes só os 50 primeiros eram alcançáveis). Falha ao carregar aparece como erro, nunca como "vazio" |
+
+### Decisões
+
+| Decisão | Motivo |
+|---|---|
+| Diário, Revisão, notificações e login do Google não aparecem | Ainda não funcionam (regras 14 e 15) |
+| Logo oficial no lugar do robô e do "S" do mockup | Decisão do proprietário na 2.1 |
+| "Esqueci minha senha" orienta a falar com o administrador | O sistema não envia e-mail. O formulário antigo respondia "Solicitação recebida", mas nada era registrado (regra 16) |
+| Situação da IA começa como "configurada" e só vira "disponível" depois de uma resposta | Não afirmar o que não foi testado |
+
+### Testes
+
+| # | Cenário | Resultado | Status |
+|---|---|---|---|
+| 1 | 2.2: contraste AA de 9 cores de texto em 4 fundos; foco visível; Esc e setas; foco da janela em "Cancelar"; console sem erros | passou | APROVADO |
+| 2 | 2.3: login válido, senha errada, campos vazios, mostrar senha, 30 dias × sessão do navegador, retorno à tela pedida, outro site recusado, recuperação, cadastro fechado, 360/390/430/768/1280 px | passou | APROVADO |
+| 3 | 2.4: todos os módulos, recarregar, rota direta, voltar, menu recolhido e lembrado, rotas sem sessão, rascunho preservado, 6 telas em 360/390/430 e 768/1024/1440 px sem rolagem lateral (**B11 resolvido**; os testes antes pulados no celular agora rodam) | passou | APROVADO |
+| 4 | 2.5: envio, streaming, interromper, sem conexão, falha e troca de provedor, memória vazia, contadores iguais aos da API, sugestões, anexo real, sem IA, frase completa, celular | passou, com IA **simulada no navegador** | APROVADO |
+| 5 | Trocar o nome não transforma sessão curta em longa | passou (integração) | APROVADO |
+| — | Suíte completa: Vitest 486 passam + 3 falhas esperadas (489); Playwright 75 ok + 2 geradores de fotos, 3 pulados (2 só de computador, 1 só de API); `tsc` e `next build` OK | | APROVADO |
+
+Defeitos achados pelos testes e corrigidos: dica escondida alargava a página no celular; a janela de confirmação focava o "X" em vez de "Cancelar"; tópicos cortados na borda do grafo.
+
+| Campo | Informação |
+|---|---|
+| NÃO VERIFICADO | Resposta de IA real na tela nova (os testes nunca chamam provedor); microfone real; iPhone/Safari; leitor de tela |
+| BLOQUEADO | `npm run lint` (ESLint 10 incompatível com eslint-plugin-react; anterior a esta tarefa) |
+| Pendência | Recuperação de senha por e-mail: precisa de um serviço de envio (decisão do proprietário) |
+| Fotos das telas | `FOTOS=pasta npx playwright test screens` |
+| Status | APROVADO no código; deploy aguarda a aprovação visual do proprietário |

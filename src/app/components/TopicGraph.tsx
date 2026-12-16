@@ -1,10 +1,11 @@
 'use client'
 
-import dynamic from 'next/dynamic'
-import { useEffect, useRef, useState } from 'react'
+import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { api, errorText } from './api'
+import { EmptyState, ErrorState } from './ui'
 
-// ForceGraph2D usa canvas e WebGL — deve rodar apenas no browser
-const ForceGraph2D = dynamic(() => import('react-force-graph-2d'), { ssr: false })
+// ForceGraph2D usa canvas: só roda no navegador (a tela /grafo importa este arquivo com ssr: false).
 
 interface GraphNode {
   id: string
@@ -25,10 +26,7 @@ interface GraphData {
   links: GraphLink[]
 }
 
-const PALETTE = [
-  '#8b5cf6', '#6366f1', '#3b82f6', '#06b6d4',
-  '#10b981', '#f59e0b', '#ef4444', '#ec4899',
-]
+const PALETTE = ['#F5B942', '#38BDF8', '#22C55E', '#A78BFA', '#F472B6', '#FB923C', '#2DD4BF', '#FFD778']
 
 function colorFor(label: string) {
   let hash = 0
@@ -38,22 +36,18 @@ function colorFor(label: string) {
 
 export default function TopicGraph() {
   const [data, setData] = useState<GraphData | null>(null)
-  const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [hovered, setHovered] = useState<GraphNode | null>(null)
   const containerRef = useRef<HTMLDivElement>(null)
+  const graphRef = useRef<ForceGraphMethods | undefined>(undefined)
+  const fitted = useRef(false)
   const [dims, setDims] = useState({ width: 700, height: 480 })
 
-  useEffect(() => {
-    fetch('/api/vault/graph')
-      .then((r) => r.json())
-      .then((d: GraphData) => {
-        if ((d as { error?: string }).error) throw new Error((d as { error?: string }).error)
-        setData(d)
-      })
-      .catch((e: Error) => setError(e.message))
-      .finally(() => setLoading(false))
+  const load = useCallback(() => {
+    setError(null)
+    api<GraphData>('/api/vault/graph').then(setData).catch((e) => setError(errorText(e)))
   }, [])
+  useEffect(() => { load() }, [load])
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -67,40 +61,29 @@ export default function TopicGraph() {
     })
     ro.observe(containerRef.current)
     return () => ro.disconnect()
-  }, [])
+  }, [data])
 
-  if (loading) return (
-    <div className="flex items-center justify-center h-64 text-gray-500 text-sm">
-      Carregando grafo...
-    </div>
-  )
-
-  if (error) return (
-    <div className="flex items-center justify-center h-64 text-red-400 text-sm">
-      ❌ {error}
-    </div>
-  )
-
-  if (!data || data.nodes.length === 0) return (
-    <div className="flex items-center justify-center h-64 text-gray-500 text-sm">
-      Nenhum tópico encontrado. Ingira conteúdo primeiro.
-    </div>
-  )
+  if (error) return <ErrorState text={error} onRetry={load} />
+  if (!data) return <div role="status" aria-label="Carregando grafo" className="sb-skeleton min-h-[420px] flex-1" />
+  if (data.nodes.length === 0) return <EmptyState icon="graph" title="Nenhum tópico ainda" text="Quando você ensinar algo, os tópicos e as ligações entre eles aparecem aqui." />
 
   return (
-    <div className="relative w-full" style={{ height: 480 }} ref={containerRef}>
+    <div className="relative min-h-[420px] w-full flex-1" ref={containerRef}>
       {hovered && (
-        <div className="absolute top-3 left-3 z-10 bg-gray-900 border border-gray-700 rounded-xl px-4 py-2 text-sm pointer-events-none">
-          <span className="font-semibold text-violet-300">{hovered.label}</span>
-          <span className="text-gray-400 ml-2">{hovered.count} fragmento{hovered.count !== 1 ? 's' : ''}</span>
+        <div className="absolute top-3 left-3 z-10 bg-raised border border-line rounded-xl px-4 py-2 text-sm pointer-events-none">
+          <span className="font-semibold text-gold">{hovered.label}</span>
+          <span className="text-muted ml-2">{hovered.count} fragmento{hovered.count !== 1 ? 's' : ''}</span>
         </div>
       )}
 
-      <ForceGraph2D
+      <div className="absolute inset-0 overflow-hidden"><ForceGraph2D
+        ref={graphRef}
+        // Enquadra tudo uma vez, ao assentar; depois o zoom é da pessoa.
+        onEngineStop={() => { if (!fitted.current) { fitted.current = true; graphRef.current?.zoomToFit(400, 60) } }}
         width={dims.width}
         height={dims.height}
         graphData={data}
-        backgroundColor="#0f0f0f"
+        backgroundColor="#151A24"
         nodeLabel={(node) => `${(node as GraphNode).label} (${(node as GraphNode).count})`}
         nodeVal={(node) => Math.sqrt((node as GraphNode).count) * 3 + 2}
         nodeColor={(node) => colorFor((node as GraphNode).label)}
@@ -118,20 +101,20 @@ export default function TopicGraph() {
             ctx.font = `${fontSize}px sans-serif`
             ctx.textAlign = 'center'
             ctx.textBaseline = 'middle'
-            ctx.fillStyle = '#ffffff'
+            ctx.fillStyle = '#F8FAFC'
             ctx.fillText(n.label, n.x, n.y + r + fontSize * 0.8)
           }
         }}
-        linkColor={() => '#374151'}
+        linkColor={() => '#3A465A'}
         linkWidth={(link) => Math.log1p((link as GraphLink).value) * 1.5}
         linkDirectionalParticles={(link) => Math.min((link as GraphLink).value, 4)}
-        linkDirectionalParticleColor={() => '#8b5cf6'}
+        linkDirectionalParticleColor={() => '#F5B942'}
         linkDirectionalParticleWidth={1.5}
         onNodeHover={(node) => setHovered((node as GraphNode | null))}
         cooldownTicks={100}
         d3AlphaDecay={0.02}
         d3VelocityDecay={0.3}
-      />
+      /></div>
     </div>
   )
 }

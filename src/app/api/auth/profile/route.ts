@@ -58,6 +58,6 @@ export async function PATCH(req: NextRequest) {
   if (!updated) return NextResponse.json({ error: 'Erro ao atualizar' }, { status: 500 })
 
   const res = NextResponse.json({ ok: true, user: updated, otherSessionsEnded })
-  await refreshSessionCookie(res, session.sid, updated)
+  await refreshSessionCookie(res, session, updated)
   return res
 }

@@ -924,11 +924,11 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 
 | # | Teste | Resultado | Status |
 |---|---|---|---|
-| 1 | Galaxy A07 (Android 16): instala, ícone "S", abre o site pelo Chrome | ok, com a barra de endereço (o `assetlinks.json` ainda não está publicado) | APROVADO parcial |
+| 1 | Galaxy A07 (Android 16): instala, ícone "S", abre o site pelo Chrome | ok; tela cheia confirmada depois da publicação (`b4b9e9b`, 2026-12-17), e o Google valida o `assetlinks.json` | APROVADO |
 | 2 | Duas falhas encontradas no aparelho e corrigidas: minificação renomeava classes; faltavam duas declarações exigidas pela biblioteca | app fechava ao abrir; corrigido | APROVADO |
 | 3 | Guarda: `/?voz=1` → `/login?next=%2F%3Fvoz%3D1`; `assetlinks.json` sem login; navegador: entrar pelo atalho abre ouvindo | passou | APROVADO |
 | — | Vitest 567 + 3 falhas esperadas; Playwright 101 ok, 5 pulados; `next build` ok | | APROVADO |
 
 | Campo | Informação |
 |---|---|
-| NÃO VERIFICADO | Tela cheia (depende de publicar o site); microfone e voz dentro do app; atalho pelo toque longo |
+| NÃO VERIFICADO | Microfone e voz dentro do app; atalho pelo toque longo (pendente o proprietário entrar na conta no app) |

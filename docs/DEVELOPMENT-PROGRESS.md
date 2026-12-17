@@ -24,7 +24,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 2.3 Nova tela de login | APROVADO (em produção desde 2026-12-16), com 1 pendência (recuperação por e-mail) | `9b28970`, `de351c7`, `f015ce7` |
 | 2.4 Estrutura e navegação (corrige B11) | APROVADO (em produção desde 2026-12-16) | `9b28970`, `de351c7` |
 | 2.5 Tela Perguntar | APROVADO (em produção desde 2026-12-16); resposta de IA real NÃO VERIFICADA nesta versão | `9b28970`, `de351c7` |
-| 12.3 Conversa por voz (antecipada a pedido do proprietário) | APROVADO no código; microfone, Groq e voz reais NÃO VERIFICADOS (deploy aguarda autorização) | (este commit) |
+| 12.3 Conversa por voz (antecipada a pedido do proprietário) | APROVADO (em produção desde 2026-12-16, `87ed396`); microfone, Groq e voz reais NÃO VERIFICADOS | `87ed396` |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
 
@@ -875,5 +875,15 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 | Campo | Informação |
 |---|---|
 | NÃO VERIFICADO | Microfone de verdade; transcrição real pela Groq (os testes simulam); voz real do aparelho (os testes registram o texto em vez de tocar); iPhone/Safari. No Chrome, a fala automática pode exigir um toque antes; quando a tela é aberta por `/?voz=1` sem toque, o botão "Ouvir resposta" continua disponível |
-| Status | APROVADO no código; deploy aguarda autorização |
+| Status | APROVADO; em produção |
+
+### Deploy de 2026-12-16 — conversa por voz (autorizado pelo proprietário: "pode")
+
+| Campo | Informação |
+|---|---|
+| O que foi publicado | só o site, HEAD `87ed396`. Banco: nenhuma estrutura nova (a cota de voz usa a tabela `sb_usage_daily` existente) |
+| Antes | conferido que a chave da Groq está cadastrada em produção (nome da configuração, sem ler o valor) |
+| Verificação em produção | `REVISION` = `87ed396`; PM2 online; `/login` 200; `/api/voice/transcribe` sem sessão → 401; cabeçalho `Permissions-Policy` libera o microfone só para o próprio site |
+| NÃO VERIFICADO | Falar de verdade no celular (depende do proprietário) |
+| Rollback | `/root/sb-releases/20261216-220436` |
 

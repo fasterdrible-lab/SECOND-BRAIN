@@ -1,9 +1,12 @@
 // Texto para a voz do SB (Tarefa 12.3): a resposta vem em Markdown, com citações [fonte: …].
 // Lido em voz alta, isso vira "asterisco asterisco…"; aqui sobra só o que se fala.
 
+/** O nome do assistente se fala "éss bí" (decisão do proprietário); sem isto a voz diz "esse bê". Só na fala, nunca na tela. */
+export const sayNames = (text: string) => text.replace(/(?<![\p{L}\p{N}-])SB(?![\p{L}\p{N}]|-[\p{L}\p{N}])/gu, 'éss bí')
+
 /** Markdown → texto corrido para síntese de voz. */
 export function toSpeech(markdown: string): string {
-  return markdown
+  return sayNames(markdown
     .replace(/```[\s\S]*?```/g, ' ')                 // blocos de código não se leem
     .replace(/\[(?:fontes?|source)\s*:[^\]]*\]/gi, ' ') // citações [fonte: X]
     .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')            // imagens
@@ -19,7 +22,7 @@ export function toSpeech(markdown: string): string {
     .replace(/\s*\n+\s*/g, ' ')
     .replace(/\s{2,}/g, ' ')
     .replace(/\s+([,.;!?])/g, '$1')
-    .trim()
+    .trim())
 }
 
 /**

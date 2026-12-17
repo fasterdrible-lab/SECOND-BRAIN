@@ -18,6 +18,11 @@ describe('toSpeech', () => {
   it('várias citações, inclusive "fontes:", são removidas', () => {
     expect(toSpeech('A [fonte: X] e B [Fontes: Y, Z].')).toBe('A e B.')
   })
+
+  it('o nome SB é falado "éss bí"; outras siglas e códigos ficam como estão', () => {
+    expect(toSpeech('Eu sou o **SB**, o SB.')).toBe('Eu sou o éss bí, o éss bí.')
+    expect(toSpeech('USB, SBT, SB-12, SB12 e sb')).toBe('USB, SBT, SB-12, SB12 e sb')
+  })
 })
 
 describe('speechChunks', () => {

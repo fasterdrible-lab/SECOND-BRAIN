@@ -13,7 +13,9 @@ export async function api<R>(url: string, init?: Omit<RequestInit, 'body'> & { j
     window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`
   }
   const d = await res.json().catch(() => ({})) as R & { error?: string }
-  if (!res.ok) throw new Error(d.error ?? `O servidor respondeu com erro (${res.status}).`)
+  if (!res.ok) throw Object.assign(new Error(d.error ?? `O servidor respondeu com erro (${res.status}).`), { status: res.status })
   return d
 }
+/** Código HTTP de um erro lançado por `api` (undefined: sem resposta do servidor). */
+export const errorStatus = (e: unknown) => (e as { status?: number } | null)?.status
 export const errorText = (e: unknown) => e instanceof Error ? e.message : String(e)

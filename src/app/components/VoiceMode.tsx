@@ -10,9 +10,11 @@ import { Button, IconButton } from './ui'
 export type VoiceStage = 'listening' | 'transcribing' | 'review' | 'answering'
 const REVIEW_SECONDS = 3
 
-export function VoiceMode({ stage, level, name, transcript, generating, onFinish, onSend, onClose }: {
+export function VoiceMode({ stage, level, name, note, transcript, generating, onFinish, onSend, onClose }: {
   stage: VoiceStage
   level: number
+  /** aviso durante a escuta (ex.: ouvindo pelo navegador) */
+  note?: string
   name?: string
   transcript: string
   /** a resposta já começou a chegar */
@@ -50,6 +52,7 @@ export function VoiceMode({ stage, level, name, transcript, generating, onFinish
               <Icon name="mic" size={72} className="text-gold drop-shadow-[0_0_18px_rgb(245_185_66/0.6)]" />
             </div>
             <p className="text-center text-xl leading-snug">{name ? `Pode falar, ${name}!` : 'Pode falar!'}<br />Estou te ouvindo…</p>
+            {note && <p role="status" className="-mt-4 max-w-xs text-center text-sm text-muted">{note}</p>}
             <Button variant="secondary" icon="check" onClick={onFinish}>Pronto, terminei</Button>
           </>}
 

@@ -932,3 +932,23 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 | Campo | Informação |
 |---|---|
 | NÃO VERIFICADO | Microfone e voz dentro do app; atalho pelo toque longo (pendente o proprietário entrar na conta no app) |
+
+## Reserva da transcrição pelo navegador
+
+| Campo | Informação |
+|---|---|
+| Motivo | A Groq atingiu o limite de transcrição (log de produção, 2026-12-17). O DeepSeek não transcreve áudio. Opção escolhida pelo proprietário: reconhecimento do próprio navegador |
+| Como funciona | Se `/api/voice/transcribe` responder 429, 502 ou 503, a tela volta a "Ouvindo…" com aviso e o navegador escuta. A pessoa repete a pergunta uma vez, porque o áudio gravado não pode ser entregue ao navegador. Nos 10 minutos seguintes, vai direto pelo navegador |
+| Privacidade | Como no ditado da tela Aprender, o áudio passa pelo Google (Chrome) |
+| Sem suporte | Navegador sem reconhecimento, como o Safari antigo: aparece o erro do servidor, como antes |
+| Corrigido junto | A tela ficava em "Transcrevendo…" enquanto o navegador já ouvia |
+
+| # | Teste | Resultado | Status |
+|---|---|---|---|
+| 1 | Navegador, computador e celular, com transcrição e reconhecimento SIMULADOS: 429 → escuta pelo navegador → nome normalizado → busca; segunda vez sem chamar o servidor; sem suporte → erro | passou | APROVADO |
+| — | Vitest e Playwright completos (ver commit) | | APROVADO |
+
+| Campo | Informação |
+|---|---|
+| NÃO VERIFICADO | Reconhecimento real do Chrome dentro do app Android |
+

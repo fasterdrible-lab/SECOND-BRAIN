@@ -12,7 +12,7 @@ import { NeuralLines } from '../components/NeuralLines'
 import { Philosophy } from '../components/Philosophy'
 import { Alert, Button, Card, IconButton, Thinking, useFeedback } from '../components/ui'
 import { useSpeech } from '../components/useSpeech'
-import { useVoiceCapture } from '../components/useVoiceCapture'
+import { BROWSER_NOTE, useVoiceCapture } from '../components/useVoiceCapture'
 import { VoiceMode, type VoiceStage } from '../components/VoiceMode'
 
 type Speech = ReturnType<typeof useSpeech>
@@ -51,7 +51,8 @@ function useVoice() {
     onError: useCallback((m: string) => { setStage(null); toast('error', m) }, [toast]),
   })
   const { start, finish, cancel } = capture
-  useEffect(() => { if (capture.phase === 'transcribing') setStage('transcribing') }, [capture.phase])
+  // Se a transcrição falhar e o navegador assumir, a tela volta a "Ouvindo…".
+  useEffect(() => { if (capture.phase !== 'idle') setStage((s) => s && (capture.phase === 'transcribing' ? 'transcribing' : 'listening')) }, [capture.phase])
 
   const noAi = !!providers.data && !providers.data.some((p) => p.configured)
   const open = useCallback(() => {
@@ -87,7 +88,7 @@ function useVoice() {
   }, [providers.data, providers.error, open])
 
   const name = user.data?.name.trim().split(/\s+/)[0]
-  const dialog = stage && <VoiceMode stage={stage} level={capture.level} name={name} transcript={heard} generating={chat.streaming} onFinish={finish} onSend={send} onClose={close} />
+  const dialog = stage && <VoiceMode stage={stage} level={capture.level} name={name} note={capture.viaBrowser ? BROWSER_NOTE : undefined} transcript={heard} generating={chat.streaming} onFinish={finish} onSend={send} onClose={close} />
   return { open, speech, dialog }
 }
 

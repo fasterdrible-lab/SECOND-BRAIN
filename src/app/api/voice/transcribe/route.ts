@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getAiEnv } from '@/lib/aiSettings'
+import { normalizeHeardName } from '@/lib/assistantName'
 import { LIMITS } from '@/lib/limits'
 import { limitOrNull } from '@/lib/rateLimit'
 import { requestUserId, requestUserRole, unauthenticated } from '@/lib/requestUser'
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
       throw err
     }
     if (!text) return NextResponse.json({ error: 'Não entendi o que foi dito. Tente falar de novo, mais perto do microfone.' }, { status: 422 })
-    return NextResponse.json({ text })
+    return NextResponse.json({ text: normalizeHeardName(text) })
   } catch (err) {
     logError('voice/transcribe', err)
     return NextResponse.json({ error: 'Erro ao transcrever a fala. Tente novamente.' }, { status: 500 })

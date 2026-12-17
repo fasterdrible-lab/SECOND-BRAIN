@@ -59,6 +59,7 @@ describe('admin: chave e limite', () => {
     const res = await adminTest(req('/api/admin/voice', { method: 'POST', userId: USERS.admin.id, body: { apiKey: CHAVE } }))
     expect(res.status).toBe(200)
     expect(Buffer.from(await res.arrayBuffer())).toEqual(MP3)
+    expect(JSON.parse(String(calls[0].init.body)).input.text).toBe('Olá! Eu sou Essbi, seu segundo cérebro.')
     expect((await (await status(req('/api/voice/speak', { userId: USERS.alice.id }))).json())).toEqual({ ready: false })
 
     reply = () => Response.json({ error: { details: [{ reason: 'API_KEY_IP_ADDRESS_BLOCKED' }] } }, { status: 403 })
@@ -86,6 +87,15 @@ describe('fala', () => {
     expect((calls[0].init.headers as Record<string, string>)['x-goog-api-key']).toBe(CHAVE)
     expect(JSON.parse(String(calls[0].init.body))).toMatchObject({ input: { text: 'Você registrou Whisper.' }, voice: { name: CLOUD_VOICE } })
     expect(await usados()).toBe('Você registrou Whisper.'.length)
+  })
+
+  it('o nome SB vai com a fonética aprovada; o resto da frase e os códigos não mudam', async () => {
+    await admin({ apiKey: CHAVE })
+    expect((await fala('SB leu a peça SB-12.')).status).toBe(200)
+    expect((await fala('O cabo USB.')).status).toBe(200)
+    const [com, sem] = calls.map((c) => JSON.parse(String(c.init.body)).input)
+    expect(com).toEqual({ text: 'Essbi leu a peça SB-12.', customPronunciations: { pronunciations: [{ phrase: 'Essbi', phoneticEncoding: 'PHONETIC_ENCODING_IPA', pronunciation: 'ɛssˈbi' }] } })
+    expect(sem).toEqual({ text: 'O cabo USB.' })
   })
 
   it('vazio 400; longo demais 413', async () => {

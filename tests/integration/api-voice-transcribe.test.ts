@@ -50,6 +50,12 @@ describe('transcrição da conversa por voz', () => {
     expect((await readKnowledgeLight(USERS.bob.id)).fragments.length).toBe(antes)
   })
 
+  it('chamado pelo nome: "Esbi, …" volta como "SB, …"', async () => {
+    aiEnv = GROQ
+    reply = () => Response.json({ text: ' Esbi, o que aprendi hoje?' })
+    expect(await (await POST(fala())).json()).toEqual({ text: 'SB, o que aprendi hoje?' })
+  })
+
   it('áudio do Safari (mp4) vira .m4a para o Whisper', async () => {
     aiEnv = GROQ
     expect((await POST(fala({ type: 'audio/mp4' }))).status).toBe(200)

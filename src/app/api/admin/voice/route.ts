@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireAdmin } from '@/lib/adminGuard'
-import { sayNames } from '@/lib/speechText'
+import { PRESENTATION } from '@/lib/assistantName'
 import { getVoiceSettings, saveVoiceSettings, speakCloud, validateVoiceSettings, VoiceError } from '@/lib/cloudVoice'
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit'
 import { logError } from '@/lib/safeLog'
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
   const parsed = validateVoiceSettings(await req.json().catch(() => ({})) ?? {})
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 })
   try {
-    const audio = await speakCloud(sayNames('Olá! Eu sou o SB, seu segundo cérebro.'), parsed.value.apiKey ?? undefined)
+    const audio = await speakCloud(PRESENTATION, parsed.value.apiKey ?? undefined)
     return new NextResponse(audio, { headers: { 'content-type': 'audio/mpeg', ...NO_STORE } })
   } catch (err) { return failure(err) }
 }

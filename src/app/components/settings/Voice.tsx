@@ -1,5 +1,6 @@
 'use client'
 
+import { PRESENTATION } from '@/lib/assistantName'
 import { useCallback, useEffect, useState } from 'react'
 import { api, errorText } from '../api'
 import { Alert, Badge, Button, ErrorState, Message, PasswordField, SkeletonList, TextField, useFeedback, type Msg } from '../ui'
@@ -24,7 +25,7 @@ export function VoiceChoicePanel() {
   const example = () => {
     if (speech.speaking) { speech.stop(); return }
     retryCloudVoice()
-    speech.speak('exemplo', 'Olá! Eu sou o SB, seu segundo cérebro. É assim que eu vou ler as suas respostas.')
+    speech.speak('exemplo', `${PRESENTATION} É assim que eu vou ler as suas respostas.`)
   }
   const pick = (v: VoiceChoice) => { speech.stop(); setChoice(v); setVoiceChoice(v) }
 

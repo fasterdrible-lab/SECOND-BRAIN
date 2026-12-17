@@ -5,6 +5,7 @@
 // O teto mensal soma todas as pessoas e segura o gasto: passou dele, o app usa a voz do aparelho.
 import type mysql from 'mysql2/promise'
 import { ensureSettingsTable } from './aiSettings'
+import { forGoogleVoice } from './assistantName'
 import { db } from './db'
 import { decryptSecret, encryptSecret, isSecretBoxConfigured, maskSecret } from './secretBox'
 import { quotaDay } from './usageQuota'
@@ -126,13 +127,13 @@ const REASONS: Record<string, string> = {
   RATE_LIMIT_EXCEEDED: 'limite de uso do Google atingido. Tente de novo em instantes.',
 }
 
-async function synthesize(key: string, text: string): Promise<Uint8Array<ArrayBuffer>> {
+async function synthesize(key: string, input: ReturnType<typeof forGoogleVoice>): Promise<Uint8Array<ArrayBuffer>> {
   let res: Response
   try {
     res = await fetch(URL_SINTESE, {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ input: { text }, voice: { languageCode: 'pt-BR', name: CLOUD_VOICE }, audioConfig: { audioEncoding: 'MP3' } }),
+      body: JSON.stringify({ input, voice: { languageCode: 'pt-BR', name: CLOUD_VOICE }, audioConfig: { audioEncoding: 'MP3' } }),
       signal: AbortSignal.timeout(TIMEOUT_MS), cache: 'no-store',
     })
   } catch (err) {
@@ -153,11 +154,12 @@ export async function speakCloud(text: string, apiKey?: string): Promise<Uint8Ar
   const s = await readSettings()
   const key = apiKey ?? s.key
   if (!key) throw new VoiceError('A voz natural ainda não foi configurada.', 503)
-  const chars = [...text].length
+  const input = forGoogleVoice(text)
+  const chars = [...input.text].length
   const m = await reserve(chars, s.monthlyLimit)
   if (!m) throw new VoiceError('O limite mensal da voz natural acabou. Até o mês virar, vale a voz do aparelho.', 429)
   try {
-    return await synthesize(key, text)
+    return await synthesize(key, input)
   } catch (err) {
     if (err instanceof VoiceError && !err.billed) await db().execute('UPDATE sb_voice_usage SET chars = GREATEST(0, chars - ?) WHERE month = ?', [chars, m])
     throw err

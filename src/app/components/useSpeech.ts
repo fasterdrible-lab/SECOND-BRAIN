@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { forDeviceVoice } from '@/lib/assistantName'
 import { speechChunks, toSpeech } from '@/lib/speechText'
 
 // Voz do SB. Duas opções, escolhidas em Configurações → Meu assistente SB:
@@ -95,7 +96,7 @@ export function useSpeech() {
     if (!('speechSynthesis' in window)) { done(); return }
     const voice = ptVoice()
     parts.forEach((text, i) => {
-      const u = new SpeechSynthesisUtterance(text)
+      const u = new SpeechSynthesisUtterance(forDeviceVoice(text))
       u.lang = voice?.lang ?? 'pt-BR'
       if (voice) u.voice = voice
       u.rate = 1.03

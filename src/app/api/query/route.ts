@@ -9,6 +9,7 @@ import { readKnowledge } from '@/lib/knowledge'
 import { saveConversation } from '@/lib/history'
 import { resolveChatProvider } from '@/lib/aiProviders'
 import { getAiEnv } from '@/lib/aiSettings'
+import { withoutCallingName } from '@/lib/assistantName'
 import { LIMITS } from '@/lib/limits'
 import { limitOrNull } from '@/lib/rateLimit'
 import { consumeQuota, quotaExceededResponse } from '@/lib/usageQuota'
@@ -76,11 +77,12 @@ async function answer(req: NextRequest) {
     )
   }
 
-  const queryEmbedding = await embedTextOrNull(question, embeddingCfg)
+  const subject = withoutCallingName(question)
+  const queryEmbedding = await embedTextOrNull(subject, embeddingCfg)
   if (!queryEmbedding) {
     console.warn('[api/query] embedding lookup failed, using lexical fallback')
   }
-  const relevant = rankRelevantFragments(question, queryEmbedding?.vector ?? null, kb.fragments, 6)
+  const relevant = rankRelevantFragments(subject, queryEmbedding?.vector ?? null, kb.fragments, 6)
 
   if (relevant.length === 0) {
     return NextResponse.json(
@@ -105,7 +107,7 @@ async function answer(req: NextRequest) {
     // Sem resposta do provedor, desiste antes do limite da rota (maxDuration 60 s).
     abortSignal: AbortSignal.timeout(aiTimeoutMs()),
     maxRetries: 1,
-    system: `Você é o Second Brain do usuário — uma mente artificial pessoal que guarda e conecta conhecimento.
+    system: `Você é o Second Brain do usuário — uma mente artificial pessoal que guarda e conecta conhecimento. Seu nome é SB; escreva sempre "SB".
 
 Você tem acesso a fragmentos do que o usuário ensinou. Sua função é:
 1. Sintetizar o que você sabe sobre o assunto perguntado

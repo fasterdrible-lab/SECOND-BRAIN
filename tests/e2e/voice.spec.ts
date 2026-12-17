@@ -220,6 +220,17 @@ test.describe('voz natural', () => {
     expect(pedidos).toEqual([])
   })
 
+  test('a tela mostra "SB"; a voz do aparelho recebe "Ess bi"', async ({ page }) => {
+    await simularIA(page, { partes: ['Eu sou SB. A peça SB-12 é outra coisa.'] })
+    await prepararVoz(page)
+    await page.addInitScript(() => localStorage.setItem('sb-voz', 'aparelho'))
+    await entrar(page, ALICE)
+    await perguntar(page)
+    await expect.poll(() => falas(page)).toEqual(['Eu sou Ess bi. A peça SB-12 é outra coisa.'])
+    await expect(page.getByText('Eu sou SB. A peça SB-12 é outra coisa.').first()).toBeVisible()
+    await expect(page.getByText(/Ess ?bi/)).toHaveCount(0)
+  })
+
   test('admin vê o campo da chave e o limite; usuário comum não', async ({ page }) => {
     await entrar(page, ADMIN)
     await irPara(page, 'Configurações')

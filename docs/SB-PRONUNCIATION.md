@@ -2,7 +2,7 @@
 
 Escreve-se **SB**. Fala-se **Ess bi**, /ɛs bi/, como as letras S e B em inglês (decisão do proprietário, 2026-12-17).
 
-**Status: opção 2 (pausa curta, "Ess·bi") escolhida de ouvido pelo proprietário em 2026-12-17. Não publicado.**
+**Status: opção 2 (pausa curta, "Ess·bi") escolhida de ouvido pelo proprietário em 2026-12-17. Publicado no mesmo dia (`9a236a2`), com autorização; falta ele ouvir no site.** Versão anterior: `C:/Program Files/Git/root/sb-releases/20261217-013355`
 
 ## Motor
 

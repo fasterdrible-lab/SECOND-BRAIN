@@ -25,7 +25,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 2.4 Estrutura e navegação (corrige B11) | APROVADO (em produção desde 2026-12-16) | `9b28970`, `de351c7` |
 | 2.5 Tela Perguntar | APROVADO (em produção desde 2026-12-16); resposta de IA real NÃO VERIFICADA nesta versão | `9b28970`, `de351c7` |
 | 12.3 Conversa por voz (antecipada a pedido do proprietário) | APROVADO (em produção desde 2026-12-16, `87ed396`); o proprietário testou de verdade em 2026-12-16: funcionou, mas achou a voz robotizada (ver 12.3b) | `87ed396` |
-| 12.3b Voz natural (Aoede, Google) | APROVADO no código; voz real do Google NÃO VERIFICADA (a publicar) | (este commit) |
+| 12.3b Voz natural (Aoede, Google) | APROVADO (em produção desde 2026-12-17, `066463c`); voz real do Google NÃO VERIFICADA | `066463c` |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
 
@@ -910,4 +910,4 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 | Campo | Informação |
 |---|---|
 | NÃO VERIFICADO | Voz real do Google com a chave do proprietário; restrições da chave; som no iPhone |
-| Status | APROVADO no código; publicação depende de autorização |
+| Status | APROVADO; publicado em 2026-12-17 com autorização do proprietário. Versão anterior: `/root/sb-releases/20261217-002509` |

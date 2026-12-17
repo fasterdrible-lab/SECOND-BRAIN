@@ -34,7 +34,7 @@ export async function PUT(req: NextRequest) {
   } catch (err) { return failure(err) }
 }
 
-/** Testa a chave digitada (ou a salva) gerando uma frase curta, que volta em MP3 para ouvir. */
+/** Testa a chave digitada (ou a salva) gerando uma frase curta, que volta em áudio para ouvir. */
 export async function POST(req: NextRequest) {
   const admin = await requireAdmin(req)
   if (!admin) return NextResponse.json(FORBIDDEN, { status: 403 })
@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
   const parsed = validateVoiceSettings(await req.json().catch(() => ({})) ?? {})
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 })
   try {
-    const audio = await speakCloud(PRESENTATION, parsed.value.apiKey ?? undefined)
-    return new NextResponse(audio, { headers: { 'content-type': 'audio/mpeg', ...NO_STORE } })
+    const { audio, type } = await speakCloud(PRESENTATION, parsed.value.apiKey ?? undefined)
+    return new NextResponse(audio, { headers: { 'content-type': type, ...NO_STORE } })
   } catch (err) { return failure(err) }
 }

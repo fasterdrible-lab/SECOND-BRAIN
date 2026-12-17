@@ -2,7 +2,7 @@
 
 Escreve-se **SB**. Fala-se **Ess bi**, /ɛs bi/, como as letras S e B em inglês (decisão do proprietário, 2026-12-17).
 
-**Status: AGUARDANDO VALIDAÇÃO AUDITIVA DO PROPRIETÁRIO. Não publicado.**
+**Status: opção 2 (pausa curta, "Ess·bi") escolhida de ouvido pelo proprietário em 2026-12-17. Não publicado.**
 
 ## Motor
 
@@ -37,11 +37,19 @@ Geradas no servidor com a chave do projeto. Cada áudio foi transcrito pelo Whis
 
 Para ouvir: `Telas/voz-sb/ouvir.html`, na pasta do proprietário (fora do Git).
 
+## Pausa entre "Ess" e "bi"
+
+O proprietário pediu uma pausa e escolheu a curta (0,1 s) entre três: sem pausa, curta e longa (`Telas/voz-sb/ouvir-pausa.html`).
+
+O Google não faz pausa desse tamanho: hífen, reticências e `[pause short]` não criam pausa; vírgula, travessão e ponto criam 0,2 a 0,5 s; `<break>` com pronúncia própria é recusado (HTTP 400). Por isso pedimos com vírgula, e `src/lib/namePause.ts` encurta só aquele silêncio, achado pelo chiado do S e pela posição do nome no texto.
+
+Conferência com 9 frases reais (10 nomes): 10 de 10 pausas encurtadas para cerca de 0,1 s; as outras pausas não mudaram. Se a pausa não for achada, o áudio toca como veio (pausa longa).
+
 ## Solução
 
 Módulo único: `src/lib/assistantName.ts`.
 
-- **Google:** o nome vira a palavra `Essbi`, com a fonética `ɛssˈbi`. A palavra própria evita afetar outros "SB" da frase.
+- **Google:** o nome vira `Esss, Bii`, com as fonéticas `ˈɛss` e `ˈbi`. As palavras próprias evitam afetar outros "SB" da frase. Trechos com o nome vêm em WAV (cerca de 48 KB por segundo); os demais, em MP3.
 - **Voz do aparelho:** recebe "Ess bi" por escrito, porque não aceita fonética.
 - **Escuta:** "Esbi", "Ess bi", "S.B." etc. viram "SB" só quando a pessoa chama o assistente (começo ou fim da frase, cumprimento, "falar com o…").
 - **Busca:** o chamado ("SB, …") sai do texto pesquisado. O histórico guarda a pergunta como foi feita.
@@ -50,16 +58,16 @@ Módulo único: `src/lib/assistantName.ts`.
 
 Toda fala passa por `speakCloud` (`src/lib/cloudVoice.ts`) ou `speakDevice` (`src/app/components/useSpeech.ts`), e as duas usam o módulo. Hoje o SB fala em: leitura de resposta, conversa por voz, exemplo em Meu assistente SB e teste da chave.
 
-Arquivos: os três acima, `speechText.ts`, `settings/Voice.tsx`, e as rotas `admin/voice`, `voice/transcribe` e `query`.
+Arquivos: os três acima, `namePause.ts`, `speechText.ts`, `settings/Voice.tsx`, e as rotas `admin/voice`, `voice/transcribe` e `query`.
 
 ## Testes
 
 | Teste | Resultado |
 |---|---|
-| Vitest (texto, integração com Google e Groq simulados) | 562 + 3 falhas esperadas |
+| Vitest (texto, integração com Google e Groq simulados) | 566 + 3 falhas esperadas |
 | Playwright, computador e celular (voz simulada) | 99 ok, 5 pulados |
 | 5 frases de escuta, 4 vozes sintéticas, Whisper real | 19 de 20 com "SB" ou "S.B."; uma virou "OASB" ("Olá, SB") |
-| Validação auditiva do proprietário | PENDENTE |
+| Validação auditiva do proprietário | Opção 2 escolhida em 2026-12-17, sobre 3 amostras editadas; falta ouvir no site publicado |
 
 ## Limitações
 

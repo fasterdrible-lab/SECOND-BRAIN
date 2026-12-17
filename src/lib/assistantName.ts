@@ -11,16 +11,22 @@ const NAME = /(?<![\p{L}\p{N}/-])SB(?![\p{L}\p{N}]|[-/][\p{L}\p{N}]|\s\d)/gu
 /** Voz do aparelho: não aceita fonética, então vai a grafia mais próxima. O som depende da voz instalada. */
 export const forDeviceVoice = (text: string) => text.replace(NAME, 'Ess bi')
 
-// O Google recebe a fonética. O S dobrado é proposital: com "ɛs bi" a Aoede diz "ezbi"; por escrito,
-// "Ess bi" sai "éssi bi" e "éss bí" é soletrado. A palavra "Essbi" existe só para receber a fonética,
-// sem afetar outros "SB" da mesma frase.
-const SPOKEN = 'Essbi'
-const PRONUNCIATIONS = { pronunciations: [{ phrase: SPOKEN, phoneticEncoding: 'PHONETIC_ENCODING_IPA', pronunciation: 'ɛssˈbi' }] }
+// O Google recebe a fonética, com uma vírgula no meio: ela cria a pausa que namePause.ts encurta
+// depois ("Ess·bi", escolha do proprietário). O S dobrado é proposital: com um só, a Aoede diz "ezbi";
+// por escrito, "Ess bi" sai "éssi bi" e "éss bí" é soletrado. "Esss" e "Bii" não existem em
+// português: servem só para receber a fonética, sem afetar outros "SB" da mesma frase.
+const SPOKEN = 'Esss, Bii'
+const ipa = (phrase: string, pronunciation: string) => ({ phrase, phoneticEncoding: 'PHONETIC_ENCODING_IPA', pronunciation })
+const PRONUNCIATIONS = { pronunciations: [ipa('Esss', 'ˈɛss'), ipa('Bii', 'ˈbi')] }
 
-/** Campo `input` do Google Cloud Text-to-Speech. */
-export function forGoogleVoice(text: string): { text: string; customPronunciations?: typeof PRONUNCIATIONS } {
+export type GoogleSpeech = { input: { text: string; customPronunciations?: typeof PRONUNCIATIONS }; /** onde cada nome está no texto, de 0 a 1 */ names: number[] }
+
+/** Campo `input` do Google Cloud Text-to-Speech e a posição de cada nome. */
+export function forGoogleVoice(text: string): GoogleSpeech {
   const spoken = text.replace(NAME, SPOKEN)
-  return spoken === text ? { text } : { text: spoken, customPronunciations: PRONUNCIATIONS }
+  if (spoken === text) return { input: { text }, names: [] }
+  const names = [...spoken.matchAll(/Esss, Bii/g)].map((m) => (m.index + 4) / spoken.length)
+  return { input: { text: spoken, customPronunciations: PRONUNCIATIONS }, names }
 }
 
 // ─── Escuta ────────────────────────────────────────────────────────────────

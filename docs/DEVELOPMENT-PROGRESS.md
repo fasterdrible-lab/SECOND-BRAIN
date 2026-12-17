@@ -899,7 +899,7 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 | Custo | Teto mensal somando todos: 100.000 caracteres, editável pelo admin até 1.000.000 (faixa grátis consultada em 2026-12-16). Tabela nova `sb_voice_usage` (mês, caracteres), criada no primeiro uso. 200 trechos/dia por pessoa (`QUOTA_DAILY_SPEAK`) |
 | Fala | `POST /api/voice/speak`, um trecho por pedido; o primeiro é curto para começar logo e o próximo é buscado enquanto um toca |
 | Reserva | Sem chave, cota esgotada, falha ou som recusado: a voz do aparelho fala só o que falta, e a tela avisa |
-| Pronúncia | "SB" se fala "Ess bi". A correção de `216ab86` ("éss bí") FALHOU no som: a Aoede soletrava. Refeita com fonética, aguardando validação auditiva; ver `docs/SB-PRONUNCIATION.md` |
+| Pronúncia | "SB" se fala "Ess bi". A correção de `216ab86` ("éss bí") FALHOU no som: a Aoede soletrava. Refeita com fonética e pausa curta (opção 2, escolhida de ouvido pelo proprietário); ver `docs/SB-PRONUNCIATION.md` |
 | Também corrigido | A divisão do texto cortava números ("1.500" virava "1. 500") e palavras de frases longas |
 
 | # | Teste | Resultado | Status |

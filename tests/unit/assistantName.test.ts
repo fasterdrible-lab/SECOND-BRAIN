@@ -13,14 +13,16 @@ describe('fala', () => {
   ])('%s', (texto, falado) => {
     const original = texto
     expect(forDeviceVoice(texto)).toBe(falado)
-    expect(forGoogleVoice(texto).text).toBe(falado.replaceAll('Ess bi', 'Essbi'))
-    expect(forGoogleVoice(texto).customPronunciations?.pronunciations[0]).toMatchObject({ phrase: 'Essbi', pronunciation: 'ɛssˈbi' })
+    const g = forGoogleVoice(texto)
+    expect(g.input.text).toBe(falado.replaceAll('Ess bi', 'Esss, Bii'))
+    expect(g.input.customPronunciations?.pronunciations).toMatchObject([{ phrase: 'Esss', pronunciation: 'ˈɛss' }, { phrase: 'Bii', pronunciation: 'ˈbi' }])
+    expect(g.names).toHaveLength(falado.split('Ess bi').length - 1)
     expect(texto).toBe(original)
   })
 
   it.each(['Cabo USB', 'Canal SBT', 'peça SB12', 'peça SB-12', 'norma SB 400', 'SB/RJ', 'NBR-SB', 'sb'])('outro contexto fica igual: %s', (t) => {
     expect(forDeviceVoice(t)).toBe(t)
-    expect(forGoogleVoice(t)).toEqual({ text: t })
+    expect(forGoogleVoice(t)).toEqual({ input: { text: t }, names: [] })
   })
 })
 

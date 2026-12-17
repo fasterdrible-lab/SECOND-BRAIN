@@ -6,7 +6,7 @@ import { requestUserId, requestUserRole, unauthenticated } from '@/lib/requestUs
 import { logError } from '@/lib/safeLog'
 import { consumeQuota, quotaExceededResponse } from '@/lib/usageQuota'
 
-// Voz natural do SB: um trecho de texto → MP3. Qualquer resposta diferente de 200 faz o app
+// Voz natural do SB: um trecho de texto → áudio. Qualquer resposta diferente de 200 faz o app
 // continuar com a voz do aparelho. Nem o texto nem o áudio são guardados ou registrados.
 export const runtime = 'nodejs'
 export const maxDuration = 20
@@ -36,7 +36,8 @@ export async function POST(req: NextRequest) {
 
     const quota = await consumeQuota(userId, 'speak', requestUserRole(req))
     if (!quota.ok) return quotaExceededResponse('speak', quota.limit)
-    return new NextResponse(await speakCloud(text), { headers: { 'content-type': 'audio/mpeg', 'cache-control': 'no-store' } })
+    const { audio, type } = await speakCloud(text)
+    return new NextResponse(audio, { headers: { 'content-type': type, 'cache-control': 'no-store' } })
   } catch (err) {
     if (err instanceof VoiceError) {
       if (err.status !== 429) logError('voice/speak', err)

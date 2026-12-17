@@ -9,6 +9,7 @@ const PUBLIC = [
   '/login', '/register',
   '/api/auth/login', '/api/auth/register', '/api/auth/recover', '/api/auth/logout',
   '/_next/', '/icons/', '/favicon', '/manifest.json', '/sw.js', '/logo.png', '/logo.svg', '/logo-s.svg',
+  '/.well-known/assetlinks.json', // prova de que o aplicativo Android é deste site
 ]
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
@@ -74,7 +75,8 @@ function deny(req: NextRequest) {
   // Guarda a tela pedida para voltar a ela depois do login (validada em src/lib/nextPath.ts).
   const login = new URL('/login', req.url)
   const { pathname, search } = req.nextUrl
-  if (pathname !== '/') login.searchParams.set('next', pathname + search)
+  // Inclui "/?voz=1" (atalho "Falar com o SB"): depois do login, já abre ouvindo.
+  if (pathname !== '/' || search) login.searchParams.set('next', pathname + search)
   return NextResponse.redirect(login)
 }
 

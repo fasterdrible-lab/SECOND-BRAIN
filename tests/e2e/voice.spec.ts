@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { abrirConfig, ADMIN, ALICE, entrar, irPara, simularIA } from './helpers'
+import { abrirConfig, ADMIN, ALICE, entrar, irPara, preencherLogin, simularIA } from './helpers'
 
 // Tarefa 12.3 — conversa por voz. Microfone FALSO do Chromium: toca um WAV sintético (som e depois
 // silêncio), então gravação e detecção de silêncio são reais. A transcrição (Groq) e a IA são
@@ -117,6 +117,15 @@ test.describe('conversa por voz', () => {
     await page.goto('/?voz=1')
     await expect(dialogo(page).getByText('Ouvindo…', { exact: true })).toBeVisible()
     await expect(page).toHaveURL(/\/$/)
+  })
+
+  test('atalho sem login: entra e já abre escutando', async ({ page }) => {
+    await simularIA(page)
+    await prepararVoz(page)
+    await page.goto('/?voz=1')
+    await expect(page).toHaveURL(/\/login\?next=%2F%3Fvoz%3D1$/)
+    await preencherLogin(page, ALICE)
+    await expect(dialogo(page).getByText('Ouvindo…', { exact: true })).toBeVisible()
   })
 
   test('fechar durante a escuta não envia nada', async ({ page }) => {

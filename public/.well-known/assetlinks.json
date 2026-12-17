@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "br.com.seconbrain.app",
+      "sha256_cert_fingerprints": ["7F:14:C7:0D:6C:A4:51:B0:6F:08:38:4E:30:E3:45:54:DC:58:47:7F:43:2C:8C:5B:C1:52:7C:8F:05:7A:56:D8"]
+    }
+  }
+]

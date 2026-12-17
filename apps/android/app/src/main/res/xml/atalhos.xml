@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="falar"
+        android:enabled="true"
+        android:icon="@mipmap/ic_falar"
+        android:shortcutShortLabel="@string/falar"
+        android:shortcutLongLabel="@string/falar">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="br.com.seconbrain.app"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://seconbrain.com.br/?voz=1" />
+    </shortcut>
+</shortcuts>

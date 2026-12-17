@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+
+// A chave de assinatura fica FORA do repositório. Sem ela, só a versão debug compila.
+def keyFile = new File(System.getProperty('user.home'), '.second-brain-android/key.properties')
+def keys = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+
+// O repositório fica no OneDrive, que trava arquivos durante a compilação: compila fora dele.
+layout.buildDirectory = new File(System.getProperty('user.home'), '.second-brain-android/build')
+
+android {
+    namespace = 'br.com.seconbrain.app'
+    compileSdk = 36
+    defaultConfig {
+        applicationId = 'br.com.seconbrain.app'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = 1
+        versionName = '1.0.0'
+    }
+    signingConfigs {
+        if (keyFile.exists()) release {
+            storeFile = new File(keyFile.parentFile, keys['storeFile'])
+            storePassword = keys['storePassword']
+            keyAlias = keys['keyAlias']
+            keyPassword = keys['storePassword']
+        }
+    }
+    buildTypes {
+        release {
+            // Sem minificação: a biblioteca do navegador procura classes pelo nome.
+            minifyEnabled = false
+            if (keyFile.exists()) signingConfig = signingConfigs.release
+        }
+    }
+    compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
+}
+
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }

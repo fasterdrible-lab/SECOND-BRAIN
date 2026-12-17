@@ -912,3 +912,23 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 |---|---|
 | NÃO VERIFICADO | Voz real do Google com a chave do proprietário; restrições da chave; som no iPhone |
 | Status | APROVADO; publicado em 2026-12-17 com autorização do proprietário. Versão anterior: `/root/sb-releases/20261217-002509` |
+
+## Aplicativo Android 1.0.0 (Trusted Web Activity)
+
+| Campo | Informação |
+|---|---|
+| O que é | `apps/android`: abre o site em tela cheia pelo Chrome. Pacote `br.com.seconbrain.app`, 3,8 MB |
+| Atalho | "Falar com o SB" (toque longo no ícone) abre `/?voz=1`, já ouvindo. Também no `manifest.json`, para quem instala pelo navegador |
+| Site | `public/.well-known/assetlinks.json` (liberado na guarda de login); `/?voz=1` sem login volta ouvindo depois de entrar (antes perdia o `?voz=1`) |
+| Chave | `%USERPROFILE%\.second-brain-android`, fora do Git. Precisa de cópia de segurança |
+
+| # | Teste | Resultado | Status |
+|---|---|---|---|
+| 1 | Galaxy A07 (Android 16): instala, ícone "S", abre o site pelo Chrome | ok, com a barra de endereço (o `assetlinks.json` ainda não está publicado) | APROVADO parcial |
+| 2 | Duas falhas encontradas no aparelho e corrigidas: minificação renomeava classes; faltavam duas declarações exigidas pela biblioteca | app fechava ao abrir; corrigido | APROVADO |
+| 3 | Guarda: `/?voz=1` → `/login?next=%2F%3Fvoz%3D1`; `assetlinks.json` sem login; navegador: entrar pelo atalho abre ouvindo | passou | APROVADO |
+| — | Vitest 567 + 3 falhas esperadas; Playwright 101 ok, 5 pulados; `next build` ok | | APROVADO |
+
+| Campo | Informação |
+|---|---|
+| NÃO VERIFICADO | Tela cheia (depende de publicar o site); microfone e voz dentro do app; atalho pelo toque longo |

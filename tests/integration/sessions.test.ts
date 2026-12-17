@@ -81,6 +81,11 @@ describe('manter conectado (Tarefa 2.3)', () => {
   it('o Proxy guarda a tela pedida ao mandar para o login', async () => {
     expect((await proxy(req('/memoria?x=1'))).headers.get('location')).toBe('http://localhost/login?next=%2Fmemoria%3Fx%3D1')
     expect((await proxy(req('/'))).headers.get('location')).toBe('http://localhost/login')
+    // Atalho "Falar com o SB" do aplicativo: depois do login, volta já ouvindo.
+    expect((await proxy(req('/?voz=1'))).headers.get('location')).toBe('http://localhost/login?next=%2F%3Fvoz%3D1')
+  })
+  it('o aplicativo Android consegue ler a prova de posse do site sem login', async () => {
+    expect((await proxy(req('/.well-known/assetlinks.json'))).headers.get('location')).toBeNull()
   })
 })
 

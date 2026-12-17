@@ -42,6 +42,7 @@ const PATHS = {
   phone: 'M7 3h10v18H7zM11 18h2',
   calendar: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500V7M15.500 3.500V7',
   expand: 'M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5',
+  volume: 'M11 5 6 9H3v6h3l5 4V5ZM15.500 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13',
   fit: 'M12 8v8M8 12h8M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
   spinner: 'M12 3a9 9 0 1 0 9 9',
 } as const

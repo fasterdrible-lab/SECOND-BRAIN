@@ -24,6 +24,7 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 2.3 Nova tela de login | APROVADO (em produção desde 2026-12-16), com 1 pendência (recuperação por e-mail) | `9b28970`, `de351c7`, `f015ce7` |
 | 2.4 Estrutura e navegação (corrige B11) | APROVADO (em produção desde 2026-12-16) | `9b28970`, `de351c7` |
 | 2.5 Tela Perguntar | APROVADO (em produção desde 2026-12-16); resposta de IA real NÃO VERIFICADA nesta versão | `9b28970`, `de351c7` |
+| 12.3 Conversa por voz (antecipada a pedido do proprietário) | APROVADO no código; microfone, Groq e voz reais NÃO VERIFICADOS (deploy aguarda autorização) | (este commit) |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
 
@@ -834,3 +835,45 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 | Verificação em produção | `REVISION` = `f015ce7`; PM2 `second-brain` online; `/login` 200; `/` sem sessão → 307 para `/login`; `/logo.svg`, `/logo-s.svg`, ícones e manifesto 200; login aberto num navegador real: logos carregados, sem erros de página |
 | NÃO VERIFICADO | Entrar com uma conta real em produção (sem credenciais de teste lá) |
 | Rollback | versão anterior em `/root/sb-releases/20261216-211335` |
+
+## 12.3 — Conversa por voz (antecipada a pedido do proprietário)
+
+| Campo | Informação |
+|---|---|
+| Pedido | "falar e ele simplesmente buscar a informação sem precisar digitar nada", com opção de corrigir o que foi entendido, resposta em voz alta e transcrição pela Groq |
+| Referência | mockups `Telas/mobile_07_escutando.png` e `mobile_08_processando.png` |
+
+### Como funciona
+
+| Etapa | O que acontece |
+|---|---|
+| Abrir | Microfone do Perguntar ("Falar com o SB") ou o endereço `/?voz=1` (atalho do futuro aplicativo), que já abre escutando e limpa o endereço |
+| Ouvir | Grava pelo microfone (MediaRecorder) e mede o volume: para sozinho após 1,5 s de silêncio depois da fala; desiste se ninguém falar em 8 s; no máximo 45 s; botão "Pronto, terminei" |
+| Transcrever | `POST /api/voice/transcribe`: Whisper da Groq (OpenAI de reserva). **Não guarda o áudio nem o texto** e não registra o conteúdo. Limites: 4 MB, 20 falas/min e 150/dia por pessoa (`QUOTA_DAILY_VOICE`; admin sem cota) |
+| Conferir | Mostra "Você perguntou: …" e busca sozinho em 3 s; "Corrigir" para a contagem e abre o texto para editar; "Buscar agora" |
+| Processar | Etapas reais: transcrevendo → consultando a memória (pergunta enviada) → gerando resposta (texto chegando). "Organizando a resposta", do mockup, não aparece: não é uma etapa separada no sistema |
+| Responder | A tela fecha, a resposta aparece na conversa e é lida pela voz do próprio aparelho (Web Speech): o texto não sai do aparelho e não tem custo. Sem Markdown e sem as citações [fonte: …]. Barra "SB está falando… Parar" e botão "Ouvir resposta" em cada resposta |
+
+### Decisões
+
+| Decisão | Motivo |
+|---|---|
+| Voz do aparelho em vez de voz de um serviço externo | Privacidade (regra 22) e custo zero; a qualidade depende das vozes instaladas. Uma voz melhor pode vir com "Meu Assistente SB" |
+| Ditado do navegador continua só no Aprender | No Perguntar o microfone passou a ser a conversa por voz |
+| Cota própria de voz | Falas curtas são muitas; a cota de áudio (20/dia) é para arquivos longos |
+
+### Testes
+
+| # | Cenário | Resultado | Status |
+|---|---|---|---|
+| 1 | Rota: sem sessão 401; transcreve pela Groq e devolve texto limpo; nada salvo na memória; mp4 do Safari vira .m4a; sem chave 503; formato desconhecido/vazio 400; longo 413; silêncio 422; chave recusada 502; cota 429 | 8 passaram (integração, Groq simulada) | APROVADO |
+| 2 | Texto para a voz: tira marcação, links, código e citações; divide em trechos curtos | 7 passaram (unitário) | APROVADO |
+| 3 | Navegador, computador e celular, com microfone falso do Chromium (WAV sintético: som e silêncio): fala → para no silêncio → envia áudio real → "Você perguntou" → busca sozinha → etapas → resposta → lida sem marcação → "Ouvir resposta" lê de novo | passou (3 rodadas seguidas) | APROVADO |
+| 4 | Corrigir para a contagem e envia o texto editado; `/?voz=1` abre escutando; fechar durante a escuta não envia nada; falha da transcrição aparece como erro, sem pergunta vazia; navegador sem gravação explica | passou | APROVADO |
+| — | Suíte: Vitest 502 + 3 falhas esperadas; Playwright 89 ok, 3 pulados; `tsc` e `next build` OK | | APROVADO |
+
+| Campo | Informação |
+|---|---|
+| NÃO VERIFICADO | Microfone de verdade; transcrição real pela Groq (os testes simulam); voz real do aparelho (os testes registram o texto em vez de tocar); iPhone/Safari. No Chrome, a fala automática pode exigir um toque antes; quando a tela é aberta por `/?voz=1` sem toque, o botão "Ouvir resposta" continua disponível |
+| Status | APROVADO no código; deploy aguarda autorização |
+

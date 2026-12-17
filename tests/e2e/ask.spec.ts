@@ -137,11 +137,22 @@ test.describe('tela Perguntar', () => {
     await expect(page.getByText('Nada encontrado')).toBeVisible()
   })
 
-  test('navegador sem ditado: o microfone explica em vez de falhar calado', async ({ page }) => {
+  // O microfone do Perguntar abre a conversa por voz (12.3, ver voice.spec.ts); o ditado ficou no Aprender.
+  test('navegador sem ditado: o microfone do Aprender explica em vez de falhar calado', async ({ page }) => {
     await page.addInitScript(() => { Object.defineProperty(window, 'SpeechRecognition', { value: undefined }); Object.defineProperty(window, 'webkitSpeechRecognition', { value: undefined }) })
     await simularIA(page)
     await entrar(page, ALICE)
-    await page.getByRole('button', { name: 'Ditar pergunta' }).click()
+    await irPara(page, 'Aprender')
+    await page.getByRole('button', { name: 'Ditar' }).click()
     await expect(page.getByText(/não tem ditado por voz/)).toBeVisible()
+  })
+
+  test('navegador que não grava áudio: "Falar com o SB" explica em vez de falhar calado', async ({ page }) => {
+    await page.addInitScript(() => { Object.defineProperty(window, 'MediaRecorder', { value: undefined }) })
+    await simularIA(page)
+    await entrar(page, ALICE)
+    await page.getByRole('button', { name: 'Falar com o SB' }).click()
+    await expect(page.getByText(/não grava áudio/)).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 })

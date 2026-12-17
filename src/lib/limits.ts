@@ -19,4 +19,6 @@ export const LIMITS = {
   importPerUser: { max: 20, windowMs: MIN },
   /** Áudio (transcrição paga), por usuário. */
   audioPerUser: { max: 5, windowMs: 10 * MIN },
+  /** Falas da conversa por voz (transcrição curta, paga), por usuário. */
+  voicePerUser: { max: 20, windowMs: MIN },
 } as const

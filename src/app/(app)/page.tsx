@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { recentActivity, suggestions, summarizeMemory, timeAgo, type Activity } from '@/lib/memorySummary'
@@ -11,21 +11,84 @@ import { Icon, type IconName } from '../components/icons'
 import { NeuralLines } from '../components/NeuralLines'
 import { Philosophy } from '../components/Philosophy'
 import { Alert, Button, Card, IconButton, Thinking, useFeedback } from '../components/ui'
-import { useDictation } from '../components/useDictation'
+import { useSpeech } from '../components/useSpeech'
+import { useVoiceCapture } from '../components/useVoiceCapture'
+import { VoiceMode, type VoiceStage } from '../components/VoiceMode'
+
+type Speech = ReturnType<typeof useSpeech>
 
 export default function AskPage() {
   const chat = useConversation()
+  const voice = useVoice()
   const talking = chat.messages.length > 0
   return (
     <div className="grid flex-1 gap-8 xl:grid-cols-[minmax(0,1fr)_280px]">
       <section className="flex min-w-0 flex-col" aria-label="Perguntar ao SB">
-        {talking ? <Thread /> : <Welcome />}
-        <AskBox />
+        {talking ? <Thread speech={voice.speech} /> : <Welcome />}
+        <AskBox onVoice={voice.open} speech={voice.speech} />
+        {voice.dialog}
         {!talking && <Suggestions />}
       </section>
       <aside className="flex flex-col gap-4" aria-label="Resumo"><MemoryCard /><ActivityCard /></aside>
     </div>
   )
+}
+
+/**
+ * Conversa por voz (Tarefa 12.3): fala → transcrição (Groq) → conferência de 3 s → pergunta →
+ * resposta lida em voz alta. `/?voz=1` já abre escutando (atalho "Falar com o SB" do aplicativo).
+ */
+function useVoice() {
+  const chat = useConversation()
+  const { user, providers } = useApp()
+  const { toast } = useFeedback()
+  const speech = useSpeech()
+  const { stop: stopSpeaking, speak } = speech
+  const [stage, setStage] = useState<VoiceStage | null>(null)
+  const [heard, setHeard] = useState('')
+  const capture = useVoiceCapture({
+    onText: useCallback((t: string) => { setHeard(t); setStage('review') }, []),
+    onError: useCallback((m: string) => { setStage(null); toast('error', m) }, [toast]),
+  })
+  const { start, finish, cancel } = capture
+  useEffect(() => { if (capture.phase === 'transcribing') setStage('transcribing') }, [capture.phase])
+
+  const noAi = !!providers.data && !providers.data.some((p) => p.configured)
+  const open = useCallback(() => {
+    if (noAi) { toast('info', 'Nenhuma IA configurada: ainda não é possível perguntar.'); return }
+    stopSpeaking(); setHeard(''); setStage('listening'); void start()
+  }, [noAi, stopSpeaking, start, toast])
+
+  // Pergunta feita por voz: quando a resposta termina, a tela fecha e o SB lê a resposta.
+  const waiting = useRef(false)
+  const { ask } = chat
+  const send = useCallback((text: string) => { setStage('answering'); waiting.current = true; ask(text) }, [ask])
+  const wasBusy = useRef(false)
+  useEffect(() => {
+    const was = wasBusy.current
+    wasBusy.current = chat.busy
+    if (!waiting.current || chat.busy || !was) return
+    waiting.current = false
+    setStage(null)
+    const last = chat.messages.at(-1)
+    if (!chat.failure && !chat.stopped && last?.role === 'assistant' && last.content.trim()) speak(last.id, last.content)
+  }, [chat.busy, chat.messages, chat.failure, chat.stopped, speak])
+
+  const close = useCallback(() => { cancel(); waiting.current = false; setStage(null) }, [cancel])
+
+  // Atalho: /?voz=1 abre escutando assim que se sabe se há IA configurada.
+  const auto = useRef(false)
+  useEffect(() => {
+    if (auto.current || (!providers.data && !providers.error)) return
+    if (new URLSearchParams(window.location.search).get('voz') !== '1') return
+    auto.current = true
+    window.history.replaceState(null, '', window.location.pathname)
+    open()
+  }, [providers.data, providers.error, open])
+
+  const name = user.data?.name.trim().split(/\s+/)[0]
+  const dialog = stage && <VoiceMode stage={stage} level={capture.level} name={name} transcript={heard} generating={chat.streaming} onFinish={finish} onSend={send} onClose={close} />
+  return { open, speech, dialog }
 }
 
 function Welcome() {
@@ -63,7 +126,7 @@ function GoldArc({ className }: { className?: string }) {
   )
 }
 
-function Thread() {
+function Thread({ speech }: { speech: Speech }) {
   const chat = useConversation()
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }) }, [chat.messages, chat.busy, chat.failure])
@@ -75,7 +138,14 @@ function Thread() {
       </div>
       {chat.messages.map((m) => m.role === 'user'
         ? <div key={m.id} className="max-w-[85%] self-end"><div className="sb-bubble whitespace-pre-wrap break-words px-4 py-3 text-[15px]">{m.content}</div><Time at={m.createdAt} /></div>
-        : <div key={m.id} className="flex max-w-full items-start gap-3 self-start md:max-w-[92%]"><SbAvatar /><div className="min-w-0"><Card className="px-4 py-3.5"><div className="sb-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown></div></Card><Time at={m.createdAt} /></div></div>)}
+        : <div key={m.id} className="flex max-w-full items-start gap-3 self-start md:max-w-[92%]"><SbAvatar /><div className="min-w-0"><Card className="px-4 py-3.5"><div className="sb-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown></div></Card>
+            <div className="mt-1 flex items-center justify-end gap-2">
+              {speech.supported && !(chat.busy && m === chat.messages.at(-1)) && (
+                <IconButton small tip={false} label={speech.speaking === m.id ? 'Parar de ouvir' : 'Ouvir resposta'} icon={speech.speaking === m.id ? 'stop' : 'volume'}
+                  aria-pressed={speech.speaking === m.id} onClick={() => speech.speaking === m.id ? speech.stop() : speech.speak(m.id, m.content)} />
+              )}
+              <Time at={m.createdAt} inline />
+            </div></div></div>)}
       {chat.busy && !chat.streaming && <div className="flex items-center gap-3"><SbAvatar /><Thinking label="Buscando na sua memória…" /></div>}
       {chat.stopped && !chat.busy && <p role="status" className="text-sm text-muted">Resposta interrompida.</p>}
       <Failure />
@@ -84,8 +154,8 @@ function Thread() {
   )
 }
 
-function Time({ at }: { at?: Date }) {
-  return at ? <p className="mt-1 text-right text-xs text-muted">{new Date(at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</p> : null
+function Time({ at, inline }: { at?: Date; inline?: boolean }) {
+  return at ? <p className={`${inline ? '' : 'mt-1 '}text-right text-xs text-muted`}>{new Date(at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</p> : null
 }
 
 function Failure() {
@@ -104,7 +174,7 @@ function Failure() {
   )
 }
 
-function AskBox() {
+function AskBox({ onVoice, speech }: { onVoice: () => void; speech: Speech }) {
   const chat = useConversation()
   const learn = useLearn()
   const { toast } = useFeedback()
@@ -112,8 +182,6 @@ function AskBox() {
   const { setInput } = chat
   const field = useRef<HTMLTextAreaElement>(null)
   const file = useRef<HTMLInputElement>(null)
-  const onText = useCallback((t: string) => { setInput((v) => v.trim() ? `${v.trim()} ${t}` : t); field.current?.focus() }, [setInput])
-  const mic = useDictation(onText)
   const noAi = !!providers.data && !providers.data.some((p) => p.configured)
 
   // Cresce com o texto, até o limite do CSS.
@@ -131,10 +199,16 @@ function AskBox() {
 
   return (
     <div className="sticky bottom-[calc(66px+env(safe-area-inset-bottom))] z-20 pb-2 pt-1 md:bottom-2">
+      {speech.speaking && (
+        <div role="status" className="mb-2 flex items-center justify-between gap-3 rounded-full border border-gold/40 bg-raised px-4 py-1.5 text-sm text-soft">
+          <span className="flex items-center gap-2"><Icon name="volume" size={18} className="text-gold" />SB está falando…</span>
+          <Button small variant="ghost" icon="stop" onClick={speech.stop}>Parar</Button>
+        </div>
+      )}
       <form className="sb-ask" onSubmit={(e) => { e.preventDefault(); send() }}>
-        <IconButton label={mic.listening ? 'Parar ditado' : 'Ditar pergunta'} icon="mic" aria-pressed={mic.listening} className={mic.listening ? '!bg-danger/20 !text-danger-text' : ''} onClick={mic.toggle} />
+        <IconButton label="Falar com o SB" icon="mic" disabled={noAi} onClick={onVoice} />
         <label htmlFor="pergunta" className="sr-only">Sua pergunta</label>
-        <textarea id="pergunta" ref={field} rows={1} value={chat.input} placeholder={mic.listening ? 'Ouvindo… pode falar' : 'Pergunte ao SB…'}
+        <textarea id="pergunta" ref={field} rows={1} value={chat.input} placeholder="Pergunte ao SB…"
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } }} />
         <IconButton label="Guardar arquivo na memória" icon="clip" loading={learn.busy.file} onClick={() => file.current?.click()} />

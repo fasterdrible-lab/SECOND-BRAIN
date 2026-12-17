@@ -89,6 +89,15 @@
   /* ── Superfícies ── */
   .sb-card { background: linear-gradient(180deg, #141C2A, #0E1420); border: 1px solid #26344A; border-radius: var(--radius-card); }
   @media (min-width: 1024px) { .sb-periods { background: linear-gradient(180deg, #141C2A, #0E1420); border: 1px solid #26344A; border-radius: var(--radius-card); } }
+  /* Conversa por voz em tela cheia (mockups 7 e 8 do celular). */
+  dialog.sb-voice { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 0; color: var(--color-ink);
+    background: radial-gradient(circle at 50% 42%, rgb(30 64 120 / .35), transparent 60%), var(--color-bg); overflow-y: auto; }
+  dialog.sb-voice::backdrop { background: var(--color-bg); }
+  .sb-voice-ring { background: conic-gradient(from 0deg, #38BDF8, #F5B942, #FFD778, #38BDF8); padding: 3px; animation: sb-spin 2.4s linear infinite;
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+    filter: drop-shadow(0 0 14px rgb(245 185 66 / .55)) drop-shadow(0 0 22px rgb(56 189 248 / .35)); }
+  @keyframes sb-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .sb-voice-ring { animation: none; } }
   .sb-card-link { transition: border-color .18s, box-shadow .18s, transform .18s; }
   .sb-card-link:not(:disabled):hover { border-color: rgb(245 185 66 / .60); box-shadow: 0 6px 26px rgb(0 0 0 / .40), 0 0 18px rgb(245 185 66 / .08); transform: translateY(-2px); }
   .sb-card-link[aria-pressed="true"], .sb-card-link[aria-expanded="true"] { border-color: var(--color-gold); }

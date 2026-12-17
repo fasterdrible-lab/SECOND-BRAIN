@@ -950,5 +950,6 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 
 | Campo | Informação |
 |---|---|
+| Status | Publicado em 2026-12-17 (`185b581`) com autorização. Versão anterior: `C:/Program Files/Git/root/sb-releases/20261217-133618` |
 | NÃO VERIFICADO | Reconhecimento real do Chrome dentro do app Android |
 

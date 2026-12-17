@@ -20,10 +20,10 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 1.7 Proteção de infraestrutura e custos | APROVADO (em produção desde 2026-12-15) | `8fb13a2` |
 | Extra D — Limite de 500 fragmentos no plano gratuito (decisão do proprietário) | APROVADO (em produção desde 2026-12-15) | `04f2109` |
 | 2.1 Novo logotipo (original em `docs/design/logo-oficial.png`) | APROVADO (em produção desde 2026-12-16, `98a9d05`) | `98a9d05` |
-| 2.2 Design system | APROVADO no código (deploy aguarda autorização) | (este commit) |
-| 2.3 Nova tela de login | APROVADO no código, com 1 pendência (recuperação por e-mail, ver abaixo) | (este commit) |
-| 2.4 Estrutura e navegação (corrige B11) | APROVADO no código | (este commit) |
-| 2.5 Tela Perguntar | APROVADO no código; resposta de IA real NÃO VERIFICADA nesta versão | (este commit) |
+| 2.2 Design system | APROVADO (em produção desde 2026-12-16, `f015ce7`) | `9b28970`, `de351c7`, `f015ce7` |
+| 2.3 Nova tela de login | APROVADO (em produção desde 2026-12-16), com 1 pendência (recuperação por e-mail) | `9b28970`, `de351c7`, `f015ce7` |
+| 2.4 Estrutura e navegação (corrige B11) | APROVADO (em produção desde 2026-12-16) | `9b28970`, `de351c7` |
+| 2.5 Tela Perguntar | APROVADO (em produção desde 2026-12-16); resposta de IA real NÃO VERIFICADA nesta versão | `9b28970`, `de351c7` |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
 
@@ -823,4 +823,14 @@ A primeira versão foi apresentada como fiel ao mockup sem comparação lado a l
 
 Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do campo de busca da Memória; `api-admin-ai-settings.test.ts` falhava às vezes porque outro arquivo de teste, rodando ao mesmo tempo, grava `auth.registration` na mesma tabela (agora conta só as linhas `ai.*`, que é o que o teste verifica).
 
-| Status final | APROVADO no código; deploy aguarda a aprovação visual do proprietário |
+| Status final | APROVADO; telas aprovadas pelo proprietário e publicadas |
+
+### Deploy de 2026-12-16 — novo visual (autorizado pelo proprietário: "Pode")
+
+| Campo | Informação |
+|---|---|
+| O que foi publicado | só o site, branch `feature/nova-cara`, HEAD `f015ce7` (2.2–2.5, telas pelos mockups e logo "S"). Banco sem alteração de estrutura; API não mudou |
+| Dry-run | OK (build no servidor) |
+| Verificação em produção | `REVISION` = `f015ce7`; PM2 `second-brain` online; `/login` 200; `/` sem sessão → 307 para `/login`; `/logo.svg`, `/logo-s.svg`, ícones e manifesto 200; login aberto num navegador real: logos carregados, sem erros de página |
+| NÃO VERIFICADO | Entrar com uma conta real em produção (sem credenciais de teste lá) |
+| Rollback | versão anterior em `/root/sb-releases/20261216-211335` |

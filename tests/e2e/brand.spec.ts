@@ -1,18 +1,17 @@
 import { expect, test, type Page } from '@playwright/test'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
 
-// Tarefa 2.1 — logotipo oficial (docs/design/logo-oficial.png) nas telas, no ícone do app e no favicon.
+// Logotipo: o "S" dos mockups (decisão do proprietário em 2026-12-16), nas telas, no ícone do app e no favicon.
 const SENHA = 'Senha-Teste-123'
 const sha = (b: Buffer) => createHash('sha256').update(b).digest('hex')
 
-// Conteúdo dos arquivos oficiais, gerados de docs/design/logo-oficial.png. Se alguém trocar ou
+// Conteúdo dos arquivos oficiais, gerados por scripts/dev/gerar-logo.py. Se alguém trocar ou
 // reverter um deles, o teste acusa; ao gerar de novo de propósito, atualize os valores aqui.
 const OFICIAL = {
-  '/logo.png': '14ccf01d870f1c25dab4d1bc76ff7adda8fec6e6d1070891b81a1032137d1227',
-  '/icons/icon-512x512.png': '288113adb4f9b5e31a4f155d16ba8330e5c0af168878923a77fdaf1cdc5dd298',
-  '/icons/icon-192x192.png': 'f13c082d544b6e35cd1943a7acba934b36f70cfffa6d2fc5a24e46bfa1a9c44e',
-  '/favicon.ico': '26087af32e8c9759c4f4be5d4332fe6459a557076ebe56e691ceea1798f385ae',
+  '/logo.png': '7478d52cd937c38dea39ece413b0b13163de99adff4db7ff32acbb5f12c2208f',
+  '/icons/icon-512x512.png': '744ad3e16c42e56e74535b342d6a9379c882a9d954fb5c6bf41d7e59857a35f8',
+  '/icons/icon-192x192.png': 'cca913bd416523102c2414076da2b81dbc8c73fcc03bc3ec64ffb427673b5e54',
+  '/favicon.ico': 'c04149e04a166510328f71b85b5e6eaba36baa2751fd435c0bf97a9fc5c4a077',
 }
 
 /** Dimensões de um PNG lidas do cabeçalho IHDR. */
@@ -36,8 +35,13 @@ test.describe('logotipo oficial', () => {
       expect(sha(await res.body()), path).toBe(hash)
     }
     expect(pngSize(await (await request.get('/logo.png')).body())).toEqual({ w: 256, h: 256 })
-    expect(sha(readFileSync('docs/design/logo-oficial.png')), 'original guardado no repositório')
-      .toBe('d5f6f6337596d0cebb3b7ed04f8adea50fd2532c3e1043284e4e126c974a2d81')
+    // Os SVG usados nas telas (sem hash: o fim de linha muda entre Windows e servidor).
+    for (const svg of ['/logo.svg', '/logo-s.svg']) {
+      const res = await request.get(svg)
+      expect(res.status(), svg).toBe(200)
+      expect(res.headers()['content-type'], svg).toContain('image/svg+xml')
+      expect(await res.text(), svg).toContain('<title>Second Brain</title>')
+    }
   })
 
   test('aparece no login, no cadastro e no app logado', async ({ page }) => {

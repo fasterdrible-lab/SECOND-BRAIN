@@ -6,7 +6,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { recentActivity, suggestions, summarizeMemory, timeAgo, type Activity } from '@/lib/memorySummary'
 import { useApp, useConversation, useLearn } from '../components/AppContext'
-import { Emblem, Mascot, SbName } from '../components/Brand'
+import { Emblem, Mascot, SbAvatar, SbName } from '../components/Brand'
 import { Icon, type IconName } from '../components/icons'
 import { NeuralLines } from '../components/NeuralLines'
 import { Philosophy } from '../components/Philosophy'
@@ -42,8 +42,8 @@ function Welcome() {
         {first ? `Olá, ${first}! ` : 'Olá! '}<span className="font-normal italic">Eu sou SB, seu segundo cérebro.</span>
       </h1>
       <p className="relative mt-1 text-[17px] text-soft md:text-xl">O que vamos aprender ou recordar hoje?</p>
-      {/* No celular, o mockup 5 traz o emblema SB grande no lugar do robô. */}
-      <Emblem size={156} className="relative mt-6 drop-shadow-[0_0_36px_rgb(245_185_66/0.5)] md:hidden" />
+      {/* No celular, o mockup 5 traz o logo grande no lugar do robô. */}
+      <Emblem size={170} className="relative mt-5 md:hidden" />
       <div className="relative mt-7 w-full max-w-2xl px-6 py-5 md:px-10">
         <GoldArc className="absolute inset-x-0 top-0 h-5 w-full" />
         <Philosophy className="text-[17px] !text-ink md:text-xl" />
@@ -75,8 +75,8 @@ function Thread() {
       </div>
       {chat.messages.map((m) => m.role === 'user'
         ? <div key={m.id} className="max-w-[85%] self-end"><div className="sb-bubble whitespace-pre-wrap break-words px-4 py-3 text-[15px]">{m.content}</div><Time at={m.createdAt} /></div>
-        : <div key={m.id} className="flex max-w-full items-start gap-3 self-start md:max-w-[92%]"><Emblem size={40} className="sb-avatar" /><div className="min-w-0"><Card className="px-4 py-3.5"><div className="sb-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown></div></Card><Time at={m.createdAt} /></div></div>)}
-      {chat.busy && !chat.streaming && <div className="flex items-center gap-3"><Emblem size={40} className="sb-avatar" /><Thinking label="Buscando na sua memória…" /></div>}
+        : <div key={m.id} className="flex max-w-full items-start gap-3 self-start md:max-w-[92%]"><SbAvatar /><div className="min-w-0"><Card className="px-4 py-3.5"><div className="sb-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown></div></Card><Time at={m.createdAt} /></div></div>)}
+      {chat.busy && !chat.streaming && <div className="flex items-center gap-3"><SbAvatar /><Thinking label="Buscando na sua memória…" /></div>}
       {chat.stopped && !chat.busy && <p role="status" className="text-sm text-muted">Resposta interrompida.</p>}
       <Failure />
       <div ref={end} className="scroll-mb-40" />

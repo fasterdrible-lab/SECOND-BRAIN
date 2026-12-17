@@ -774,7 +774,7 @@ Mockup aprovado pelo proprietário em 2026-12-15: [`docs/design/nova-cara-v2.png
 | Decisão | Motivo |
 |---|---|
 | Diário, Revisão, notificações e login do Google não aparecem | Ainda não funcionam (regras 14 e 15) |
-| Logo oficial (monograma SB) no lugar do "S" do mockup | Decisão do proprietário na 2.1. O robô SB do mockup (mascote) foi mantido, desenhado em SVG |
+| Logo: o "S" dos mockups (decisão do proprietário em 2026-12-16, substitui a da 2.1) | Os mockups têm o S com ~100 px, pequeno demais para recortar sem borrar; foi redesenhado em vetor (`public/logo.svg` com o cérebro, `public/logo-s.svg` só o S) por `scripts/dev/logo-s.py`; `scripts/dev/gerar-logo.py` gera `logo.png`, os ícones do app e o favicon. O monograma SB continua guardado em `docs/design/logo-oficial.png`. O robô SB (mascote) também segue o mockup, em SVG |
 | "Esqueci minha senha" orienta a falar com o administrador | O sistema não envia e-mail. O formulário antigo respondia "Solicitação recebida", mas nada era registrado (regra 16) |
 | Situação da IA começa como "configurada" e só vira "disponível" depois de uma resposta | Não afirmar o que não foi testado |
 

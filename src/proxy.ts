@@ -8,7 +8,7 @@ import { logError } from '@/lib/safeLog'
 const PUBLIC = [
   '/login', '/register',
   '/api/auth/login', '/api/auth/register', '/api/auth/recover', '/api/auth/logout',
-  '/_next/', '/icons/', '/favicon', '/manifest.json', '/sw.js', '/logo.png',
+  '/_next/', '/icons/', '/favicon', '/manifest.json', '/sw.js', '/logo.png', '/logo.svg', '/logo-s.svg',
 ]
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])

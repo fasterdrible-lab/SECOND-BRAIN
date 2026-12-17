@@ -1,8 +1,14 @@
 // Marca e mascote (mockup docs/design/nova-cara-v2.png). O emblema é o logotipo oficial do proprietário.
 
-export function Emblem({ size, className }: { size: number; className?: string }) {
+/** Logo "S" dos mockups: `mark` com o cérebro (login, abertura); `icon` só o S (menu, topo, avatar). */
+export function Emblem({ size, className, variant = 'mark' }: { size: number; className?: string; variant?: 'mark' | 'icon' }) {
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src="/logo.png" alt="Second Brain" width={size} height={size} style={{ width: size, height: size }} className={`shrink-0 rounded-full ${className ?? ''}`} />
+  return <img src={variant === 'icon' ? '/logo-s.svg' : '/logo.svg'} alt="Second Brain" width={size} height={size} style={{ width: size, height: size }} className={`shrink-0 ${className ?? ''}`} />
+}
+
+/** Logo pequeno dentro do anel dourado, ao lado das respostas do SB. */
+export function SbAvatar() {
+  return <span className="sb-avatar flex h-10 w-10 shrink-0 items-center justify-center bg-surface"><Emblem variant="icon" size={28} /></span>
 }
 
 /** SECOND em prata sobre BRAIN em ouro. */

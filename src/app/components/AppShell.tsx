@@ -44,7 +44,7 @@ function Frame({ children }: { children: React.ReactNode }) {
       {/* Computador */}
       <aside className={`sticky top-0 z-30 hidden h-dvh shrink-0 flex-col border-r border-line bg-surface p-3 transition-[width] duration-200 md:flex ${collapsed ? 'w-[70px]' : 'w-[236px]'}`}>
         <div className={`mb-5 flex items-center gap-3 pt-2 ${collapsed ? 'justify-center' : 'px-2'}`}>
-          <Emblem size={collapsed ? 42 : 50} />
+          <Emblem variant="icon" size={collapsed ? 40 : 46} />
           {!collapsed && <Wordmark className="text-[17px]" />}
         </div>
         <nav aria-label="Principal" className="flex flex-1 flex-col gap-1">
@@ -66,7 +66,7 @@ function Frame({ children }: { children: React.ReactNode }) {
         {/* Celular */}
         <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/95 px-4 pb-2 pt-[max(8px,env(safe-area-inset-top))] backdrop-blur md:hidden">
           <Link href="/" className="flex items-center gap-2.5" aria-label="Início">
-            <Emblem size={38} /><span className="text-[15px] font-bold uppercase tracking-wide"><span className="sb-silver">Second</span> <span className="sb-goldtext">Brain</span></span>
+            <Emblem variant="icon" size={36} /><span className="text-[15px] font-bold uppercase tracking-wide"><span className="sb-silver">Second</span> <span className="sb-goldtext">Brain</span></span>
           </Link>
           <AccountMenu />
         </header>

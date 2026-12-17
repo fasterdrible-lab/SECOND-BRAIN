@@ -7,15 +7,16 @@ import { db } from './db'
 // YouTube: embeddings + tópicos) e áudios (transcrição). Administradores não têm cota.
 // Dia no fuso de São Paulo. 0 = sem limite.
 
-export type QuotaKind = 'query' | 'import' | 'audio' | 'voice'
+export type QuotaKind = 'query' | 'import' | 'audio' | 'voice' | 'speak'
 
-export const DEFAULT_DAILY_QUOTAS: Record<QuotaKind, number> = { query: 200, import: 150, audio: 20, voice: 150 }
+export const DEFAULT_DAILY_QUOTAS: Record<QuotaKind, number> = { query: 200, import: 150, audio: 20, voice: 150, speak: 200 }
 
 const ENV_KEYS: Record<QuotaKind, string> = {
   query: 'QUOTA_DAILY_QUERIES',
   import: 'QUOTA_DAILY_IMPORTS',
   audio: 'QUOTA_DAILY_AUDIO',
   voice: 'QUOTA_DAILY_VOICE',
+  speak: 'QUOTA_DAILY_SPEAK',
 }
 
 export function getDailyQuotas(env: NodeJS.ProcessEnv = process.env): Record<QuotaKind, number> {
@@ -73,7 +74,7 @@ export async function readUsage(userId: string, now = new Date()): Promise<Recor
   const [rows] = await db().execute<mysql.RowDataPacket[]>(
     'SELECT kind, count FROM sb_usage_daily WHERE user_id = ? AND day = ?', [userId, quotaDay(now)],
   )
-  const out: Record<QuotaKind, number> = { query: 0, import: 0, audio: 0, voice: 0 }
+  const out: Record<QuotaKind, number> = { query: 0, import: 0, audio: 0, voice: 0, speak: 0 }
   for (const r of rows) if (r.kind in out) out[r.kind as QuotaKind] = Number(r.count)
   return out
 }
@@ -83,7 +84,7 @@ export async function deleteUsage(userId: string): Promise<void> {
   await db().execute('DELETE FROM sb_usage_daily WHERE user_id = ?', [userId])
 }
 
-const LABEL: Record<QuotaKind, string> = { query: 'perguntas', import: 'importações', audio: 'áudios', voice: 'falas por voz' }
+const LABEL: Record<QuotaKind, string> = { query: 'perguntas', import: 'importações', audio: 'áudios', voice: 'falas por voz', speak: 'trechos falados' }
 
 export function quotaExceededResponse(kind: QuotaKind, limit: number) {
   return NextResponse.json(

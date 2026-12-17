@@ -21,4 +21,6 @@ export const LIMITS = {
   audioPerUser: { max: 5, windowMs: 10 * MIN },
   /** Falas da conversa por voz (transcrição curta, paga), por usuário. */
   voicePerUser: { max: 20, windowMs: MIN },
+  /** Trechos falados pela voz natural (uma resposta tem vários), por usuário. */
+  speakPerUser: { max: 60, windowMs: MIN },
 } as const

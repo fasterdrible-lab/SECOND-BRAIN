@@ -24,7 +24,8 @@ Status permitidos: PENDENTE · EM ANÁLISE · EM IMPLEMENTAÇÃO · EM TESTE · 
 | 2.3 Nova tela de login | APROVADO (em produção desde 2026-12-16), com 1 pendência (recuperação por e-mail) | `9b28970`, `de351c7`, `f015ce7` |
 | 2.4 Estrutura e navegação (corrige B11) | APROVADO (em produção desde 2026-12-16) | `9b28970`, `de351c7` |
 | 2.5 Tela Perguntar | APROVADO (em produção desde 2026-12-16); resposta de IA real NÃO VERIFICADA nesta versão | `9b28970`, `de351c7` |
-| 12.3 Conversa por voz (antecipada a pedido do proprietário) | APROVADO (em produção desde 2026-12-16, `87ed396`); microfone, Groq e voz reais NÃO VERIFICADOS | `87ed396` |
+| 12.3 Conversa por voz (antecipada a pedido do proprietário) | APROVADO (em produção desde 2026-12-16, `87ed396`); o proprietário testou de verdade em 2026-12-16: funcionou, mas achou a voz robotizada (ver 12.3b) | `87ed396` |
+| 12.3b Voz natural (Aoede, Google) | APROVADO no código; voz real do Google NÃO VERIFICADA (a publicar) | (este commit) |
 
 ### Pendências de produção que esperam decisão humana (não bloqueiam a Fase 0)
 
@@ -887,3 +888,26 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 | NÃO VERIFICADO | Falar de verdade no celular (depende do proprietário) |
 | Rollback | `/root/sb-releases/20261216-220436` |
 
+## 12.3b — Voz natural do SB (Aoede, Google Cloud Text-to-Speech)
+
+| Campo | Informação |
+|---|---|
+| Motivo | O proprietário achou a voz do aparelho robotizada e pediu a do MeLembraAI: Aoede, `pt-BR-Chirp3-HD-Aoede` |
+| Conta | Projeto Google próprio do Second Brain (pedido do proprietário), separado do MeLembraAI |
+| Credencial | Chave de API, porque a política do Google bloqueia arquivo de conta de serviço. Orientação: restrita à Cloud Text-to-Speech API e aos IPs do servidor. Cifrada em `sb_settings` (`voice.google_key`); o admin cadastra em Configurações → Inteligência artificial |
+| Privacidade | O proprietário autorizou o envio do texto falado ao Google. O servidor não guarda nem registra texto ou áudio. Cada pessoa pode escolher "Voz do aparelho" em Meu assistente SB (vale por aparelho), e aí nada é enviado |
+| Custo | Teto mensal somando todos: 100.000 caracteres, editável pelo admin até 1.000.000 (faixa grátis consultada em 2026-12-16). Tabela nova `sb_voice_usage` (mês, caracteres), criada no primeiro uso. 200 trechos/dia por pessoa (`QUOTA_DAILY_SPEAK`) |
+| Fala | `POST /api/voice/speak`, um trecho por pedido; o primeiro é curto para começar logo e o próximo é buscado enquanto um toca |
+| Reserva | Sem chave, cota esgotada, falha ou som recusado: a voz do aparelho fala só o que falta, e a tela avisa |
+| Também corrigido | A divisão do texto cortava números ("1.500" virava "1. 500") e palavras de frases longas |
+
+| # | Teste | Resultado | Status |
+|---|---|---|---|
+| 1 | Servidor (Google simulado): só admin; chave cifrada e nunca devolvida; 401/400/413/503; teto mensal com pedidos simultâneos; devolução do consumo na recusa; erro do Google explicado só ao admin; cota diária | passou | APROVADO |
+| 2 | Navegador, computador e celular (rota simulada com áudio tocado de verdade): ordem dos trechos, reserva no meio, Parar, escolha lembrada sem nada enviado, painel do admin | passou | APROVADO |
+| — | Suíte: Vitest 514 + 3 falhas esperadas; Playwright 97 ok, 5 pulados; `tsc` e `next build` OK | | APROVADO |
+
+| Campo | Informação |
+|---|---|
+| NÃO VERIFICADO | Voz real do Google com a chave do proprietário; restrições da chave; som no iPhone |
+| Status | APROVADO no código; publicação depende de autorização |

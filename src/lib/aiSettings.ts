@@ -19,7 +19,7 @@ const KEY_CHECK_TIMEOUT_MS = 10_000
 
 // ─── Banco ──────────────────────────────────────────────────────────────────
 
-async function ensureTable(): Promise<void> {
+export async function ensureSettingsTable(): Promise<void> {
   await db().execute(`
     CREATE TABLE IF NOT EXISTS sb_settings (
       name        VARCHAR(100) PRIMARY KEY,
@@ -31,7 +31,7 @@ async function ensureTable(): Promise<void> {
 }
 
 export async function readStoredSettings(): Promise<StoredSettings> {
-  await ensureTable()
+  await ensureSettingsTable()
   const [rows] = await db().query<mysql.RowDataPacket[]>("SELECT name, value FROM sb_settings WHERE name LIKE 'ai.%'")
   return new Map(rows.map((r) => [String(r.name), String(r.value)]))
 }
@@ -184,7 +184,7 @@ export async function saveAiSettings(input: AiSettingsInput, adminId: string): P
     throw new AiSettingsEncryptionError('AI_SETTINGS_KEY não configurada no servidor')
   }
 
-  await ensureTable()
+  await ensureSettingsTable()
   const conn = await db().getConnection()
   const upsert = (name: string, value: string) =>
     conn.execute(

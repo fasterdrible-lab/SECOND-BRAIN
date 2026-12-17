@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { ALICE, entrar, simularIA } from './helpers'
+import { abrirConfig, ADMIN, ALICE, entrar, irPara, simularIA } from './helpers'
 
 // Tarefa 12.3 — conversa por voz. Microfone FALSO do Chromium: toca um WAV sintético (som e depois
 // silêncio), então gravação e detecção de silêncio são reais. A transcrição (Groq) e a IA são
@@ -140,5 +140,97 @@ test.describe('conversa por voz', () => {
     await expect(page.getByText('A conversa por voz precisa da chave da Groq (ou da OpenAI).')).toBeVisible({ timeout: 15_000 })
     await expect(dialogo(page)).toBeHidden()
     expect(await page.evaluate(() => (window as unknown as { consultas: unknown[] }).consultas.length)).toBe(0)
+  })
+})
+
+// Voz natural: /api/voice/speak SIMULADA (devolve um WAV curto, tocado de verdade pelo navegador).
+test.describe('voz natural', () => {
+  const RESPOSTA = 'Você registrou o Whisper e o Vosk. ' + 'Esta é uma frase de apoio para a resposta ficar longa. '.repeat(5)
+  const falas = (page: Page) => page.evaluate(() => (window as unknown as { falas: string[] }).falas)
+
+  async function vozNatural(page: Page, falhaNo?: number) {
+    const som = readFileSync(wavSintetico())
+    const curto = Buffer.from(som.subarray(0, 44 + 16000)); curto.writeUInt32LE(36 + 16000, 4); curto.writeUInt32LE(16000, 40) // 0,5 s
+    const pedidos: string[] = []
+    await page.route('**/api/voice/speak', async (r) => {
+      if (r.request().method() === 'GET') return r.fulfill({ json: { ready: true } })
+      pedidos.push((r.request().postDataJSON() as { text: string }).text)
+      return pedidos.length === falhaNo ? r.fulfill({ status: 429, json: { error: 'limite' } }) : r.fulfill({ contentType: 'audio/wav', body: curto })
+    })
+    return pedidos
+  }
+  const perguntar = async (page: Page) => {
+    await page.getByLabel('Sua pergunta').fill('O que sei de voz?')
+    await page.getByLabel('Sua pergunta').press('Enter')
+    await page.getByRole('button', { name: 'Ouvir resposta' }).click()
+  }
+
+  test('lê a resposta inteira em trechos, em ordem, sem usar a voz do aparelho', async ({ page }) => {
+    await simularIA(page, { partes: [RESPOSTA] })
+    await prepararVoz(page)
+    const pedidos = await vozNatural(page)
+    await entrar(page, ALICE)
+    await perguntar(page)
+    await expect(page.getByText('SB está falando…')).toBeVisible()
+    await expect(page.getByText(/SB está falando/)).toBeHidden({ timeout: 15_000 })
+    expect(pedidos.length).toBeGreaterThan(1)
+    expect(pedidos.join(' ')).toBe(RESPOSTA.trim())
+    expect(await falas(page)).toEqual([])
+  })
+
+  test('se o limite acaba no meio, a voz do aparelho fala só o que falta e a tela avisa', async ({ page }) => {
+    await simularIA(page, { partes: [RESPOSTA] })
+    await prepararVoz(page)
+    const pedidos = await vozNatural(page, 2)
+    await entrar(page, ALICE)
+    await page.evaluate(() => { const s = window.speechSynthesis as unknown as { speak: (u: SpeechSynthesisUtterance) => void }; const antes = s.speak; s.speak = (u) => { setTimeout(() => antes(u), 800) } })
+    await perguntar(page)
+    await expect(page.getByText('SB está falando com a voz do aparelho…')).toBeVisible({ timeout: 10_000 })
+    await expect(page.getByText(/SB está falando/)).toBeHidden({ timeout: 10_000 })
+    expect([pedidos[0], ...await falas(page)].join(' ')).toBe(RESPOSTA.trim())
+  })
+
+  test('Parar interrompe e não pede o resto', async ({ page }) => {
+    await simularIA(page, { partes: [RESPOSTA.repeat(4)] })
+    await prepararVoz(page)
+    const pedidos = await vozNatural(page)
+    await entrar(page, ALICE)
+    await perguntar(page)
+    await page.getByRole('button', { name: 'Parar', exact: true }).click()
+    await expect(page.getByText(/SB está falando/)).toBeHidden()
+    const n = pedidos.length
+    await page.waitForTimeout(1500)
+    expect(pedidos.length).toBe(n)
+    expect(await falas(page)).toEqual([])
+  })
+
+  test('quem escolhe a voz do aparelho não manda nada ao Google, mesmo depois de recarregar', async ({ page }) => {
+    await simularIA(page, { partes: ['Resposta curta.'] })
+    await prepararVoz(page)
+    const pedidos = await vozNatural(page)
+    await entrar(page, ALICE)
+    await irPara(page, 'Configurações')
+    await abrirConfig(page, 'Meu assistente SB')
+    await expect(page.getByRole('radio', { name: /Aoede/ })).toBeChecked()
+    await foto(page, '5-configuracoes')
+    await page.getByRole('radio', { name: /Voz do aparelho/ }).check()
+    await page.goto('/')
+    await perguntar(page)
+    await expect.poll(() => falas(page)).toEqual(['Resposta curta.'])
+    expect(pedidos).toEqual([])
+  })
+
+  test('admin vê o campo da chave e o limite; usuário comum não', async ({ page }) => {
+    await entrar(page, ADMIN)
+    await irPara(page, 'Configurações')
+    await abrirConfig(page, 'Inteligência artificial')
+    const painel = page.getByRole('region', { name: 'Voz natural (Google)' })
+    await expect(painel.getByText('Sem chave')).toBeVisible()
+    await expect(painel.getByLabel('Limite de caracteres por mês')).toHaveValue('100000')
+    await expect(painel.getByRole('button', { name: 'Salvar voz' })).toBeDisabled()
+    await painel.getByLabel('Limite de caracteres por mês').fill('2000000')
+    await expect(painel.getByRole('alert')).toContainText('1.000.000')
+    await painel.scrollIntoViewIfNeeded()
+    await foto(page, '6-chave')
   })
 })

@@ -43,7 +43,7 @@ function useVoice() {
   const { user, providers } = useApp()
   const { toast } = useFeedback()
   const speech = useSpeech()
-  const { stop: stopSpeaking, speak } = speech
+  const { stop: stopSpeaking, speak, prime } = speech
   const [stage, setStage] = useState<VoiceStage | null>(null)
   const [heard, setHeard] = useState('')
   const capture = useVoiceCapture({
@@ -56,8 +56,8 @@ function useVoice() {
   const noAi = !!providers.data && !providers.data.some((p) => p.configured)
   const open = useCallback(() => {
     if (noAi) { toast('info', 'Nenhuma IA configurada: ainda não é possível perguntar.'); return }
-    stopSpeaking(); setHeard(''); setStage('listening'); void start()
-  }, [noAi, stopSpeaking, start, toast])
+    stopSpeaking(); prime(); setHeard(''); setStage('listening'); void start()
+  }, [noAi, stopSpeaking, prime, start, toast])
 
   // Pergunta feita por voz: quando a resposta termina, a tela fecha e o SB lê a resposta.
   const waiting = useRef(false)
@@ -201,7 +201,7 @@ function AskBox({ onVoice, speech }: { onVoice: () => void; speech: Speech }) {
     <div className="sticky bottom-[calc(66px+env(safe-area-inset-bottom))] z-20 pb-2 pt-1 md:bottom-2">
       {speech.speaking && (
         <div role="status" className="mb-2 flex items-center justify-between gap-3 rounded-full border border-gold/40 bg-raised px-4 py-1.5 text-sm text-soft">
-          <span className="flex items-center gap-2"><Icon name="volume" size={18} className="text-gold" />SB está falando…</span>
+          <span className="flex items-center gap-2"><Icon name="volume" size={18} className="text-gold" />SB está falando{speech.fallback ? ' com a voz do aparelho' : ''}…</span>
           <Button small variant="ghost" icon="stop" onClick={speech.stop}>Parar</Button>
         </div>
       )}

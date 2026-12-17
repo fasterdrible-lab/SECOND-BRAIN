@@ -23,17 +23,23 @@ export function toSpeech(markdown: string): string {
 }
 
 /**
- * Divide em trechos curtos, cortando em fim de frase. O Chrome interrompe falas longas
- * (~15 s) sem aviso; trechos de até ~220 caracteres evitam isso.
+ * Divide em trechos curtos, cortando em fim de frase (ou vírgula, ou espaço, se a frase for longa).
+ * O Chrome interrompe falas longas (~15 s) sem aviso. `first` limita o primeiro trecho: quanto
+ * menor, mais cedo a voz começa. Ponto dentro de número ("1.500") não termina frase.
  */
-export function speechChunks(text: string, max = 220): string[] {
-  const sentences = text.match(/[^.!?;]+[.!?;]*/g)?.map((s) => s.trim()).filter(Boolean) ?? []
+export function speechChunks(text: string, max = 220, first = max): string[] {
+  const sentences = text.match(/.+?(?:[.!?;]+(?=\s|$)|$)/g)?.map((s) => s.trim()).filter(Boolean) ?? []
   const out: string[] = []
-  for (const s of sentences) {
+  for (let s of sentences) {
     const last = out.at(-1)
-    if (last !== undefined && last.length + s.length + 1 <= max) out[out.length - 1] = `${last} ${s}`
-    else if (s.length <= max) out.push(s)
-    else for (let i = 0; i < s.length; i += max) out.push(s.slice(i, i + max).trim())
+    if (last !== undefined && last.length + s.length + 1 <= (out.length === 1 ? first : max)) { out[out.length - 1] = `${last} ${s}`; continue }
+    for (let limit = out.length ? max : first; s.length > limit; limit = max) {
+      const window = s.slice(0, limit)
+      const comma = window.lastIndexOf(', ') + 1, space = window.lastIndexOf(' ')
+      const cut = comma > limit * 0.4 ? comma : space > 0 ? space : limit
+      out.push(s.slice(0, cut).trim()); s = s.slice(cut).trim()
+    }
+    if (s) out.push(s)
   }
   return out
 }

@@ -7,9 +7,10 @@ import { ProfilePanel, SessionsPanel } from '../../components/settings/Account'
 import { AiSettingsPanel, EmbeddingIndexPanel } from '../../components/settings/Ai'
 import { FoldSection, Section } from '../../components/settings/Section'
 import { UsersPanel } from '../../components/settings/Users'
+import { CloudVoicePanel, VoiceChoicePanel } from '../../components/settings/Voice'
 import { PageHeader } from '../../components/ui'
 
-// "Meu Assistente SB" (mockup 11) entra quando houver o que personalizar.
+// "Meu assistente SB" (mockup 11) tem por enquanto só a voz; idioma e ativação por voz ainda não existem.
 export default function SettingsPage() {
   const { user, refreshProviders } = useApp()
   const [sessionsVersion, setSessionsVersion] = useState(0)
@@ -17,8 +18,9 @@ export default function SettingsPage() {
   return (
     <div className="flex w-full max-w-3xl flex-col gap-3">
       <div className="mb-3"><PageHeader title="Configurações" icon="settings" subtitle="Personalize o seu Second Brain." /></div>
+      <FoldSection icon="volume" title="Meu assistente SB" text="A voz que lê as respostas"><VoiceChoicePanel /></FoldSection>
       <FoldSection icon="user" title="Perfil e conta" text="Seus dados e sua senha"><ProfilePanel onPasswordChanged={() => setSessionsVersion((v) => v + 1)} /></FoldSection>
-      {admin && <FoldSection icon="chip" title="Inteligência artificial" text="Provedores, modelos e chaves de API"><AiSettingsPanel onSaved={refreshProviders} /></FoldSection>}
+      {admin && <FoldSection icon="chip" title="Inteligência artificial" text="Provedores, modelos e chaves de API"><div className="flex flex-col gap-7"><AiSettingsPanel onSaved={refreshProviders} /><div className="border-t border-line pt-5"><CloudVoicePanel /></div></div></FoldSection>}
       {admin && <FoldSection icon="memory" title="Memória e busca" text="Indexação dos conhecimentos"><EmbeddingIndexPanel /></FoldSection>}
       <FoldSection icon="shield" title="Privacidade e segurança" text="Sessões abertas e cópia dos seus dados">
         <div className="flex flex-col gap-7">

@@ -963,3 +963,11 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 - **NÃO VERIFICADO:** no celular, só depois de publicar.
 
 - **Verificado pelo dono (2026-12-17):** no app Android, o login continua ao reabrir, a seta voltar sai do seletor de arquivos, e o atalho "Falar com o SB" (segurar o ícone) abre o app já escutando.
+
+## Proxy do YouTube (Webshare) no painel do admin
+
+- **Pedido do dono:** cadastrar usuário e senha do Webshare pelo painel, sem editar o `.env` do servidor.
+- **Achado antes:** a versão antiga (Python, antes de `0bae97a`) gravava usuário e senha do proxy no log de erro do PM2. Os 6 registros foram apagados do log em 2026-12-18; nenhum log do app contém mais a senha. **Recomendado ao dono: trocar a senha no Webshare.** A importação atual funcionou em produção pelo proxy (166 trechos); sem proxy, o YouTube bloqueia.
+- **Como ficou:** `src/lib/youtubeProxy.ts` guarda usuário e senha juntos, cifrados (`secretBox`), em `sb_settings` (`youtube.proxy`). A importação usa o login do painel; sem ele, `WEBSHARE_USER`/`WEBSHARE_PASS` do `.env`. Rota `/api/admin/youtube-proxy` (GET/PUT/POST testar, só admin). O painel (Configurações → Inteligência artificial) mostra a origem (admin ou `.env`) e só os 4 últimos caracteres do usuário; a senha nunca volta. O "-rotate" colado no usuário é retirado. O teste busca a legenda de um vídeo público e explica senha recusada (407) e bloqueio.
+- **Testes:** `api-admin-youtube-proxy.test.ts` (8) e `youtube-proxy.spec.ts` (desktop e mobile). Vitest 575 + 3 falhas esperadas; Playwright 109 passaram, 5 pulados. Erro 407 real do Webshare conferido com login falso.
+- **NÃO VERIFICADO:** o botão "Testar" com o login real, em produção.

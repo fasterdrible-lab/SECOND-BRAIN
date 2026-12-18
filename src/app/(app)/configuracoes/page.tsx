@@ -8,6 +8,7 @@ import { AiSettingsPanel, EmbeddingIndexPanel } from '../../components/settings/
 import { FoldSection, Section } from '../../components/settings/Section'
 import { UsersPanel } from '../../components/settings/Users'
 import { CloudVoicePanel, VoiceChoicePanel } from '../../components/settings/Voice'
+import { YoutubeProxyPanel } from '../../components/settings/YoutubeProxy'
 import { PageHeader } from '../../components/ui'
 
 // "Meu assistente SB" (mockup 11) tem por enquanto só a voz; idioma e ativação por voz ainda não existem.
@@ -20,7 +21,7 @@ export default function SettingsPage() {
       <div className="mb-3"><PageHeader title="Configurações" icon="settings" subtitle="Personalize o seu Second Brain." /></div>
       <FoldSection icon="volume" title="Meu assistente SB" text="A voz que lê as respostas"><VoiceChoicePanel /></FoldSection>
       <FoldSection icon="user" title="Perfil e conta" text="Seus dados e sua senha"><ProfilePanel onPasswordChanged={() => setSessionsVersion((v) => v + 1)} /></FoldSection>
-      {admin && <FoldSection icon="chip" title="Inteligência artificial" text="Provedores, modelos e chaves de API"><div className="flex flex-col gap-7"><AiSettingsPanel onSaved={refreshProviders} /><div className="border-t border-line pt-5"><CloudVoicePanel /></div></div></FoldSection>}
+      {admin && <FoldSection icon="chip" title="Inteligência artificial" text="Provedores, modelos e chaves de API"><div className="flex flex-col gap-7"><AiSettingsPanel onSaved={refreshProviders} /><div className="border-t border-line pt-5"><CloudVoicePanel /></div><div className="border-t border-line pt-5"><YoutubeProxyPanel /></div></div></FoldSection>}
       {admin && <FoldSection icon="memory" title="Memória e busca" text="Indexação dos conhecimentos"><EmbeddingIndexPanel /></FoldSection>}
       <FoldSection icon="shield" title="Privacidade e segurança" text="Sessões abertas e cópia dos seus dados">
         <div className="flex flex-col gap-7">

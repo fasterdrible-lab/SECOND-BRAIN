@@ -10,6 +10,7 @@ import { embedTextsOrEmpty } from '@/lib/embeddings'
 import { saveFragments } from '@/lib/knowledge'
 import { generateTopics } from '@/lib/tagger'
 import { fetchYoutubeTranscript, TranscriptError, type TranscriptSegment } from '@/lib/youtubeTranscript'
+import { getYoutubeProxy } from '@/lib/youtubeProxy'
 import type { Fragment } from '@/types/knowledge'
 
 export const runtime = 'nodejs'
@@ -53,10 +54,9 @@ export async function POST(req: NextRequest) {
     const quota = await consumeQuota(userId, 'import', requestUserRole(req))
     if (!quota.ok) return quotaExceededResponse('import', quota.limit)
 
-    const wsUser = process.env.WEBSHARE_USER
-    const wsPass = process.env.WEBSHARE_PASS
     // Without a proxy, YouTube blocks most cloud/datacenter IPs; a direct request only works locally.
-    const proxy = wsUser && wsPass ? { user: wsUser, pass: wsPass } : undefined
+    // Login do painel do admin; sem ele, WEBSHARE_USER/WEBSHARE_PASS do .env.
+    const proxy = await getYoutubeProxy()
 
     let segments: TranscriptSegment[]
     try {

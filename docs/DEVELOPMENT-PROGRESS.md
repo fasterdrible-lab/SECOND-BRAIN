@@ -1070,3 +1070,4 @@ Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúnci
   - Vitest 628 + 3 falhas esperadas; Playwright 137 passaram, 5 pulados.
 - **NÃO VERIFICADO:** com a IA real em produção (depende de publicar).
 - **Publicado em 2026-12-18** (`42b4970`, backup anterior em `/root/sb-releases/20261218-192147`). A tabela `sb_answer_meta` é criada sozinha na primeira pergunta.
+- **Verificado pelo dono (2026-12-18):** fontes, avaliação 👍 / 👎 e compartilhar testados em produção com a IA real.

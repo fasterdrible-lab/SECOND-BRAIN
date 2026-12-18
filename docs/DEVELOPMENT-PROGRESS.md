@@ -1045,3 +1045,4 @@ Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúnci
   - `memory-states.spec.ts` (desktop e mobile): marcar, filtrar, recarregar, só favoritos, tirar estado, apagar;
   - `ask.spec.ts` passou a apagar pelo menu ⋮.
   - Vitest 627 + 3 falhas esperadas; Playwright 133 passaram, 5 pulados.
+- **Publicado em 2026-12-18** (`c9aed5a`, backup anterior em `/root/sb-releases/20261218-182309`). A tabela `sb_fragment_meta` é criada sozinha no primeiro acesso à Memória.

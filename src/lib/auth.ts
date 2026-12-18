@@ -251,6 +251,10 @@ export async function deleteUser(id: string): Promise<void> {
     if (onboardingTables.length > 0) {
       await conn.execute('DELETE FROM sb_onboarding WHERE user_id = ?', [id])
     }
+    const [metaTables] = await conn.query<mysql.RowDataPacket[]>('SHOW TABLES LIKE ?', ['sb_fragment_meta'])
+    if (metaTables.length > 0) {
+      await conn.execute('DELETE FROM sb_fragment_meta WHERE user_id = ?', [id])
+    }
     const [resetTables] = await conn.query<mysql.RowDataPacket[]>('SHOW TABLES LIKE ?', ['sb_password_resets'])
     if (resetTables.length > 0) {
       await conn.execute('DELETE FROM sb_password_resets WHERE user_id = ?', [id])

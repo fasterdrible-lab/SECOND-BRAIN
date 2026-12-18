@@ -2,6 +2,7 @@ import mysql from 'mysql2/promise'
 import type { Fragment, KnowledgeBase } from '@/types/knowledge'
 import { db } from './db'
 import { LEGACY_EMBEDDING_MODEL } from './embeddings'
+import { deleteFragmentMeta } from './fragmentMeta'
 import { enforceFragmentLimit } from './planLimits'
 
 // Adds user_id column if it doesn't exist yet (idempotent migration)
@@ -186,6 +187,7 @@ export async function clearKnowledge(userId: string): Promise<void> {
     [userId]
   )
   await db().execute('DELETE FROM sb_fragments WHERE user_id = ?', [userId])
+  await deleteFragmentMeta(userId)
 }
 
 /** Apaga só se o fragmento for do usuário. Devolve false se não existe ou é de outro. */
@@ -196,6 +198,7 @@ export async function deleteFragment(id: string, userId: string): Promise<boolea
     [id, userId]
   )
   const [res] = await db().execute<mysql.ResultSetHeader>('DELETE FROM sb_fragments WHERE id = ? AND user_id = ?', [id, userId])
+  if (res.affectedRows > 0) await deleteFragmentMeta(userId, id)
   return res.affectedRows > 0
 }
 

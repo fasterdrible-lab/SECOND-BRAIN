@@ -49,13 +49,15 @@ const PATHS = {
   review: 'M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18ZM12 16.500a4.500 4.500 0 1 1 0-9 4.500 4.500 0 0 1 0 9ZM12 12.500v-.010M19 5l-5.500 5.500',
   checkCircle: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8.300 12.300l2.500 2.500 4.900-5',
   idea: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.600.500 1 1.200 1 2.100h5c0-.900.400-1.600 1-2.100A6 6 0 0 0 12 3Z',
+  star: 'M12 3.500l2.600 5.300 5.900.900-4.250 4.100 1 5.800L12 16.850 6.750 19.600l1-5.800L3.500 9.700l5.900-.900L12 3.500Z',
+  filter: 'M4 6h16M7 12h10M10 18h4',
 } as const
 
 export type IconName = keyof typeof PATHS
 
-export function Icon({ name, size = 20, className }: { name: IconName; size?: number; className?: string }) {
+export function Icon({ name, size = 20, className, filled }: { name: IconName; size?: number; className?: string; filled?: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={name === 'more' ? 3 : 1.7}
+    <svg width={size} height={size} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={name === 'more' ? 3 : 1.7}
       strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"
       className={`shrink-0 ${name === 'spinner' ? 'sb-spin' : ''} ${className ?? ''}`}>
       <path d={PATHS[name]} />

@@ -3,6 +3,7 @@ import { readKnowledgeLight, clearKnowledge } from '@/lib/knowledge'
 import { requestUserId, unauthenticated } from '@/lib/requestUser'
 import { logError } from '@/lib/safeLog'
 import { checkFragmentRoom } from '@/lib/planLimits'
+import { readFragmentMeta } from '@/lib/fragmentMeta'
 
 export const runtime = 'nodejs'
 
@@ -10,8 +11,8 @@ export async function GET(req: NextRequest) {
   const userId = requestUserId(req)
   if (!userId) return unauthenticated()
   try {
-    const [kb, room] = await Promise.all([readKnowledgeLight(userId), checkFragmentRoom(userId, 0)])
-    const fragments = kb.fragments
+    const [kb, room, meta] = await Promise.all([readKnowledgeLight(userId), checkFragmentRoom(userId, 0), readFragmentMeta(userId)])
+    const fragments = kb.fragments.map((f) => ({ ...f, state: meta.get(f.id)?.state ?? null, favorite: meta.get(f.id)?.favorite ?? false }))
     return NextResponse.json({
       fragments,
       total: fragments.length,

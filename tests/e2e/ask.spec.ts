@@ -132,7 +132,8 @@ test.describe('tela Perguntar', () => {
     await expect(page.getByText('anexo-perguntar.txt', { exact: true })).toBeVisible()
     // Limpa o que este teste criou, pela própria tela.
     await page.getByLabel('Buscar na memória').fill('anexo-perguntar')
-    await page.getByRole('button', { name: 'Apagar fragmento' }).click()
+    await page.getByRole('button', { name: 'Opções: anexo-perguntar.txt' }).click()
+    await page.getByRole('menuitem', { name: 'Apagar' }).click()
     await page.getByRole('dialog').getByRole('button', { name: 'Apagar' }).click()
     await expect(page.getByText('Nada encontrado')).toBeVisible()
   })

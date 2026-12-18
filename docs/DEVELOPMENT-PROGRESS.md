@@ -1027,3 +1027,21 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 ## Verificações do dono (2026-12-18)
 
 Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúncia do "SB" no site; microfone no app Android; resumo do Diário e perguntas da Revisão com a IA real; tela de primeiro acesso numa conta vazia.
+
+## Memória: estados, favoritos e filtros
+
+- **Tela** (mockups `desktop_06_memoria` / `mobile_10_memoria`):
+  - botões de estado: Todos, Estudado, Testado, Validado, Hipótese, Pendente;
+  - botão de filtros: "Só favoritos" e tipo (texto, arquivo, link, áudio), com contador de filtros ativos;
+  - estrela de favorito em cada conhecimento;
+  - menu ⋮ com o estado, "Tirar estado" e "Apagar" (a lixeira solta virou item do menu).
+- **Estado inicial:** conhecimento novo começa **sem estado**. Nada é marcado sozinho; a pessoa marca quando quiser.
+- **Banco:** tabela nova `sb_fragment_meta` (`src/lib/fragmentMeta.ts`, também em `db/schema/004_fragment_meta.sql`). `sb_fragments` não muda.
+  - Só grava em fragmento da própria pessoa.
+  - Apagar o fragmento, limpar a memória ou excluir a conta apaga a marcação junto.
+- **API:** `GET /api/fragments` devolve `state` e `favorite`. `PATCH /api/fragments/[id]` recebe `{state?, favorite?}`; um campo não apaga o outro. Fragmento de outra pessoa ou inexistente → 404.
+- **Testes:**
+  - `api-fragment-meta.test.ts` (6);
+  - `memory-states.spec.ts` (desktop e mobile): marcar, filtrar, recarregar, só favoritos, tirar estado, apagar;
+  - `ask.spec.ts` passou a apagar pelo menu ⋮.
+  - Vitest 627 + 3 falhas esperadas; Playwright 133 passaram, 5 pulados.

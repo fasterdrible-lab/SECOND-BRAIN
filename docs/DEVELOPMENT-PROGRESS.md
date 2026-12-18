@@ -961,3 +961,5 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 - **Correção:** cookie de sessão `SameSite=Lax` (`src/lib/sessions.ts`). A proteção CSRF continua no Proxy, que recusa (403) POST/PUT/PATCH/DELETE em `/api` de outra origem; os GET da API não alteram dados.
 - **Testes:** `rate-limits.test.ts` e `security.spec.ts` agora exigem `Lax`. Vitest 567 + 3 falhas esperadas; Playwright 104 passaram, 5 pulados, 1 instável (`voice.spec.ts:280`, mobile) que passou 6/6 ao repetir.
 - **NÃO VERIFICADO:** no celular, só depois de publicar.
+
+- **Verificado pelo dono (2026-12-17):** no app Android, o login continua ao reabrir, a seta voltar sai do seletor de arquivos, e o atalho "Falar com o SB" (segurar o ícone) abre o app já escutando.

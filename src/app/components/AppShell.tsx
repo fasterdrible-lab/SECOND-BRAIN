@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { useState, useSyncExternalStore } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { api } from './api'
 import { AppProvider, logout, useApp } from './AppContext'
 import { Emblem, Wordmark } from './Brand'
 import { Icon, type IconName } from './icons'
@@ -37,6 +38,13 @@ function Frame({ children }: { children: React.ReactNode }) {
   const path = usePathname()
   const [collapsed, toggle] = useCollapsed()
   const [more, setMore] = useState(false)
+  const router = useRouter()
+  // Primeiro acesso: conta nova, sem nada guardado, vai uma vez para /bem-vindo. Se a consulta falhar,
+  // a pessoa só não vê as boas-vindas; o app segue normal. O atalho de voz (?voz=1) não é interrompido.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('voz')) return
+    api<{ show: boolean }>('/api/onboarding').then((d) => { if (d.show) router.replace('/bem-vindo') }).catch(() => {})
+  }, [router])
   const current = (href: string) => path === href ? 'page' as const : undefined
 
   return (

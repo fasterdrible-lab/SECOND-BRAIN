@@ -87,6 +87,7 @@ try {
   await conn.query("DELETE FROM sb_conversations WHERE id LIKE 'syn-%'")
   await conn.query("DELETE FROM sb_fragments WHERE id LIKE 'syn-%'")
   await conn.query("DELETE FROM sb_users WHERE id LIKE 'syn-%'")
+  await conn.query("DELETE FROM sb_onboarding WHERE user_id LIKE 'syn-%'")
 
   for (const u of users) {
     await conn.execute(
@@ -107,6 +108,8 @@ try {
       [c.id, c.q, c.a, c.owner],
     )
   }
+  // Os usuários sintéticos já passaram pelo primeiro acesso; o teste dele usa uma conta nova.
+  for (const u of users) await conn.execute('INSERT INTO sb_onboarding (user_id) VALUES (?)', [u.id])
   await conn.commit()
   console.log(`OK: ${users.length} usuários, ${fragments.length} fragmentos, ${conversations.length} conversas sintéticos em ${cfg.database}`)
   console.log(`Senha de todos os usuários sintéticos: ${SEED_PASSWORD}`)

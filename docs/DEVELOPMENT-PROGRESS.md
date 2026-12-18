@@ -990,3 +990,10 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 - **Menu:** Revisão no menu lateral e em "Mais" no celular.
 - **Testes:** `review.test.ts` (6), `api-review.test.ts` (7, IA simulada) e `review.spec.ts` (desktop e mobile). Vitest 598 + 3 falhas esperadas; Playwright 116 passaram, 5 pulados, 1 instável (`voice.spec.ts:155`) que passou 6/6 ao repetir.
 - **NÃO VERIFICADO:** perguntas com a IA real (só depois de publicar).
+
+## Primeiro acesso (item 8, parte 3)
+
+- **Tela** `/bem-vindo` (mockup `desktop_12_primeiro_acesso`): boas-vindas e 3 passos: (1) voz do SB (mesma escolha de Configurações), (2) as formas de ensinar (informativo), (3) guardar o primeiro conhecimento ali mesmo. **Pular configuração** em todos os passos. "Defina seus interesses" ficou de fora, por decisão do dono: não teria uso.
+- **Quando aparece** (`src/lib/onboarding.ts`, tabela `sb_onboarding`, também em `db/schema/002_onboarding.sql`): só para conta sem nada na memória e que ainda não concluiu nem pulou. Contas que já usam o app não veem. Concluir ou pular grava e a tela não volta. O atalho de voz (`?voz=1`) não é interrompido. Excluir a conta apaga o registro.
+- **Testes:** `api-onboarding.test.ts` (5) e `onboarding.spec.ts` (conta nova aprovada pelo admin, desktop e mobile). Vitest 603 + 3 falhas esperadas; Playwright 121 passaram, 5 pulados; 2 testes de tempo instáveis (`ask.spec.ts:28`, `voice.spec.ts:63`) que passaram ao repetir (11 de 12 e depois 5 de 5).
+- **Observação:** o mockup de login mostra "SB / Éss Bí" sob o emblema; a tela segue o mockup. A pronúncia decidida depois é "Ess bi" (inglês). Mudar o texto depende do dono.

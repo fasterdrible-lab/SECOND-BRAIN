@@ -980,3 +980,13 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 - **Menu:** Diário entra no menu lateral e na barra do celular (Início, Aprender, Memória, Diário, Mais), como no mockup; Histórico foi para "Mais" no celular.
 - **Testes:** `diary.test.ts` (5), `api-diary-summary.test.ts` (5, IA simulada) e `diary.spec.ts` (desktop e mobile, resumo simulado). Vitest 585 + 3 falhas esperadas; Playwright 113 passaram, 5 pulados.
 - **NÃO VERIFICADO:** resumo com a IA real (só depois de publicar).
+
+## Revisão de Conhecimentos (item 8, parte 2)
+
+- **Tela** `/revisao` (mockups `desktop_10_revisao` e `mobile_14_revisao`): cada tema da memória é um assunto. Abas Para revisar / Em estudo / Revisados; cartão "Revisão personalizada" com **Revisar agora** (o tema vencido há mais tempo); **Revisar** em cada tema.
+- **Sessão:** a IA escolhida cria 3 perguntas e respostas só com os trechos da pessoa sobre o tema (`POST /api/review/questions`, até 6 mil caracteres, conta na cota de perguntas, nada guardado). A pessoa pensa, toca em **Mostrar resposta** e, no fim, marca **Lembrei** ou **Não lembrei**.
+- **Agenda** (`src/lib/review.ts`, tabela `sb_reviews`, também em `db/schema/001_reviews.sql`): "lembrei" leva a 1, 3, 7, 14 e 30 dias; "não lembrei" volta para 1 dia. Nunca revisado ou vencido = para revisar; lembrou duas vezes seguidas = revisado; senão, em estudo. Tema que saiu da memória some da lista. Excluir a conta apaga as revisões.
+- **Fora do mockup:** "Agendar revisões" (precisa de notificações, que ainda não existem).
+- **Menu:** Revisão no menu lateral e em "Mais" no celular.
+- **Testes:** `review.test.ts` (6), `api-review.test.ts` (7, IA simulada) e `review.spec.ts` (desktop e mobile). Vitest 598 + 3 falhas esperadas; Playwright 116 passaram, 5 pulados, 1 instável (`voice.spec.ts:155`) que passou 6/6 ao repetir.
+- **NÃO VERIFICADO:** perguntas com a IA real (só depois de publicar).

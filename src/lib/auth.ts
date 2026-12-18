@@ -243,6 +243,11 @@ export async function deleteUser(id: string): Promise<void> {
       await conn.execute('DELETE FROM sb_usage_daily WHERE user_id = ?', [id])
     }
 
+    const [reviewTables] = await conn.query<mysql.RowDataPacket[]>('SHOW TABLES LIKE ?', ['sb_reviews'])
+    if (reviewTables.length > 0) {
+      await conn.execute('DELETE FROM sb_reviews WHERE user_id = ?', [id])
+    }
+
     await conn.execute('DELETE FROM sb_users WHERE id = ?', [id])
     await conn.commit()
   } catch (err) {

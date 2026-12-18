@@ -1007,3 +1007,5 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 - **Testes:** `api-recover.test.ts` (10, Resend simulado; os envios em segundo plano são esperados dentro de cada teste para nenhum escapar para o Resend real) e `recover.spec.ts` (desktop e mobile). Vitest 613 + 3 falhas esperadas; Playwright 129 passaram, 5 pulados.
 - **Durante o desenvolvimento:** uma versão do teste deixou um envio escapar para o Resend real com chave sintética (recusado com 401; nenhum dado pessoal). Corrigido.
 - **NÃO VERIFICADO:** envio real (depende do domínio verificado no Resend e da chave cadastrada pelo dono).
+
+- **Verificado pelo dono (2026-12-18):** chave do Resend cadastrada no painel, e-mail de teste recebido e recuperação de senha testada de ponta a ponta em produção.

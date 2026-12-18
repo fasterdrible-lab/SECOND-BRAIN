@@ -1022,3 +1022,4 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
   - `google-login.spec.ts` (desktop e mobile): botão só aparece configurado, motivo explicado, desligar. Não segue para o Google real.
   - Vitest 621 + 3 falhas esperadas; Playwright 131 passaram, 5 pulados.
 - **NÃO VERIFICADO:** login com o Google real (depende do cliente OAuth criado pelo dono no Google Cloud).
+- **Publicado em 2026-12-18** (`cb62813`, backup anterior em `/root/sb-releases/20261218-133626`). **Verificado pelo dono (2026-12-18):** cliente OAuth criado no Google Cloud e cadastrado no painel; entrar com a conta Google testado em produção.

@@ -1023,3 +1023,7 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
   - Vitest 621 + 3 falhas esperadas; Playwright 131 passaram, 5 pulados.
 - **NÃO VERIFICADO:** login com o Google real (depende do cliente OAuth criado pelo dono no Google Cloud).
 - **Publicado em 2026-12-18** (`cb62813`, backup anterior em `/root/sb-releases/20261218-133626`). **Verificado pelo dono (2026-12-18):** cliente OAuth criado no Google Cloud e cadastrado no painel; entrar com a conta Google testado em produção.
+
+## Verificações do dono (2026-12-18)
+
+Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúncia do "SB" no site; microfone no app Android; resumo do Diário e perguntas da Revisão com a IA real; tela de primeiro acesso numa conta vazia.

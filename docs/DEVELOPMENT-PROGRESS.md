@@ -1071,3 +1071,14 @@ Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúnci
 - **NÃO VERIFICADO:** com a IA real em produção (depende de publicar).
 - **Publicado em 2026-12-18** (`42b4970`, backup anterior em `/root/sb-releases/20261218-192147`). A tabela `sb_answer_meta` é criada sozinha na primeira pergunta.
 - **Verificado pelo dono (2026-12-18):** fontes, avaliação 👍 / 👎 e compartilhar testados em produção com a IA real.
+
+## Divisão de textos longos: palavras cortadas
+
+- **Defeito visto pelo dono (2026-12-18):** na Memória, conhecimento começando em "ogador adversário…" (faltava o "J").
+- **Causa** (`src/lib/chunker.ts`): textos longos viram pedaços de até 1500 caracteres. Cada pedaço repetia os últimos 200 do anterior, contados no número exato, e começava no meio de uma palavra. Sem ponto final por perto, o fim do pedaço também podia cortar uma palavra.
+- **Correção:**
+  - o fim corta em parágrafo, depois em fim de frase, depois entre palavras;
+  - a repetição começa no primeiro início de frase dos últimos 200 caracteres ou, se não houver, no primeiro início de palavra;
+  - de quebra, corrigido o B10 (pedaço com 1501 caracteres).
+- **Testes:** `chunker.test.ts` (+5, e o B10 passou de falha esperada a teste normal). Com o código antigo, 4 dos novos falham. Vitest 634 + 2 falhas esperadas.
+- **Produção (leitura, 2026-12-18):** 42 de 76 fragmentos começam no meio de uma palavra (3 contas). Esses dados **não** foram alterados.

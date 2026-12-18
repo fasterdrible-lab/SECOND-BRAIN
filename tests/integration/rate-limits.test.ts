@@ -225,7 +225,7 @@ describe('CSRF (no proxy)', () => {
 })
 
 describe('cookie de sessão seguro', () => {
-  it('em produção: httpOnly, Secure, SameSite=Strict, path /', async () => {
+  it('em produção: httpOnly, Secure, SameSite=Lax, path /', async () => {
     vi.stubEnv('NODE_ENV', 'production')
     const res = await tentarLogin(USERS.bob.email, SEED_PASSWORD, '198.51.100.90')
     expect(res.status).toBe(200)
@@ -233,7 +233,7 @@ describe('cookie de sessão seguro', () => {
     expect(set).toMatch(/sb_session=/)
     expect(set).toMatch(/HttpOnly/i)
     expect(set).toMatch(/Secure/i)
-    expect(set).toMatch(/SameSite=Strict/i)
+    expect(set).toMatch(/SameSite=Lax/i)
     expect(set).toMatch(/Path=\//i)
   })
 })

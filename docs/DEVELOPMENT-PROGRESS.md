@@ -953,3 +953,11 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 | Status | Publicado em 2026-12-17 (`185b581`) com autorização. Versão anterior: `C:/Program Files/Git/root/sb-releases/20261217-133618` |
 | NÃO VERIFICADO | Reconhecimento real do Chrome dentro do app Android |
 
+
+## App Android: login que "sumia" — cookie `SameSite=Lax`
+
+- **Sintoma:** no app, o dono era mandado ao login a cada abertura. No banco, 8 sessões Android válidas (nenhuma revogada ou vencida) em pouco mais de um dia: o login não era apagado, só não era enviado.
+- **Causa:** o app abre o site por um intent do Android, e o Chrome trata essa navegação como vinda de outro site. Com `SameSite=Strict`, o cookie de sessão não ia na primeira requisição e o Proxy mandava para `/login`.
+- **Correção:** cookie de sessão `SameSite=Lax` (`src/lib/sessions.ts`). A proteção CSRF continua no Proxy, que recusa (403) POST/PUT/PATCH/DELETE em `/api` de outra origem; os GET da API não alteram dados.
+- **Testes:** `rate-limits.test.ts` e `security.spec.ts` agora exigem `Lax`. Vitest 567 + 3 falhas esperadas; Playwright 104 passaram, 5 pulados, 1 instável (`voice.spec.ts:280`, mobile) que passou 6/6 ao repetir.
+- **NÃO VERIFICADO:** no celular, só depois de publicar.

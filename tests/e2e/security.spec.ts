@@ -50,7 +50,7 @@ test.describe('segurança', () => {
     const cookie = (await context.cookies()).find((c) => c.name === 'sb_session')
     expect(cookie?.httpOnly).toBe(true)
     expect(cookie?.secure).toBe(true)
-    expect(cookie?.sameSite).toBe('Strict')
+    expect(cookie?.sameSite, 'Lax: o app Android abre o site por intent, que conta como outro site; Strict descartava o login').toBe('Lax')
     expect(await page.evaluate(() => document.cookie)).not.toContain('sb_session')
 
     for (const aba of ['Perguntar', 'Histórico', 'Memória', 'Grafo', 'Configurações', 'Aprender'] as const) {

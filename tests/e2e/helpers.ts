@@ -17,8 +17,8 @@ export async function entrar(page: Page, email: string) {
   await expect(page).toHaveURL(/\/$/)
 }
 
-export type Modulo = 'Perguntar' | 'Aprender' | 'Memória' | 'Grafo' | 'Histórico' | 'Configurações'
-const ROTA: Record<Modulo, string> = { Perguntar: '/', Aprender: '/aprender', Memória: '/memoria', Grafo: '/grafo', Histórico: '/historico', Configurações: '/configuracoes' }
+export type Modulo = 'Perguntar' | 'Aprender' | 'Memória' | 'Grafo' | 'Histórico' | 'Diário' | 'Configurações'
+const ROTA: Record<Modulo, string> = { Perguntar: '/', Aprender: '/aprender', Memória: '/memoria', Grafo: '/grafo', Histórico: '/historico', Diário: '/diario', Configurações: '/configuracoes' }
 
 /** Navega tocando no menu visível: lateral no computador; barra inferior (e "Mais") no celular. */
 export async function irPara(page: Page, modulo: Modulo) {

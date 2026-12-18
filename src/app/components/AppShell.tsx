@@ -8,13 +8,14 @@ import { Emblem, Wordmark } from './Brand'
 import { Icon, type IconName } from './icons'
 import { FeedbackProvider, Menu, Modal, Tooltip } from './ui'
 
-// Só entram módulos que funcionam. Diário e Revisão aparecem aqui quando as tarefas deles ficarem prontas.
+// Só entram módulos que funcionam. Revisão aparece aqui quando a tarefa dela ficar pronta.
 const MODULES: { href: string; label: string; icon: IconName; mobile?: boolean }[] = [
   { href: '/', label: 'Perguntar', icon: 'ask', mobile: true },
   { href: '/aprender', label: 'Aprender', icon: 'learn', mobile: true },
   { href: '/memoria', label: 'Memória', icon: 'memory', mobile: true },
   { href: '/grafo', label: 'Grafo', icon: 'graph' },
-  { href: '/historico', label: 'Histórico', icon: 'history', mobile: true },
+  { href: '/historico', label: 'Histórico', icon: 'history' },
+  { href: '/diario', label: 'Diário', icon: 'diary', mobile: true },
   { href: '/configuracoes', label: 'Configurações', icon: 'settings' },
 ]
 

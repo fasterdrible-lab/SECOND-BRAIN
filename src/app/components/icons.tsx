@@ -45,6 +45,8 @@ const PATHS = {
   volume: 'M11 5 6 9H3v6h3l5 4V5ZM15.500 8.500a5 5 0 0 1 0 7M18.500 5.500a9 9 0 0 1 0 13',
   fit: 'M12 8v8M8 12h8M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z',
   spinner: 'M12 3a9 9 0 1 0 9 9',
+  diary: 'M9 4h6v2.500H9zM9 5H6v16h12V5h-3M9 11h6M9 15h4',
+  idea: 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.600.500 1 1.200 1 2.100h5c0-.900.400-1.600 1-2.100A6 6 0 0 0 12 3Z',
 } as const
 
 export type IconName = keyof typeof PATHS

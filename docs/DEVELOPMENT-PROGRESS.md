@@ -971,3 +971,12 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 - **Como ficou:** `src/lib/youtubeProxy.ts` guarda usuário e senha juntos, cifrados (`secretBox`), em `sb_settings` (`youtube.proxy`). A importação usa o login do painel; sem ele, `WEBSHARE_USER`/`WEBSHARE_PASS` do `.env`. Rota `/api/admin/youtube-proxy` (GET/PUT/POST testar, só admin). O painel (Configurações → Inteligência artificial) mostra a origem (admin ou `.env`) e só os 4 últimos caracteres do usuário; a senha nunca volta. O "-rotate" colado no usuário é retirado. O teste busca a legenda de um vídeo público e explica senha recusada (407) e bloqueio.
 - **Testes:** `api-admin-youtube-proxy.test.ts` (8) e `youtube-proxy.spec.ts` (desktop e mobile). Vitest 575 + 3 falhas esperadas; Playwright 109 passaram, 5 pulados. Erro 407 real do Webshare conferido com login falso.
 - **NÃO VERIFICADO:** o botão "Testar" com o login real, em produção.
+
+## Diário de Aprendizado (item 8, parte 1)
+
+- **Tela** `/diario` (mockups `desktop_09_diario` e `mobile_13_diario`): Hoje / Semana (7 dias) / Mês (30 dias), no fuso do aparelho. Contagens reais: novos conhecimentos (uma importação com vários fragmentos conta uma vez), vídeos (links do YouTube), documentos, links, áudios e conexões (pares de temas que apareceram juntos no período, as linhas do Grafo). Principais temas, lista do que foi guardado e **Ver resumo**.
+- **Diferença do mockup:** "ideias" e "experiência" não existem como tipo de conhecimento; no lugar entram links e áudios. Os temas são só rótulos (sem toque), para não haver botão sem função.
+- **Resumo:** `POST /api/diary/summary` lê os fragmentos da pessoa desde o início do período (até 31 dias, no máximo 12 mil caracteres repartidos entre os trechos) e pede o resumo à IA escolhida. Conta na cota de perguntas; nada é guardado. Falha ou resposta vazia viram erro explicado.
+- **Menu:** Diário entra no menu lateral e na barra do celular (Início, Aprender, Memória, Diário, Mais), como no mockup; Histórico foi para "Mais" no celular.
+- **Testes:** `diary.test.ts` (5), `api-diary-summary.test.ts` (5, IA simulada) e `diary.spec.ts` (desktop e mobile, resumo simulado). Vitest 585 + 3 falhas esperadas; Playwright 113 passaram, 5 pulados.
+- **NÃO VERIFICADO:** resumo com a IA real (só depois de publicar).

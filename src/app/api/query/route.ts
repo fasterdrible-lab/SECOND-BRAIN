@@ -1,12 +1,12 @@
 import { NextRequest } from 'next/server'
 import { requestUserId, requestUserRole, unauthenticated } from '@/lib/requestUser'
 import { NextResponse } from 'next/server'
-import { after } from 'next/server'
-import { streamText } from 'ai'
+import { createDataStreamResponse, streamText } from 'ai'
 import { embedTextOrNull, getEmbeddingConfig } from '@/lib/embeddings'
 import { rankRelevantFragments } from '@/lib/search'
 import { readKnowledge } from '@/lib/knowledge'
 import { saveConversation } from '@/lib/history'
+import { saveAnswerSources, toSource } from '@/lib/answerMeta'
 import { resolveChatProvider } from '@/lib/aiProviders'
 import { getAiEnv } from '@/lib/aiSettings'
 import { withoutCallingName } from '@/lib/assistantName'
@@ -102,6 +102,10 @@ async function answer(req: NextRequest) {
     )
     .join('\n\n---\n\n')
 
+  // Número da conversa e trechos usados vão ao navegador antes do texto ("Ver fontes", 👍 / 👎).
+  const conversationId = crypto.randomUUID()
+  const sources = relevant.map(toSource)
+
   const result = streamText({
     model: chatProvider.model,
     // Sem resposta do provedor, desiste antes do limite da rota (maxDuration 60 s).
@@ -122,16 +126,24 @@ Responda em português, de forma clara e organizada. Use markdown para estrutura
         content: `Pergunta: ${question}\n\nFragmentos relevantes da base de conhecimento:\n\n${context}`,
       },
     ],
-    onFinish: ({ text }) => {
-      after(saveConversation(question, text, userId).catch(() => {}))
+    // Grava antes de o stream fechar: quando a resposta termina na tela, já dá para avaliar.
+    onFinish: async ({ text }) => {
+      try {
+        await saveConversation(question, text, userId, conversationId)
+        await saveAnswerSources(conversationId, userId, sources)
+      } catch (err) { logError('api/query', err, 'falha ao gravar a conversa:') }
     },
     onError: ({ error }) => {
       logError('api/query', error, 'streamText:')
     },
   })
 
-  return result.toDataStreamResponse({
-    getErrorMessage: (error) => {
+  return createDataStreamResponse({
+    execute: (stream) => {
+      stream.writeMessageAnnotation({ conversationId, sources })
+      result.mergeIntoDataStream(stream)
+    },
+    onError: (error) => {
       logError('api/query', error, 'stream:')
       return `Falha ao gerar resposta com ${chatProvider.label}. Tente trocar de API.`
     },

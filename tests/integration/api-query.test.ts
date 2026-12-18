@@ -63,6 +63,43 @@ describe('POST /api/query (IA simulada)', () => {
     })
   })
 
+  it('manda o número da conversa e as fontes antes do texto; grava as fontes e a avaliação funciona', async () => {
+    const pergunta = `whisper reconhecimento de voz ${Date.now()}`
+    const body = await (await ask(USERS.alice.id, pergunta)).text()
+    const linha = body.split('\n').find((l) => l.startsWith('8:'))
+    expect(linha).toBeDefined()
+    expect(body.indexOf('8:')).toBeLessThan(body.indexOf('0:'))
+    const [meta] = JSON.parse(linha!.slice(2)) as { conversationId: string; sources: { id: string; source: string; excerpt: string }[] }[]
+    expect(meta.sources.length).toBeGreaterThan(0)
+    expect(meta.sources.every((f) => f.id.startsWith('syn-frag-a'))).toBe(true) // só da Alice
+    expect(meta.sources.every((f) => f.excerpt.length <= 280)).toBe(true)
+    // A conversa já está gravada quando o stream termina (sem esperar), com o mesmo número e as fontes.
+    const { GET: historico } = await import('@/app/api/history/route')
+    const lista = (await (await historico(req('/api/history', { userId: USERS.alice.id }))).json()).conversations as { id: string; question: string; rating: number | null; sources: unknown[] }[]
+    const conversa = lista.find((c) => c.question === pergunta)
+    expect(conversa?.id).toBe(meta.conversationId)
+    expect(conversa?.sources).toEqual(meta.sources)
+    expect(conversa?.rating).toBeNull()
+
+    const { PATCH: avaliar, DELETE: apagar } = await import('@/app/api/history/[id]/route')
+    const ctx = { params: Promise.resolve({ id: meta.conversationId }) }
+    const nota = (rating: unknown, userId: string = USERS.alice.id) => avaliar(req(`/api/history/${meta.conversationId}`, { method: 'PATCH', userId, body: { rating } }), ctx)
+    expect(await (await nota(1)).json()).toMatchObject({ rating: 1 })
+    expect(await (await nota(-1)).json()).toMatchObject({ rating: -1 })
+    expect((await nota(-1, USERS.bob.id)).status).toBe(404) // conversa de outra pessoa
+    for (const ruim of [2, 'sim', undefined]) expect((await nota(ruim)).status).toBe(400)
+    expect(await (await nota(null)).json()).toMatchObject({ rating: null })
+    expect((await avaliar(req('/api/history/nao-existe', { method: 'PATCH', userId: USERS.alice.id, body: { rating: 1 } }), { params: Promise.resolve({ id: 'nao-existe' }) })).status).toBe(404)
+    expect((await avaliar(req(`/api/history/${meta.conversationId}`, { method: 'PATCH', body: { rating: 1 } }), ctx)).status).toBe(401)
+
+    // Apagar a conversa apaga fontes e avaliação junto.
+    await nota(1)
+    expect((await apagar(req(`/api/history/${meta.conversationId}`, { method: 'DELETE', userId: USERS.alice.id }), ctx)).status).toBe(200)
+    const { db } = await import('@/lib/db')
+    const [sobra] = await db().query('SELECT 1 FROM sb_answer_meta WHERE conversation_id = ?', [meta.conversationId])
+    expect(sobra).toHaveLength(0)
+  })
+
   it('o contexto enviado à IA contém fragmentos do usuário e nunca os de outro', async () => {
     // O streamText só chama o modelo quando a resposta é consumida.
     await (await ask(USERS.alice.id, 'whisper reconhecimento de voz')).text()

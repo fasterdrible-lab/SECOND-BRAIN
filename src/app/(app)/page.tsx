@@ -10,6 +10,8 @@ import { Emblem, Mascot, SbAvatar, SbName } from '../components/Brand'
 import { Icon, type IconName } from '../components/icons'
 import { NeuralLines } from '../components/NeuralLines'
 import { Philosophy } from '../components/Philosophy'
+import { api, errorText } from '../components/api'
+import type { AnswerSource } from '../components/types'
 import { Alert, Button, Card, IconButton, Thinking, useFeedback } from '../components/ui'
 import { useSpeech } from '../components/useSpeech'
 import { BROWSER_NOTE, useVoiceCapture } from '../components/useVoiceCapture'
@@ -140,19 +142,88 @@ function Thread({ speech }: { speech: Speech }) {
       {chat.messages.map((m) => m.role === 'user'
         ? <div key={m.id} className="max-w-[85%] self-end"><div className="sb-bubble whitespace-pre-wrap break-words px-4 py-3 text-[15px]">{m.content}</div><Time at={m.createdAt} /></div>
         : <div key={m.id} className="flex max-w-full items-start gap-3 self-start md:max-w-[92%]"><SbAvatar /><div className="min-w-0"><Card className="px-4 py-3.5"><div className="sb-prose"><ReactMarkdown remarkPlugins={[remarkGfm]}>{m.content}</ReactMarkdown></div></Card>
-            <div className="mt-1 flex items-center justify-end gap-2">
-              {speech.supported && !(chat.busy && m === chat.messages.at(-1)) && (
-                <IconButton small tip={false} label={speech.speaking === m.id ? 'Parar de ouvir' : 'Ouvir resposta'} icon={speech.speaking === m.id ? 'stop' : 'volume'}
-                  aria-pressed={speech.speaking === m.id} onClick={() => speech.speaking === m.id ? speech.stop() : speech.speak(m.id, m.content)} />
-              )}
-              <Time at={m.createdAt} inline />
-            </div></div></div>)}
+            <Answer id={m.id} text={m.content} annotations={m.annotations} done={!(chat.busy && m === chat.messages.at(-1))} speech={speech} at={m.createdAt} />
+            </div></div>)}
       {chat.busy && !chat.streaming && <div className="flex items-center gap-3"><SbAvatar /><Thinking label="Buscando na sua memória…" /></div>}
       {chat.stopped && !chat.busy && <p role="status" className="text-sm text-muted">Resposta interrompida.</p>}
       <Failure />
       <div ref={end} className="scroll-mb-40" />
     </div>
   )
+}
+
+const SOURCE_ICON: Record<string, IconName> = { text: 'text', file: 'file', url: 'link', voice: 'audio' }
+type Meta = { conversationId: string; sources: AnswerSource[] }
+const metaOf = (annotations: unknown[] | undefined): Meta | null => {
+  const a = annotations?.find((x): x is Meta => !!x && typeof x === 'object' && 'conversationId' in x)
+  return a && Array.isArray(a.sources) ? a : null
+}
+
+/** Ações da resposta (mockup mobile_06): ouvir, 👍 / 👎, compartilhar e "Ver fontes". */
+function Answer({ id, text, annotations, done, speech, at }: { id: string; text: string; annotations?: unknown[]; done: boolean; speech: Speech; at?: Date }) {
+  const { toast } = useFeedback()
+  const meta = metaOf(annotations)
+  const [rating, setRating] = useState<1 | -1 | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [open, setOpen] = useState(false)
+  if (!done) return null
+
+  const rate = async (r: 1 | -1) => {
+    if (!meta) return
+    const next = rating === r ? null : r
+    setSaving(true)
+    try {
+      const d = await api<{ rating: 1 | -1 | null }>(`/api/history/${encodeURIComponent(meta.conversationId)}`, { method: 'PATCH', json: { rating: next } })
+      setRating(d.rating)
+      if (d.rating) toast('success', d.rating === 1 ? 'Obrigado! Resposta marcada como útil.' : 'Obrigado! Resposta marcada como não útil.')
+    } catch (e) { toast('error', errorText(e)) }
+    setSaving(false)
+  }
+  const share = async () => {
+    if (typeof navigator.share === 'function') {
+      try { await navigator.share({ title: 'Resposta do SB', text }); return }
+      catch (e) { if ((e as Error).name === 'AbortError') return }
+    }
+    try { await navigator.clipboard.writeText(text); toast('success', 'Resposta copiada. É só colar onde quiser.') }
+    catch { toast('error', 'Não foi possível copiar a resposta neste navegador.') }
+  }
+
+  return <>
+    {!!meta?.sources.length && (
+      <div className="mt-2">
+        <Button small icon="file" aria-expanded={open} onClick={() => setOpen((v) => !v)}>{open ? 'Ocultar fontes' : `Ver fontes (${meta.sources.length})`}</Button>
+        {open && (
+          <Card className="mt-2 p-3">
+            <p className="text-xs text-muted">Trechos da sua memória que o SB usou nesta resposta.</p>
+            <ol className="mt-2 flex flex-col gap-2.5" aria-label="Fontes da resposta">
+              {meta.sources.map((s, i) => (
+                <li key={s.id} className="flex gap-2.5 text-sm">
+                  <span className="mt-0.5 text-xs font-semibold text-gold">[{i + 1}]</span>
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 font-semibold"><Icon name={SOURCE_ICON[s.sourceType] ?? 'text'} size={15} className="text-soft" /><span className="break-words">{s.source}</span></p>
+                    <p className="text-xs text-muted">{new Date(s.createdAt).toLocaleDateString('pt-BR')}</p>
+                    <p className="mt-0.5 break-words text-soft">{s.excerpt}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </Card>
+        )}
+      </div>
+    )}
+    <div className="mt-1 flex items-center justify-end gap-1">
+      {speech.supported && (
+        <IconButton small tip={false} label={speech.speaking === id ? 'Parar de ouvir' : 'Ouvir resposta'} icon={speech.speaking === id ? 'stop' : 'volume'}
+          aria-pressed={speech.speaking === id} onClick={() => speech.speaking === id ? speech.stop() : speech.speak(id, text)} />
+      )}
+      {meta && <>
+        <IconButton small tip={false} label="Resposta útil" icon="thumbUp" aria-pressed={rating === 1} disabled={saving} className={rating === 1 ? '!text-gold' : ''} onClick={() => rate(1)} />
+        <IconButton small tip={false} label="Resposta não ajudou" icon="thumbDown" aria-pressed={rating === -1} disabled={saving} className={rating === -1 ? '!text-gold' : ''} onClick={() => rate(-1)} />
+      </>}
+      <IconButton small tip={false} label="Compartilhar resposta" icon="share" onClick={share} />
+      <Time at={at} inline />
+    </div>
+  </>
 }
 
 function Time({ at, inline }: { at?: Date; inline?: boolean }) {

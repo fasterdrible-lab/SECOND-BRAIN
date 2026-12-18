@@ -1,5 +1,6 @@
 import mysql from 'mysql2/promise'
 import { db } from './db'
+import { deleteAnswerMeta } from './answerMeta'
 
 async function ensureTable(): Promise<void> {
   await db().execute(`
@@ -30,12 +31,14 @@ export interface Conversation {
   createdAt: string
 }
 
-export async function saveConversation(question: string, answer: string, userId: string): Promise<void> {
+/** Grava a conversa. `id` vem da rota quando o navegador já recebeu o número (para avaliar a resposta). */
+export async function saveConversation(question: string, answer: string, userId: string, id: string = crypto.randomUUID()): Promise<string> {
   await withTable()
   await db().execute(
     'INSERT INTO sb_conversations (id, question, answer, created_at, user_id) VALUES (?, ?, ?, NOW(), ?)',
-    [crypto.randomUUID(), question, answer, userId]
+    [id, question, answer, userId]
   )
+  return id
 }
 
 export async function readHistory(userId: string, limit = 100): Promise<Conversation[]> {
@@ -56,10 +59,12 @@ export async function readHistory(userId: string, limit = 100): Promise<Conversa
 export async function deleteConversation(id: string, userId: string): Promise<boolean> {
   await withTable()
   const [res] = await db().execute<mysql.ResultSetHeader>('DELETE FROM sb_conversations WHERE id = ? AND user_id = ?', [id, userId])
+  if (res.affectedRows > 0) await deleteAnswerMeta(userId, id)
   return res.affectedRows > 0
 }
 
 export async function clearHistory(userId: string): Promise<void> {
   await withTable()
   await db().execute('DELETE FROM sb_conversations WHERE user_id = ?', [userId])
+  await deleteAnswerMeta(userId)
 }

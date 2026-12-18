@@ -1047,3 +1047,25 @@ Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúnci
   - Vitest 627 + 3 falhas esperadas; Playwright 133 passaram, 5 pulados.
 - **Publicado em 2026-12-18** (`c9aed5a`, backup anterior em `/root/sb-releases/20261218-182309`). A tabela `sb_fragment_meta` é criada sozinha no primeiro acesso à Memória.
 - **Verificado pelo dono (2026-12-18):** favorito, estado, filtro por estado e "Só favoritos" testados em produção.
+
+## Respostas: fontes, avaliação e compartilhar
+
+- **Tela** (mockup `mobile_06_conversa`): embaixo de cada resposta, **Ver fontes (N)**, ouvir, 👍 **Resposta útil**, 👎 **Resposta não ajudou** e **Compartilhar**.
+  - "Ver fontes" abre os trechos da memória que o SB usou: título, tipo, data e até 280 caracteres de cada um.
+  - Tocar de novo no 👍 ou 👎 tira a avaliação.
+  - Compartilhar abre a folha do sistema (celular). Sem ela, copia a resposta.
+- **Servidor** (`src/app/api/query/route.ts`):
+  - antes do texto, manda o número da conversa e as fontes (anotação do AI SDK, `createDataStreamResponse`);
+  - a conversa é gravada **antes** de o stream fechar (antes era em segundo plano), para a avaliação já funcionar quando a resposta termina.
+- **Banco:** tabela nova `sb_answer_meta` (`src/lib/answerMeta.ts`, também em `db/schema/005_answer_meta.sql`) com as fontes e a avaliação. `sb_conversations` não muda.
+  - Apagar a conversa, limpar o histórico ou excluir a conta apaga junto.
+  - Conversas antigas ficam sem fontes guardadas e sem avaliação.
+- **API:**
+  - `PATCH /api/history/[id]` com `{rating: 1 | -1 | null}`; conversa de outra pessoa → 404;
+  - `GET /api/history` passa a devolver `rating` e `sources`.
+- **Honestidade:** resposta sem número de conversa (falha ao gravar) não mostra 👍 / 👎 nem fontes.
+- **Testes:**
+  - `api-query.test.ts` (+1): fontes só da pessoa, gravadas com a conversa, avaliação, dono, apagar junto;
+  - `answer-actions.spec.ts` (desktop e mobile): fontes, avaliação, copiar, e resposta sem número.
+  - Vitest 628 + 3 falhas esperadas; Playwright 137 passaram, 5 pulados.
+- **NÃO VERIFICADO:** com a IA real em produção (depende de publicar).

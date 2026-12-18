@@ -34,9 +34,10 @@ export async function irPara(page: Page, modulo: Modulo) {
 
 /**
  * IA SIMULADA no navegador: nenhum provedor real é chamado. `partes` chegam uma a uma no formato
- * de streaming do AI SDK; `erros` responde com erro nas primeiras chamadas.
+ * de streaming do AI SDK; `erros` responde com erro nas primeiras chamadas; `anotacao` vai antes do texto
+ * (como a rota real manda o número da conversa e as fontes).
  */
-export async function simularIA(page: Page, op: { partes?: string[]; intervalo?: number; falhas?: ({ status: number; corpo: unknown } | 'rede')[]; provedores?: string[] } = {}) {
+export async function simularIA(page: Page, op: { partes?: string[]; intervalo?: number; falhas?: ({ status: number; corpo: unknown } | 'rede')[]; provedores?: string[]; anotacao?: unknown } = {}) {
   const ids = op.provedores ?? ['deepseek']
   const nomes: Record<string, string> = { deepseek: 'DeepSeek', openai: 'OpenAI', groq: 'Groq' }
   await page.route('**/api/ai/providers', (r) => r.fulfill({
@@ -57,6 +58,7 @@ export async function simularIA(page: Page, op: { partes?: string[]; intervalo?:
       return new Response(new ReadableStream({
         async start(c) {
           let vivo = true
+          if (cfg.anotacao !== null) c.enqueue(enc.encode(`8:${JSON.stringify([cfg.anotacao])}\n`))
           init?.signal?.addEventListener('abort', () => { vivo = false; w.abortadas++; c.error(new DOMException('Aborted', 'AbortError')) })
           for (const p of cfg.partes) {
             await new Promise((r) => setTimeout(r, cfg.intervalo))
@@ -68,7 +70,7 @@ export async function simularIA(page: Page, op: { partes?: string[]; intervalo?:
         },
       }), { headers: { 'content-type': 'text/plain; charset=utf-8', 'x-vercel-ai-data-stream': 'v1' } })
     }
-  }, { partes: op.partes ?? ['Resposta ', 'simulada.'], intervalo: op.intervalo ?? 80, falhas: op.falhas ?? [] })
+  }, { partes: op.partes ?? ['Resposta ', 'simulada.'], intervalo: op.intervalo ?? 80, falhas: op.falhas ?? [], anotacao: op.anotacao ?? null })
 }
 
 export const abrirConfig = (page: Page, categoria: string) => page.getByRole('button', { name: new RegExp(`^${categoria}`) }).click()

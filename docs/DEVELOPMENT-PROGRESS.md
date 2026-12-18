@@ -1009,3 +1009,16 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 - **NÃO VERIFICADO:** envio real (depende do domínio verificado no Resend e da chave cadastrada pelo dono).
 
 - **Verificado pelo dono (2026-12-18):** chave do Resend cadastrada no painel, e-mail de teste recebido e recuperação de senha testada de ponta a ponta em produção.
+
+## Login com Google (item 9, parte 2)
+
+- **Decisão do dono (2026-12-18):** o Google só serve para **entrar em conta que já existe e está ativa**. Não cria conta. O cadastro continua por e-mail e senha, com aprovação do admin.
+- **Fluxo** (`src/lib/googleAuth.ts`): "Continuar com Google" → `GET /api/auth/google` (state + PKCE S256 num cookie httpOnly de 10 min, restrito a `/api/auth/google`) → Google (escopo `openid email`) → `/api/auth/google/callback`. O callback troca o código, confere emissor, cliente, validade e **e-mail verificado** e procura a conta pelo e-mail. Se der certo, abre a sessão "manter conectado" e volta para a página pedida (só caminhos internos).
+- **Quando não entra:** a volta é para `/login?google=<motivo>` com explicação: cancelado, expirou, sem-conta, pendente, desativada, sem-verificacao, indisponivel, muitas (20 tentativas por IP a cada 15 min) ou erro. Nada é criado.
+- **Configuração:** Configurações → Usuários → **Login com Google**. O painel mostra a origem e o URI de redirecionamento para copiar no Google Cloud. ID do cliente em texto (`google.client_id`); chave secreta cifrada (`google.client_secret`). **Desligar** apaga a chave. Sem configuração, o botão não aparece no login.
+- **Endereço:** montado com `APP_URL` (padrão https://seconbrain.com.br), nunca com o Host da requisição.
+- **Testes:**
+  - `api-google-login.test.ts` (8, Google simulado): entrar com conta ativa, cada motivo de recusa, state e PKCE, painel do admin;
+  - `google-login.spec.ts` (desktop e mobile): botão só aparece configurado, motivo explicado, desligar. Não segue para o Google real.
+  - Vitest 621 + 3 falhas esperadas; Playwright 131 passaram, 5 pulados.
+- **NÃO VERIFICADO:** login com o Google real (depende do cliente OAuth criado pelo dono no Google Cloud).

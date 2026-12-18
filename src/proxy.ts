@@ -7,7 +7,7 @@ import { logError } from '@/lib/safeLog'
 // pela guarda como qualquer outra.
 const PUBLIC = [
   '/login', '/register', '/redefinir-senha',
-  '/api/auth/login', '/api/auth/register', '/api/auth/recover', '/api/auth/reset', '/api/auth/logout',
+  '/api/auth/login', '/api/auth/register', '/api/auth/recover', '/api/auth/reset', '/api/auth/google', '/api/auth/logout',
   '/_next/', '/icons/', '/favicon', '/manifest.json', '/sw.js', '/logo.png', '/logo.svg', '/logo-s.svg',
   '/.well-known/assetlinks.json', // prova de que o aplicativo Android é deste site
 ]

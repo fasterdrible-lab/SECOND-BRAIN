@@ -73,10 +73,32 @@ function Login({ next }: { next: string }) {
   )
 }
 
-// O sistema não envia e-mail: quem redefine a senha é o administrador (Configurações → usuários).
-// Por isso a tela orienta, em vez de um formulário que não levaria a nada.
+// Recuperar senha (mockup 3): com o Resend configurado, manda o link por e-mail; sem ele, orienta a falar
+// com o administrador em vez de mostrar um formulário que não levaria a nada.
 function Recover() {
-  return (
+  const [available, setAvailable] = useState<boolean | null>(null)
+  const [email, setEmail] = useState('')
+  const [missing, setMissing] = useState<string | undefined>()
+  const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+  const [loading, setLoading] = useState(false)
+  useEffect(() => {
+    fetch('/api/auth/recover', { cache: 'no-store' }).then((r) => r.json() as Promise<{ available?: boolean }>).then((d) => setAvailable(d.available === true)).catch(() => setAvailable(false))
+  }, [])
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setMsg(null)
+    if (!email.trim()) { setMissing('Informe seu e-mail.'); return }
+    setMissing(undefined); setLoading(true)
+    try {
+      const res = await fetch('/api/auth/recover', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.trim() }) })
+      const d = await res.json().catch(() => ({})) as { message?: string; error?: string }
+      setMsg(res.ok ? { tone: 'success', text: d.message ?? 'Pedido enviado.' } : { tone: 'error', text: d.error ?? `O servidor respondeu com erro (${res.status}).` })
+    } catch { setMsg({ tone: 'error', text: 'Sem conexão com o servidor. Tente de novo.' }) }
+    setLoading(false)
+  }
+
+  if (available === false) return (
     <AuthFrame title="Recuperar acesso" subtitle="Por segurança, a senha é redefinida pelo administrador.">
       <ol className="flex flex-col gap-3 text-sm leading-relaxed text-soft">
         {['Fale com o administrador do seu Second Brain e informe o e-mail da sua conta.', 'Ele define uma nova senha e passa para você.', 'Entre com ela e troque por uma senha só sua em Configurações.'].map((t, i) => (
@@ -85,6 +107,16 @@ function Recover() {
           </li>
         ))}
       </ol>
+      <p className="mt-6 text-center"><Link href="/login" className="sb-link text-sm">Voltar para o login</Link></p>
+    </AuthFrame>
+  )
+  return (
+    <AuthFrame title="Recuperar senha" subtitle="Informe seu e-mail e enviaremos um link para redefinir sua senha.">
+      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+        <TextField label="E-mail" hideLabel icon="mail" type="email" name="email" autoComplete="username" autoFocus placeholder="E-mail" value={email} error={missing} onChange={(e) => setEmail(e.target.value)} />
+        {msg && <Alert tone={msg.tone}>{msg.text}</Alert>}
+        <Button type="submit" variant="primary" loading={loading} disabled={available === null} className="w-full">Enviar link de recuperação <Icon name="arrow" size={18} /></Button>
+      </form>
       <p className="mt-6 text-center"><Link href="/login" className="sb-link text-sm">Voltar para o login</Link></p>
     </AuthFrame>
   )

@@ -12,7 +12,7 @@ export const SESSION_COOKIE = 'sb_session'
 const TOUCH_EVERY_SECONDS = 300
 const KEEP_HISTORY_DAYS = 30
 
-export type RevokeReason = 'logout' | 'user' | 'others' | 'password_change' | 'admin_password_reset' | 'admin_disabled' | 'admin_revoke'
+export type RevokeReason = 'logout' | 'user' | 'others' | 'password_change' | 'admin_password_reset' | 'password_reset' | 'admin_disabled' | 'admin_revoke'
 
 export type SessionUser = { id: string; email: string; name: string; plan: string; role: 'admin' | 'user' }
 export type AuthenticatedSession = { sid: string; user: SessionUser; payload: JWTPayload }

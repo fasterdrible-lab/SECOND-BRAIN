@@ -6,6 +6,7 @@ import { Icon } from '../../components/icons'
 import { ProfilePanel, SessionsPanel } from '../../components/settings/Account'
 import { AiSettingsPanel, EmbeddingIndexPanel } from '../../components/settings/Ai'
 import { FoldSection, Section } from '../../components/settings/Section'
+import { MailPanel } from '../../components/settings/Mail'
 import { UsersPanel } from '../../components/settings/Users'
 import { CloudVoicePanel, VoiceChoicePanel } from '../../components/settings/Voice'
 import { YoutubeProxyPanel } from '../../components/settings/YoutubeProxy'
@@ -34,7 +35,7 @@ export default function SettingsPage() {
           </Section>
         </div>
       </FoldSection>
-      {admin && <FoldSection icon="users" title="Usuários" text="Aprove contas, ajuste perfis e redefina senhas"><UsersPanel /></FoldSection>}
+      {admin && <FoldSection icon="users" title="Usuários" text="Aprove contas, ajuste perfis e redefina senhas"><div className="flex flex-col gap-7"><UsersPanel /><div className="border-t border-line pt-5"><MailPanel /></div></div></FoldSection>}
       <FoldSection icon="phone" title="Aplicativo" text="Sobre o Second Brain">
         <p className="text-sm leading-relaxed text-soft">O Second Brain aprende o que você ensina por texto, voz, arquivos, links e áudios, e lembra quando você pergunta.</p>
         <p className="mt-3 text-xs text-muted">© 2026 HEXAGON TECNOLOGIA. Todos os direitos reservados.</p>

@@ -88,9 +88,10 @@ describe('cadastro, recuperação e troca de senha', () => {
   })
 
   it('recuperação: 5 por hora por IP; a 6ª → 429', async () => {
-    const tentar = () => recover(deIp(req('/api/auth/recover', { method: 'POST', body: { email: 'alguem@example.test' } }), '198.51.100.31'))
-    for (let i = 0; i < 5; i++) expect((await tentar()).status).toBe(200)
-    expect((await tentar()).status).toBe(429)
+    // E-mails diferentes: o limite por e-mail (3) é testado em api-recover. Sem Resend configurado a resposta é 503.
+    const tentar = (i: number) => recover(deIp(req('/api/auth/recover', { method: 'POST', body: { email: `alguem${i}@example.test` } }), '198.51.100.31'))
+    for (let i = 0; i < 5; i++) expect((await tentar(i)).status).not.toBe(429)
+    expect((await tentar(5)).status).toBe(429)
   })
 
   it('troca de senha: 5 senhas atuais erradas → a 6ª → 429, mesmo a certa; nome continua editável', async () => {

@@ -997,3 +997,13 @@ Defeitos achados e corrigidos: a lupa do alto tinha o mesmo nome acessível do c
 - **Quando aparece** (`src/lib/onboarding.ts`, tabela `sb_onboarding`, também em `db/schema/002_onboarding.sql`): só para conta sem nada na memória e que ainda não concluiu nem pulou. Contas que já usam o app não veem. Concluir ou pular grava e a tela não volta. O atalho de voz (`?voz=1`) não é interrompido. Excluir a conta apaga o registro.
 - **Testes:** `api-onboarding.test.ts` (5) e `onboarding.spec.ts` (conta nova aprovada pelo admin, desktop e mobile). Vitest 603 + 3 falhas esperadas; Playwright 121 passaram, 5 pulados; 2 testes de tempo instáveis (`ask.spec.ts:28`, `voice.spec.ts:63`) que passaram ao repetir (11 de 12 e depois 5 de 5).
 - **Observação:** o mockup de login mostra "SB / Éss Bí" sob o emblema; a tela segue o mockup. A pronúncia decidida depois é "Ess bi" (inglês). **Decisão do dono (2026-12-18): manter "Éss Bí" como no mockup.**
+
+## Recuperar senha por e-mail (item 9, parte 1)
+
+- **Envio:** Resend (`src/lib/mailer.ts`). Chave cifrada em `sb_settings` (`mail.resend_key`) e remetente (`mail.from`), cadastrados em Configurações → Usuários → **E-mail (Resend)**, com "Enviar e-mail de teste para mim". O remetente precisa ser de domínio verificado no Resend.
+- **Fluxo:** "Esqueci minha senha" → e-mail → link `/redefinir-senha?token=…` → nova senha. Link de uso único, 30 minutos; no banco só o SHA-256 (`sb_password_resets`, também em `db/schema/003_password_resets.sql`). Pedir de novo invalida o link anterior. Trocar a senha encerra todas as sessões da conta.
+- **Segurança:** a resposta é a mesma exista ou não a conta, e o e-mail sai depois da resposta (o tempo não revela). Conta pendente ou desativada não recebe link. Limites: 5 pedidos por IP e 3 por e-mail por hora; 10 trocas por IP a cada 15 min. Link montado com `APP_URL` (padrão https://seconbrain.com.br), nunca com o Host da requisição.
+- **Sem Resend configurado:** a tela continua orientando a falar com o administrador (sem formulário que não leva a nada).
+- **Testes:** `api-recover.test.ts` (10, Resend simulado; os envios em segundo plano são esperados dentro de cada teste para nenhum escapar para o Resend real) e `recover.spec.ts` (desktop e mobile). Vitest 613 + 3 falhas esperadas; Playwright 129 passaram, 5 pulados.
+- **Durante o desenvolvimento:** uma versão do teste deixou um envio escapar para o Resend real com chave sintética (recusado com 401; nenhum dado pessoal). Corrigido.
+- **NÃO VERIFICADO:** envio real (depende do domínio verificado no Resend e da chave cadastrada pelo dono).

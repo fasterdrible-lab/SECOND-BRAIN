@@ -6,8 +6,8 @@ import { logError } from '@/lib/safeLog'
 // Só o que funciona sem sessão. As demais rotas de /api/auth (me, profile, sessions) passam
 // pela guarda como qualquer outra.
 const PUBLIC = [
-  '/login', '/register',
-  '/api/auth/login', '/api/auth/register', '/api/auth/recover', '/api/auth/logout',
+  '/login', '/register', '/redefinir-senha',
+  '/api/auth/login', '/api/auth/register', '/api/auth/recover', '/api/auth/reset', '/api/auth/logout',
   '/_next/', '/icons/', '/favicon', '/manifest.json', '/sw.js', '/logo.png', '/logo.svg', '/logo-s.svg',
   '/.well-known/assetlinks.json', // prova de que o aplicativo Android é deste site
 ]

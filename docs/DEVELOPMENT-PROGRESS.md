@@ -1099,3 +1099,4 @@ Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúnci
   - `history-favorites.spec.ts` (desktop e mobile).
   - Vitest 638 + 2 falhas esperadas; Playwright 139 passaram, 5 pulados.
 - **Publicado em 2026-12-18** (`6f6f524`, backup anterior em `/root/sb-releases/20261218-235625`). A coluna `favorite` entra sozinha no primeiro acesso ao Histórico ou à primeira pergunta.
+- **Verificado pelo dono (2026-12-19):** estrela, filtro Favoritas e desmarcar testados em produção.

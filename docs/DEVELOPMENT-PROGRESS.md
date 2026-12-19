@@ -1133,4 +1133,9 @@ Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúnci
   - lista sem repetidos nem vazios.
 - **Tela:** com conhecimentos guardados e nenhum tema, o Grafo explica isso, em vez de "quando você ensinar algo".
 - **Testes:** `tagger.test.ts` (+4; com o código antigo os 4 falham) e `graph-filters.spec.ts` (+1). Vitest 650 + 2 falhas esperadas; Playwright 143 passaram, 5 pulados.
-- **Pendente de decisão do dono:** criar os temas dos 54 fragmentos antigos (envia até 800 caracteres de cada um à IA, como na importação).
+- **Publicado em 2026-12-19** (`d423ad9`, backup anterior em `/root/sb-releases/20261219-111853`).
+- **Temas dos antigos (autorizado pelo dono, 2026-12-19):**
+  - os 54 fragmentos sem temas receberam de 4 a 5 temas cada, com o mesmo pedido da importação (até 800 caracteres à DeepSeek; Groq de reserva, não precisou);
+  - só o campo `topics` mudou, e só onde estava vazio;
+  - lista dos ids alterados em `/root/sb-backups/fragments-temas-vazios-2026-12-19T14-22-36-530Z.json` (perm 600);
+  - recontagem: 0 sem temas.

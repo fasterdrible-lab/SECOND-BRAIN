@@ -1100,3 +1100,20 @@ Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúnci
   - Vitest 638 + 2 falhas esperadas; Playwright 139 passaram, 5 pulados.
 - **Publicado em 2026-12-18** (`6f6f524`, backup anterior em `/root/sb-releases/20261218-235625`). A coluna `favorite` entra sozinha no primeiro acesso ao Histórico ou à primeira pergunta.
 - **Verificado pelo dono (2026-12-19):** estrela, filtro Favoritas e desmarcar testados em produção.
+
+## Grafo: filtros e compartilhar
+
+- **Tela** (mockups `desktop_07_grafo` / `mobile_11_grafo`): botões **Compartilhar** e **Filtros** junto de Enquadrar e Tela cheia.
+- **Filtros** (com contador de ativos e "Limpar filtros"):
+  - **Período:** Tudo, Últimos 30 dias, Últimos 7 dias. O servidor conta só o que foi guardado no período (`/api/vault/graph?period=month|week`).
+  - **Só ligações fortes:** pares que aparecem juntos em 2 ou mais fragmentos.
+  - **Ver ligações de um tema:** escolhido no menu (8 temas mais presentes) ou tocando no tema e em "Ver ligações deste tema". O tema vira o círculo dourado do centro (como no `mobile_11`), com um selo para sair.
+  - Sem nada com os filtros: aviso e "Limpar filtros".
+- **Compartilhar:** gera uma imagem PNG do desenho atual, com fundo e "SECOND BRAIN" embaixo. Abre a folha do sistema (celular) ou baixa o arquivo.
+- **Enquadrar:** com poucos temas, o enquadramento automático não aproxima a ponto de cortar o desenho. O zoom com os dedos continua livre.
+- **Código:** `src/lib/topicGraph.ts`, com a contagem que estava na rota, agora testável. De quebra, um tema repetido no mesmo fragmento não vira mais ligação consigo mesmo.
+- **Testes:**
+  - `topicGraph.test.ts` (7);
+  - `isolation.test.ts` (+1, período e valor inválido);
+  - `graph-filters.spec.ts` (desktop e mobile, incluindo a imagem baixada).
+  - Vitest 646 + 2 falhas esperadas; Playwright 141 passaram, 5 pulados.

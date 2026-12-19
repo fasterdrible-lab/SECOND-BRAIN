@@ -224,6 +224,17 @@ describe('histórico', () => {
 })
 
 describe('grafo', () => {
+  it('filtro de período: conta só o guardado no período e recusa valor inválido', async () => {
+    await db().execute("INSERT INTO sb_fragments (id, text, source, source_type, embedding, created_at, topics, user_id) VALUES ('syn-graph-velho', 't', 's', 'text', '[]', NOW() - INTERVAL 60 DAY, ?, ?)", [JSON.stringify(['tema-antigo-grafo']), B])
+    try {
+      const ids = async (q: string) => ((await (await graphGet(req(`/api/vault/graph${q}`, { userId: B }))).json()).nodes as { id: string }[]).map((n) => n.id)
+      expect(await ids('')).toContain('tema-antigo-grafo')
+      expect(await ids('?period=month')).not.toContain('tema-antigo-grafo')
+      expect(await ids('?period=week')).not.toContain('tema-antigo-grafo')
+      expect((await graphGet(req('/api/vault/graph?period=toString', { userId: B }))).status).toBe(400)
+    } finally { await db().execute("DELETE FROM sb_fragments WHERE id = 'syn-graph-velho'") }
+  })
+
   it('Bob vê só os tópicos dos próprios fragmentos', async () => {
     const res = await graphGet(req('/api/vault/graph', { userId: B }))
     expect(res.status).toBe(200)

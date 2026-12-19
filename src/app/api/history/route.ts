@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
     const userId = requestUserId(req)
     if (!userId) return unauthenticated()
     const [list, meta] = await Promise.all([readHistory(userId), readAnswerMeta(userId)])
-    const conversations = list.map((c) => ({ ...c, rating: meta.get(c.id)?.rating ?? null, sources: meta.get(c.id)?.sources ?? null }))
+    const conversations = list.map((c) => ({ ...c, rating: meta.get(c.id)?.rating ?? null, favorite: meta.get(c.id)?.favorite ?? false, sources: meta.get(c.id)?.sources ?? null }))
     return NextResponse.json({ conversations, total: conversations.length })
   } catch (err) {
     logError('history', err, 'falha ao ler:')

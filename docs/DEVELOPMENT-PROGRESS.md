@@ -1088,3 +1088,13 @@ Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúnci
   - Os outros 2 da contagem começavam num sinal (vírgula, parêntese), sem letra faltando.
   - Cópia dos textos anteriores: `/root/sb-backups/fragments-palavras-cortadas-2026-12-19T01-45-46-400Z.json` (perm 600). Recontagem depois: 0.
 - **Caso da foto ("Dicas EAFC27"):** não era desse defeito. É um texto curto (682 caracteres), nunca dividido, e já foi guardado em 2026-12-14 sem o começo. O servidor e a tela Aprender guardam o texto como recebem. Não há de onde recuperar o trecho; fica como está até o dono decidir.
+
+## Histórico: conversas favoritas
+
+- **Tela** (mockups `desktop_08_historico` / `mobile_12_historico`): estrela em cada conversa e filtro **Favoritas (N)** junto de Todas / Hoje / 7 dias / 30 dias. A lixeira solta virou "Apagar conversa" no menu ⋮. Sem favoritas, a tela explica como marcar.
+- **Banco:** coluna `favorite` na `sb_answer_meta` (a mesma das fontes e da avaliação). Em produção a tabela já existia, então o app acrescenta a coluna sozinho (`ALTER TABLE … ADD COLUMN`, só adiciona). `sb_conversations` não muda.
+- **API:** `PATCH /api/history/[id]` aceita `{favorite}` e/ou `{rating}`; um campo não apaga o outro. `GET /api/history` devolve `favorite`.
+- **Testes:**
+  - `api-history-favorite.test.ts` (4), incluindo a tabela antiga sem a coluna, que ganha a coluna sem perder a avaliação;
+  - `history-favorites.spec.ts` (desktop e mobile).
+  - Vitest 638 + 2 falhas esperadas; Playwright 139 passaram, 5 pulados.

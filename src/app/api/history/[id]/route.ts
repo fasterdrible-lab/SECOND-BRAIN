@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { deleteConversation } from '@/lib/history'
-import { rateAnswer } from '@/lib/answerMeta'
+import { setAnswerMeta } from '@/lib/answerMeta'
 import { notFound, requestUserId, unauthenticated } from '@/lib/requestUser'
 import { logError } from '@/lib/safeLog'
 
@@ -24,7 +24,7 @@ export async function DELETE(
   }
 }
 
-/** Avalia a resposta: `{ rating: 1 }` útil, `{ rating: -1 }` não ajudou, `{ rating: null }` tira a avaliação. */
+/** Avalia a resposta (`rating`: 1 útil, -1 não ajudou, null tira) e/ou marca a conversa como favorita (`favorite`). */
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
@@ -33,16 +33,23 @@ export async function PATCH(
     const userId = requestUserId(req)
     if (!userId) return unauthenticated()
     const { id } = await params
-    const body = await req.json().catch(() => null) as { rating?: unknown } | null
-    const rating = body?.rating
-    if (!body || !('rating' in body) || (rating !== 1 && rating !== -1 && rating !== null)) {
-      return NextResponse.json({ error: 'Avaliação inválida.' }, { status: 400 })
+    const body = await req.json().catch(() => null) as { rating?: unknown; favorite?: unknown } | null
+    if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Envie a avaliação ou a favorita.' }, { status: 400 })
+    const change: Parameters<typeof setAnswerMeta>[2] = {}
+    if ('rating' in body) {
+      if (body.rating !== 1 && body.rating !== -1 && body.rating !== null) return NextResponse.json({ error: 'Avaliação inválida.' }, { status: 400 })
+      change.rating = body.rating
     }
-    const saved = await rateAnswer(id, userId, rating)
-    if (saved === undefined) return notFound('Conversa')
-    return NextResponse.json({ ok: true, rating: saved })
+    if ('favorite' in body) {
+      if (typeof body.favorite !== 'boolean') return NextResponse.json({ error: 'Favorita deve ser verdadeiro ou falso.' }, { status: 400 })
+      change.favorite = body.favorite
+    }
+    if (!('rating' in change) && !('favorite' in change)) return NextResponse.json({ error: 'Envie a avaliação ou a favorita.' }, { status: 400 })
+    const saved = await setAnswerMeta(id, userId, change)
+    if (!saved) return notFound('Conversa')
+    return NextResponse.json({ ok: true, ...saved })
   } catch (err) {
-    logError('history', err, 'falha ao avaliar:')
-    return NextResponse.json({ error: 'Erro ao salvar a avaliação' }, { status: 500 })
+    logError('history', err, 'falha ao marcar:')
+    return NextResponse.json({ error: 'Erro ao salvar' }, { status: 500 })
   }
 }

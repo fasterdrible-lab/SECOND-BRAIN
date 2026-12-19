@@ -1162,3 +1162,4 @@ Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúnci
   - `uploadExtract.test.ts`: o exemplo de formato não suportado passou de `.docx` para `.xlsx`.
   - Vitest 663 + 2 falhas esperadas; Playwright 144 passaram, 5 pulados.
   - Na rodada completa, 1 falha de tempo em `graph-filters.spec.ts:51` (mobile), com a máquina lenta (10 min). Passou 16 de 16 ao repetir; a espera desse aviso, que depende de duas respostas, subiu de 5 para 15 s.
+- **Publicado em 2026-12-19** (`773fc06`, backup anterior em `/root/sb-releases/20261219-124458`). Parte 2 (fotos): aguardando o dono escolher entre Tesseract no servidor, IA com visão (chave nova) ou Ollama.

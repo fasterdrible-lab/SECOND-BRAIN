@@ -1,5 +1,6 @@
 // POST /api/upload (Tarefa 1.5): os 7 casos obrigatórios pela rota real, com banco de teste.
 // Sem chaves de IA no ambiente de teste: embeddings e tópicos ficam vazios, nada sai para a rede.
+import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
 import { POST } from '@/app/api/upload/route'
@@ -29,6 +30,8 @@ describe('upload aceito', () => {
     ['PDF válido', () => makePdf(['Ata da reuniao de planejamento', 'Metas do trimestre e responsaveis']), 'ata.pdf', 'Metas do trimestre'],
     ['TXT válido', () => TEXTO.repeat(3), 'notas.txt', 'segundo cérebro'],
     ['Markdown válido', () => '# Projeto\n\n- prazo em março\n\n' + TEXTO, 'projeto.md', '# Projeto'],
+    ['Word (.docx) feito no Word', () => new Uint8Array(readFileSync('tests/fixtures/sintetico.docx')), 'sintetico.docx', 'ação, coração e informação'],
+    ['LibreOffice (.odt)', () => new Uint8Array(readFileSync('tests/fixtures/sintetico.odt')), 'sintetico.odt', 'Célula B2'],
   ])('%s → 200 e fragmentos salvos com o nome do arquivo', async (_, make, name, trecho) => {
     const res = await upload(make(), name)
     expect(res.status).toBe(200)

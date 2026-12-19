@@ -16,7 +16,7 @@ const WAYS: { icon: IconName; title: string; text: string }[] = [
   { icon: 'mic', title: 'Voz', text: 'Dite uma ideia; o SB transcreve.' },
   { icon: 'link', title: 'Link / Site', text: 'Importe artigos e páginas.' },
   { icon: 'video', title: 'YouTube', text: 'O SB lê a legenda do vídeo.' },
-  { icon: 'file', title: 'Documento', text: 'PDF, TXT ou MD.' },
+  { icon: 'file', title: 'Documento', text: 'PDF, Word, ODT, TXT, MD, CSV ou HTML.' },
   { icon: 'audio', title: 'Áudio / Vídeo', text: 'MP3, M4A, WAV, MP4 e outros.' },
 ]
 

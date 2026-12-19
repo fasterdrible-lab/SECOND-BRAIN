@@ -2,6 +2,8 @@
 // Tudo acontece em memória: nenhum arquivo temporário é gravado em disco, então não há o que limpar.
 import { chunkText } from '@/lib/chunker'
 import { logWarn } from '@/lib/safeLog'
+import { extractOfficeText, OfficeError } from '@/lib/officeExtract'
+import { DOCUMENT_KINDS, type UploadKind } from '@/lib/uploadFormats'
 
 export interface UploadLimits {
   maxBytes: number
@@ -64,8 +66,9 @@ export class UploadError extends Error {
   }
 }
 
-export type UploadKind = 'pdf' | 'text'
-const EXTENSIONS: Record<string, UploadKind> = { pdf: 'pdf', txt: 'text', md: 'text', markdown: 'text' }
+export type { UploadKind } from '@/lib/uploadFormats'
+const EXTENSIONS: Record<string, UploadKind> = DOCUMENT_KINDS
+const SUPPORTED_MSG = 'Formato não suportado. Use .pdf, .docx (Word), .odt, .txt, .md, .csv ou .html'
 
 export function kindFromName(name: string): UploadKind | null {
   const m = /\.([a-z0-9]+)$/i.exec(name)
@@ -177,7 +180,10 @@ export interface PreparedUpload {
 export async function prepareUpload(bytes: Uint8Array, originalName: string, limits: UploadLimits = getUploadLimits()): Promise<PreparedUpload> {
   const fileName = sanitizeFileName(originalName)
   const kind = kindFromName(fileName)
-  if (!kind) throw new UploadError('UNSUPPORTED', 'Formato não suportado. Use .txt, .md ou .pdf')
+  if (!kind) {
+    const old = /\.(doc|rtf|pages)$/i.test(fileName)
+    throw new UploadError('UNSUPPORTED', old ? 'Formato antigo não suportado. Abra no Word ou no LibreOffice e salve como .docx ou .pdf.' : SUPPORTED_MSG)
+  }
   if (bytes.byteLength > limits.maxBytes) throw tooLarge(limits)
   if (bytes.byteLength === 0) throw new UploadError('EMPTY', 'Arquivo vazio ou sem texto legível')
 
@@ -185,6 +191,10 @@ export async function prepareUpload(bytes: Uint8Array, originalName: string, lim
   let pages: number | undefined
   if (kind === 'pdf') {
     ({ text, pages } = await extractPdfText(bytes, limits))
+  } else if (kind === 'docx' || kind === 'odt') {
+    text = extractOffice(bytes, kind, limits)
+  } else if (kind === 'html') {
+    text = await htmlToText(decodeText(bytes))
   } else {
     if (looksLikePdf(bytes.subarray(0, 8))) throw new UploadError('MISMATCH', 'O conteúdo do arquivo é um PDF. Envie com a extensão .pdf')
     text = decodeText(bytes)
@@ -208,4 +218,35 @@ export async function prepareUpload(bytes: Uint8Array, originalName: string, lim
 export function tooLarge(limits: UploadLimits): UploadError {
   const mb = (limits.maxBytes / (1024 * 1024)).toLocaleString('pt-BR', { maximumFractionDigits: 1 })
   return new UploadError('TOO_LARGE', `Arquivo acima do limite de ${mb} MB.`)
+}
+
+const OLE = [0xd0, 0xcf, 0x11, 0xe0]
+const ZIP = [0x50, 0x4b, 0x03, 0x04]
+
+function extractOffice(bytes: Uint8Array, kind: 'docx' | 'odt', limits: UploadLimits): string {
+  const label = kind === 'docx' ? 'Word (.docx)' : '.odt'
+  // Documento do Word protegido por senha é gravado no formato antigo (OLE), não em ZIP.
+  if (startsWith(bytes, OLE)) throw new UploadError('ENCRYPTED', 'Documento protegido por senha ou no formato antigo (.doc). Remova a senha ou salve como .docx e envie de novo.')
+  if (!startsWith(bytes, ZIP)) throw new UploadError('MISMATCH', `O conteúdo do arquivo não é um documento ${label}. Verifique a extensão.`)
+  try {
+    // O XML tem marcação além do texto: até 8x o teto de caracteres, para não recusar documento normal.
+    return extractOfficeText(bytes, kind, limits.maxChars * 8)
+  } catch (err) {
+    if (err instanceof OfficeError) {
+      if (err.code === 'ENCRYPTED') throw new UploadError('ENCRYPTED', 'Documento protegido por senha. Remova a proteção e envie de novo.')
+      if (err.code === 'TOO_LARGE') throw new UploadError('TOO_MUCH_TEXT', `O documento tem texto demais. O limite é ${limits.maxChars.toLocaleString('pt-BR')} caracteres.`)
+    }
+    logWarn('upload', err, `${label} ilegível:`)
+    throw new UploadError('CORRUPTED', `Não foi possível ler o documento ${label}: o arquivo parece corrompido.`)
+  }
+}
+
+/** Texto visível de uma página HTML salva (sem scripts, estilos e menus de navegação). */
+async function htmlToText(html: string): Promise<string> {
+  const { JSDOM } = await import('jsdom')
+  const doc = new JSDOM(html).window.document
+  doc.querySelectorAll('script, style, noscript, template, nav, svg').forEach((e) => e.remove())
+  doc.querySelectorAll('br').forEach((e) => e.replaceWith('\n'))
+  doc.querySelectorAll('p, div, li, h1, h2, h3, h4, h5, h6, tr, section, article').forEach((e) => e.append('\n'))
+  return (doc.body?.textContent ?? '').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim()
 }

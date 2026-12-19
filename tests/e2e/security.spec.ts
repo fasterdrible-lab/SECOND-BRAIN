@@ -58,7 +58,7 @@ test.describe('segurança', () => {
       await page.waitForTimeout(aba === 'Grafo' ? 2500 : 600)
     }
     // Upload de texto: fetch + FormData passam pela CSP.
-    await page.locator('input[type="file"][accept=".txt,.md,.pdf"]').setInputFiles({
+    await page.getByLabel('Documento', { exact: true }).setInputFiles({
       name: 'csp-e2e.txt', mimeType: 'text/plain',
       buffer: Buffer.from('Anotação sintética de teste de CSP, longa o bastante para virar um fragmento de conhecimento.'),
     })

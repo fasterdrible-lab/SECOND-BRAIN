@@ -1140,3 +1140,25 @@ Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúnci
   - lista dos ids alterados em `/root/sb-backups/fragments-temas-vazios-2026-12-19T14-22-36-530Z.json` (perm 600);
   - recontagem: 0 sem temas.
 - **Verificado pelo dono (2026-12-19):** Grafo com temas, filtros (tema, ligações fortes, período) e compartilhar testados em produção.
+
+## Documentos: Word, ODT, HTML e CSV (item "Foto/OCR, Word e outros formatos", parte 1)
+
+- **Formatos novos** no envio de documento (Aprender e o clipe do Perguntar):
+  - **.docx** (Word) e **.odt** (LibreOffice): parágrafos, acentos, tabulação, quebra de linha e tabelas. O texto apagado com "controlar alterações" não entra.
+  - **.html/.htm:** só o texto visível, sem scripts, estilos e menus.
+  - **.csv:** lido como texto.
+- **Mensagens:**
+  - `.doc`, `.rtf` e `.pages` recebem "salve como .docx ou .pdf";
+  - documento protegido por senha recebe a explicação de como resolver.
+- **Sem dependência nova** (`src/lib/officeExtract.ts`): lê o ZIP pelo diretório central e descompacta só o XML do texto com o zlib do Node.
+  - Teto de tamanho descompactado contra "zip bomb", mesmo com tamanho falso no cabeçalho.
+  - ZIP cifrado, truncado ou sem o XML → erro claro.
+- **Formatos aceitos** num lugar só: `src/lib/uploadFormats.ts` (servidor e o `accept` dos seletores de arquivo).
+- **Testes:**
+  - arquivos reais gerados pelo Microsoft Word 16 com texto inventado, em `tests/fixtures/` (`sintetico.docx`, `sintetico.odt`, `sintetico-senha.docx`);
+  - `officeExtract.test.ts` (11);
+  - `api-upload.test.ts` (+2, pela rota com banco);
+  - `upload.spec.ts` (+1: .docx até a Memória, e .doc com a mensagem);
+  - `uploadExtract.test.ts`: o exemplo de formato não suportado passou de `.docx` para `.xlsx`.
+  - Vitest 663 + 2 falhas esperadas; Playwright 144 passaram, 5 pulados.
+  - Na rodada completa, 1 falha de tempo em `graph-filters.spec.ts:51` (mobile), com a máquina lenta (10 min). Passou 16 de 16 ao repetir; a espera desse aviso, que depende de duas respostas, subiu de 5 para 15 s.

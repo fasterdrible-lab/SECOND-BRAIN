@@ -1,5 +1,6 @@
 'use client'
 
+import { DOCUMENT_ACCEPT } from '@/lib/uploadFormats'
 import { useCallback, useRef, useState } from 'react'
 import { useLearn } from '../../components/AppContext'
 import { Icon, type IconName } from '../../components/icons'
@@ -26,10 +27,10 @@ export default function LearnPage() {
         <Tile icon="mic" title="Voz" text={mic.listening ? 'Ouvindo… toque para parar' : 'Dite uma ideia ou aprendizado'} active={mic.listening} onClick={() => { setWay('text'); mic.toggle() }} />
         <Tile icon="link" title="Link / Site" text="Importe artigos e páginas" busy={l.busy.url} active={way === 'link'} onClick={() => setWay('link')} />
         <Tile icon="video" red title="YouTube" text="Extraia a transcrição de vídeos" busy={l.busy.youtube} active={way === 'youtube'} onClick={() => setWay('youtube')} />
-        <Tile icon="file" title="Documento" text={l.busy.file ? 'Processando…' : 'PDF, TXT ou MD, até 8 MB'} busy={l.busy.file} onClick={() => file.current?.click()} />
+        <Tile icon="file" title="Documento" text={l.busy.file ? 'Processando…' : 'PDF, Word, ODT, TXT, MD, CSV ou HTML, até 8 MB'} busy={l.busy.file} onClick={() => file.current?.click()} />
         <Tile icon="audio" title="Áudio / Vídeo" text={l.busy.audio ? 'Transcrevendo…' : 'MP3, M4A, WAV, MP4 e outros'} busy={l.busy.audio} onClick={() => audio.current?.click()} />
       </div>
-      <input ref={file} type="file" accept=".txt,.md,.pdf" className="hidden" aria-label="Documento" onChange={pick(l.sendFile)} />
+      <input ref={file} type="file" accept={DOCUMENT_ACCEPT} className="hidden" aria-label="Documento" onChange={pick(l.sendFile)} />
       <input ref={audio} type="file" accept=".mp3,.mp4,.m4a,.wav,.webm,.ogg,.flac" className="hidden" aria-label="Áudio ou vídeo" onChange={pick(l.sendAudio)} />
 
       {l.status && <Alert tone={l.status.tone}>{l.status.text}</Alert>}

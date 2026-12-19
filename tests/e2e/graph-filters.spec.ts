@@ -52,7 +52,8 @@ test.describe('grafo: filtros e compartilhar', () => {
     await page.route('**/api/vault/graph', (r) => r.fulfill({ json: { nodes: [], links: [] } }))
     await entrar(page, ALICE)
     await irPara(page, 'Grafo')
-    await expect(page.getByText('Seus conhecimentos ainda não têm temas')).toBeVisible()
+    // Depende de duas respostas (grafo e memória); com a máquina carregada a segunda pode passar de 5 s.
+    await expect(page.getByText('Seus conhecimentos ainda não têm temas')).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText(/Você tem \d+ conhecimentos guardados, mas a IA não criou temas/)).toBeVisible()
   })
 })

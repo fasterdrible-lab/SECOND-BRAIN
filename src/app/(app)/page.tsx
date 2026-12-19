@@ -1,5 +1,6 @@
 'use client'
 
+import { DOCUMENT_ACCEPT } from '@/lib/uploadFormats'
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
@@ -284,7 +285,7 @@ function AskBox({ onVoice, speech }: { onVoice: () => void; speech: Speech }) {
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send() } }} />
         <IconButton label="Guardar arquivo na memória" icon="clip" loading={learn.busy.file} onClick={() => file.current?.click()} />
-        <input ref={file} type="file" accept=".txt,.md,.pdf" className="hidden" aria-label="Arquivo para guardar na memória" onChange={(e) => { const f = e.target.files?.[0]; if (f) void attach(f); e.target.value = '' }} />
+        <input ref={file} type="file" accept={DOCUMENT_ACCEPT} className="hidden" aria-label="Arquivo para guardar na memória" onChange={(e) => { const f = e.target.files?.[0]; if (f) void attach(f); e.target.value = '' }} />
         {chat.busy
           ? <IconButton label="Interromper resposta" icon="stop" variant="secondary" onClick={chat.stop} />
           : <IconButton type="submit" label="Enviar pergunta" icon="arrow" variant="primary" disabled={!chat.input.trim() || noAi} />}

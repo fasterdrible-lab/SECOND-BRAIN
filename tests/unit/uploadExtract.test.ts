@@ -34,7 +34,7 @@ describe('limites configuráveis', () => {
 describe('nome e extensão', () => {
   it.each([
     ['notas.txt', 'text'], ['LEIA.MD', 'text'], ['a.markdown', 'text'], ['livro.PDF', 'pdf'],
-    ['foto.png', null], ['semextensao', null], ['x.pdf.exe', null], ['planilha.docx', null],
+    ['foto.png', null], ['semextensao', null], ['x.pdf.exe', null], ['planilha.xlsx', null],
   ])('%s → %s', (name, kind) => expect(kindFromName(name)).toBe(kind))
 
   it('limpa caminho, controles e tamanho', () => {

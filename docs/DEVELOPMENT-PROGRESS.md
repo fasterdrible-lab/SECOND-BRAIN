@@ -1139,3 +1139,4 @@ Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúnci
   - só o campo `topics` mudou, e só onde estava vazio;
   - lista dos ids alterados em `/root/sb-backups/fragments-temas-vazios-2026-12-19T14-22-36-530Z.json` (perm 600);
   - recontagem: 0 sem temas.
+- **Verificado pelo dono (2026-12-19):** Grafo com temas, filtros (tema, ligações fortes, período) e compartilhar testados em produção.

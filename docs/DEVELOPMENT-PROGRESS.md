@@ -1118,3 +1118,19 @@ Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúnci
   - `graph-filters.spec.ts` (desktop e mobile, incluindo a imagem baixada).
   - Vitest 646 + 2 falhas esperadas; Playwright 141 passaram, 5 pulados.
 - **Publicado em 2026-12-19** (`1cdc93a`, backup anterior em `/root/sb-releases/20261219-084253`).
+
+## Temas que não eram criados (Grafo vazio)
+
+- **Defeito visto pelo dono (2026-12-19):** o Grafo mostrava "Nenhum tópico ainda" (e, por isso, sem o botão Filtros) numa conta com conhecimentos guardados.
+- **Diagnóstico em produção (só leitura e um teste com texto inventado):**
+  - 54 de 76 fragmentos estão com a lista de temas vazia; uma das contas, 7 de 7.
+  - O modelo `deepseek-v4-flash` "pensa" antes de responder. Com o limite de 100 tokens, o raciocínio gastou os 100 e a resposta veio vazia (`finish_reason: length`). Com 400, a lista veio certa.
+  - O código engolia o erro (`catch { return [] }`) sem registrar nada.
+- **Correção** (`src/lib/tagger.ts`):
+  - limite de 800 tokens;
+  - se a IA principal falhar ou responder sem lista, tenta as outras configuradas (hoje DeepSeek → Groq);
+  - cada falha vai para o log (mascarado, sem chaves);
+  - lista sem repetidos nem vazios.
+- **Tela:** com conhecimentos guardados e nenhum tema, o Grafo explica isso, em vez de "quando você ensinar algo".
+- **Testes:** `tagger.test.ts` (+4; com o código antigo os 4 falham) e `graph-filters.spec.ts` (+1). Vitest 650 + 2 falhas esperadas; Playwright 143 passaram, 5 pulados.
+- **Pendente de decisão do dono:** criar os temas dos 54 fragmentos antigos (envia até 800 caracteres de cada um à IA, como na importação).

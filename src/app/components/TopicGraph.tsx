@@ -4,6 +4,7 @@ import ForceGraph2D, { type ForceGraphMethods } from 'react-force-graph-2d'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { filterTopicGraph, type GraphPeriod } from '@/lib/topicGraph'
 import { api, errorText } from './api'
+import { useApp } from './AppContext'
 import { Icon } from './icons'
 import { Button, EmptyState, ErrorState, IconButton, Menu, useFeedback } from './ui'
 
@@ -59,6 +60,7 @@ function wrap(label: string) {
 
 export default function TopicGraph() {
   const { toast } = useFeedback()
+  const { memory } = useApp()
   const [raw, setRaw] = useState<GraphData | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [period, setPeriod] = useState<GraphPeriod>('all')
@@ -150,7 +152,12 @@ export default function TopicGraph() {
 
   if (error) return <ErrorState text={error} onRetry={load} />
   if (!data) return <div role="status" aria-label="Carregando grafo" className="sb-skeleton min-h-[440px] flex-1" />
-  if (raw?.nodes.length === 0 && period === 'all') return <EmptyState icon="graph" title="Nenhum tópico ainda" text="Quando você ensinar algo, os tópicos e as ligações entre eles aparecem aqui." />
+  if (raw?.nodes.length === 0 && period === 'all') {
+    const saved = memory.data?.fragments.length ?? 0
+    return saved
+      ? <EmptyState icon="graph" title="Seus conhecimentos ainda não têm temas" text={`Você tem ${saved.toLocaleString('pt-BR')} ${saved === 1 ? 'conhecimento guardado' : 'conhecimentos guardados'}, mas a IA não criou temas para eles. Sem temas, não há ligações para desenhar. O que você ensinar daqui em diante já recebe temas.`} />
+      : <EmptyState icon="graph" title="Nenhum tópico ainda" text="Quando você ensinar algo, os tópicos e as ligações entre eles aparecem aqui." />
+  }
 
   return (
     <div ref={box} className="relative min-h-[440px] w-full flex-1 bg-[#0A0F1A]">

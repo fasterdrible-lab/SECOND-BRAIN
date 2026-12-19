@@ -47,4 +47,12 @@ test.describe('grafo: filtros e compartilhar', () => {
     await pedido
     await expect(page.getByRole('button', { name: 'Filtros (1 ativo)' })).toBeVisible()
   })
+
+  test('conta com conhecimentos mas sem temas: explica em vez de dizer que não há nada', async ({ page }) => {
+    await page.route('**/api/vault/graph', (r) => r.fulfill({ json: { nodes: [], links: [] } }))
+    await entrar(page, ALICE)
+    await irPara(page, 'Grafo')
+    await expect(page.getByText('Seus conhecimentos ainda não têm temas')).toBeVisible()
+    await expect(page.getByText(/Você tem \d+ conhecimentos guardados, mas a IA não criou temas/)).toBeVisible()
+  })
 })

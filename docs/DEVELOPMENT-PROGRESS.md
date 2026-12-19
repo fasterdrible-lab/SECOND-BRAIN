@@ -1163,3 +1163,22 @@ Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúnci
   - Vitest 663 + 2 falhas esperadas; Playwright 144 passaram, 5 pulados.
   - Na rodada completa, 1 falha de tempo em `graph-filters.spec.ts:51` (mobile), com a máquina lenta (10 min). Passou 16 de 16 ao repetir; a espera desse aviso, que depende de duas respostas, subiu de 5 para 15 s.
 - **Publicado em 2026-12-19** (`773fc06`, backup anterior em `/root/sb-releases/20261219-124458`). Parte 2 (fotos): aguardando o dono escolher entre Tesseract no servidor, IA com visão (chave nova) ou Ollama.
+
+## Importações longas: erro 504 do nginx
+
+- **Sintoma:** o dono importou um vídeo do YouTube no Aprender e viu "504 Gateway Time-out".
+- **Causa:**
+  - o nginx público (contêiner `easysub-nginx-1`, compartilhado com outros projetos) desiste após 60 s sem receber nada;
+  - os embeddings rodam no Ollama em CPU, em lotes de 16, e esse vídeo gerou 53 trechos, o que levou uns 68 s;
+  - a importação terminou e foi salva uns 8 s depois do 504. Por isso o usuário viu erro em algo que deu certo, e repetir a importação duplicaria o conteúdo.
+- **Correção** (`src/lib/keepAlive.ts`, sem mexer no nginx compartilhado):
+  - se a importação passar de 20 s, a resposta começa a ser enviada e recebe um espaço a cada 10 s. No fim vem o JSON (espaços antes do JSON são válidos);
+  - um erro nesse caminho vai no campo `_status` do JSON, e o `api()` do cliente o trata como erro. Uma exceção vira "Erro ao importar. Tente novamente.";
+  - vale para as 5 rotas de importação: texto, link, YouTube, áudio e documento.
+  - Importações rápidas não mudam.
+- **Testes:**
+  - `keepAlive.test.ts` (5, incluindo o `api()` com `_status`);
+  - `api-ingest-keepalive.test.ts` (1: a resposta começa antes da importação lenta acabar e o JSON final é válido).
+  - Pelo HTTP real (`next start` com 50 ms/25 ms): primeiro byte em 0,08 s, total 0,42 s, 13 espaços e depois o JSON.
+  - Vitest 669 + 2 falhas esperadas; Playwright 145 passaram, 5 pulados.
+- **NÃO VERIFICADO ainda:** o caminho pelo nginx de produção. Verificar depois de publicar.

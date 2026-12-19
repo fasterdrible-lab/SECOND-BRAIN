@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { withKeepAlive } from '@/lib/keepAlive'
 import { requestUserId, requestUserRole, unauthenticated } from '@/lib/requestUser'
 import { LIMITS } from '@/lib/limits'
 import { limitOrNull } from '@/lib/rateLimit'
@@ -23,7 +24,12 @@ const STATUS: Record<SafeFetchErrorCode, number> = {
   TIMEOUT: 504, NETWORK: 502,
 }
 
-export async function POST(req: NextRequest) {
+// Importação longa não vira 504 no nginx (ver src/lib/keepAlive.ts).
+export function POST(req: NextRequest) {
+  return withKeepAlive(importar(req))
+}
+
+async function importar(req: NextRequest): Promise<Response> {
   try {
     const userId = requestUserId(req)
     if (!userId) return unauthenticated()

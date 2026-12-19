@@ -12,8 +12,10 @@ export async function api<R>(url: string, init?: Omit<RequestInit, 'body'> & { j
     // Sessão encerrada (outro aparelho, troca de senha, prazo): volta ao login e depois a esta tela.
     window.location.href = `/login?next=${encodeURIComponent(window.location.pathname)}`
   }
-  const d = await res.json().catch(() => ({})) as R & { error?: string }
-  if (!res.ok) throw Object.assign(new Error(d.error ?? `O servidor respondeu com erro (${res.status}).`), { status: res.status })
+  const d = await res.json().catch(() => ({})) as R & { error?: string; _status?: number }
+  // `_status`: importação longa que respondeu 200 para não estourar o tempo do nginx, mas terminou em erro.
+  const status = typeof d._status === 'number' ? d._status : res.status
+  if (!res.ok || status >= 400) throw Object.assign(new Error(d.error ?? `O servidor respondeu com erro (${status}).`), { status })
   return d
 }
 /** Código HTTP de um erro lançado por `api` (undefined: sem resposta do servidor). */

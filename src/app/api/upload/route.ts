@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { withKeepAlive } from '@/lib/keepAlive'
 import { requestUserId, requestUserRole, unauthenticated } from '@/lib/requestUser'
 import { LIMITS } from '@/lib/limits'
 import { limitOrNull } from '@/lib/rateLimit'
@@ -21,7 +22,12 @@ function fail(err: UploadError) {
   return NextResponse.json({ error: err.message }, { status: UPLOAD_ERROR_STATUS[err.code] })
 }
 
-export async function POST(req: NextRequest) {
+// Importação longa não vira 504 no nginx (ver src/lib/keepAlive.ts).
+export function POST(req: NextRequest) {
+  return withKeepAlive(importar(req))
+}
+
+async function importar(req: NextRequest): Promise<Response> {
   const userId = requestUserId(req)
   if (!userId) return unauthenticated()
   const limited = limitOrNull(`import:${userId}`, LIMITS.importPerUser.max, LIMITS.importPerUser.windowMs)

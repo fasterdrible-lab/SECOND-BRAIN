@@ -1117,3 +1117,4 @@ Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúnci
   - `isolation.test.ts` (+1, período e valor inválido);
   - `graph-filters.spec.ts` (desktop e mobile, incluindo a imagem baixada).
   - Vitest 646 + 2 falhas esperadas; Playwright 141 passaram, 5 pulados.
+- **Publicado em 2026-12-19** (`1cdc93a`, backup anterior em `/root/sb-releases/20261219-084253`).

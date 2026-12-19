@@ -1082,3 +1082,9 @@ Validado pelo dono em produção (antes marcado como NÃO VERIFICADO): pronúnci
   - de quebra, corrigido o B10 (pedaço com 1501 caracteres).
 - **Testes:** `chunker.test.ts` (+5, e o B10 passou de falha esperada a teste normal). Com o código antigo, 4 dos novos falham. Vitest 634 + 2 falhas esperadas.
 - **Produção (leitura, 2026-12-18):** 42 de 76 fragmentos começam no meio de uma palavra (3 contas). Esses dados **não** foram alterados.
+- **Publicado em 2026-12-18** (`09753c2`, backup anterior em `/root/sb-releases/20261218-224242`).
+- **Conserto dos dados antigos (autorizado pelo dono, 2026-12-18):**
+  - 40 fragmentos que começavam no meio de uma palavra ganharam de volta o começo da palavra (1 a 16 letras), tirado do pedaço vizinho do mesmo texto. Nada mais mudou.
+  - Os outros 2 da contagem começavam num sinal (vírgula, parêntese), sem letra faltando.
+  - Cópia dos textos anteriores: `/root/sb-backups/fragments-palavras-cortadas-2026-12-19T01-45-46-400Z.json` (perm 600). Recontagem depois: 0.
+- **Caso da foto ("Dicas EAFC27"):** não era desse defeito. É um texto curto (682 caracteres), nunca dividido, e já foi guardado em 2026-12-14 sem o começo. O servidor e a tela Aprender guardam o texto como recebem. Não há de onde recuperar o trecho; fica como está até o dono decidir.

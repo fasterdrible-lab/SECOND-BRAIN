@@ -19,7 +19,7 @@ async function ensureEmbeddingsTable(): Promise<void> {
       fragment_id VARCHAR(36)  NOT NULL,
       model       VARCHAR(100) NOT NULL,
       dim         SMALLINT UNSIGNED NOT NULL,
-      vector      MEDIUMTEXT   NOT NULL,
+      \`vector\`    MEDIUMTEXT   NOT NULL,
       created_at  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
       PRIMARY KEY (fragment_id, model),
       KEY idx_model (model)
@@ -76,7 +76,7 @@ export async function readKnowledge(userId: string, model: string = LEGACY_EMBED
     return { fragments, lastUpdated: new Date().toISOString() }
   }
   const [rows] = await db().query<mysql.RowDataPacket[]>(
-    `SELECT f.id, f.text, f.source, f.source_type, f.created_at, f.topics, e.vector
+    `SELECT f.id, f.text, f.source, f.source_type, f.created_at, f.topics, e.\`vector\`
        FROM sb_fragments f
        LEFT JOIN sb_fragment_embeddings e ON e.fragment_id = f.id AND e.model = ?
       WHERE f.user_id = ?
@@ -119,9 +119,9 @@ export async function saveFragments(fragments: Fragment[], userId: string): Prom
       if (!legacy && f.embedding.length > 0) {
         await conn.execute(
           // Só grava o vetor se o fragmento com esse id for deste usuário (nunca no de outro).
-          `INSERT INTO sb_fragment_embeddings (fragment_id, model, dim, vector)
+          `INSERT INTO sb_fragment_embeddings (fragment_id, model, dim, \`vector\`)
            SELECT id, ?, ?, ? FROM sb_fragments WHERE id = ? AND user_id = ?
-           ON DUPLICATE KEY UPDATE dim=VALUES(dim), vector=VALUES(vector), created_at=NOW()`,
+           ON DUPLICATE KEY UPDATE dim=VALUES(dim), \`vector\`=VALUES(\`vector\`), created_at=NOW()`,
           [model, f.embedding.length, JSON.stringify(f.embedding), f.id, userId]
         )
       }
@@ -168,9 +168,9 @@ export async function saveEmbeddings(model: string, items: { id: string; vector:
   for (const it of items) {
     if (it.vector.length === 0) continue
     await db().execute(
-      `INSERT INTO sb_fragment_embeddings (fragment_id, model, dim, vector)
+      `INSERT INTO sb_fragment_embeddings (fragment_id, model, dim, \`vector\`)
        SELECT id, ?, ?, ? FROM sb_fragments WHERE id = ?
-       ON DUPLICATE KEY UPDATE dim=VALUES(dim), vector=VALUES(vector), created_at=NOW()`,
+       ON DUPLICATE KEY UPDATE dim=VALUES(dim), \`vector\`=VALUES(\`vector\`), created_at=NOW()`,
       [model, it.vector.length, JSON.stringify(it.vector), it.id]
     )
     saved++

@@ -200,7 +200,7 @@ describe('busca', () => {
     // Vetor de outro modelo gravado no fragmento da Alice não entra na busca do Bob.
     const modelo = 'ollama:isolamento-busca'
     await db().execute(
-      "INSERT INTO sb_fragment_embeddings (fragment_id, model, dim, vector) VALUES ('syn-frag-a5', ?, 3, '[1,0,0]')", [modelo],
+      "INSERT INTO sb_fragment_embeddings (fragment_id, model, dim, `vector`) VALUES ('syn-frag-a5', ?, 3, '[1,0,0]')", [modelo],
     )
     try {
       const doBob = await readKnowledge(B, modelo)

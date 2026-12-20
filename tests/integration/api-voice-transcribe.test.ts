@@ -7,7 +7,8 @@ import { USERS } from './helpers'
 let aiEnv: Record<string, string> = {}
 vi.mock('@/lib/aiSettings', () => ({ getAiEnv: async () => aiEnv }))
 
-const { POST, VOICE_MAX_BYTES } = await import('@/app/api/voice/transcribe/route')
+const { POST } = await import('@/app/api/voice/transcribe/route')
+const { VOICE_MAX_BYTES } = await import('@/lib/voiceLimits')
 const { readKnowledgeLight } = await import('@/lib/knowledge')
 
 const GROQ = { GROQ_API_KEY: 'fake-groq-000000000000000000000' }

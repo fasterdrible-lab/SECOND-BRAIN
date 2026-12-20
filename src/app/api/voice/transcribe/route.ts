@@ -7,14 +7,12 @@ import { requestUserId, requestUserRole, unauthenticated } from '@/lib/requestUs
 import { logError } from '@/lib/safeLog'
 import { chooseTranscriber, transcribe, TranscriptionError } from '@/lib/transcription'
 import { consumeQuota, quotaExceededResponse } from '@/lib/usageQuota'
+import { VOICE_MAX_BYTES } from '@/lib/voiceLimits'
 
 // Conversa por voz (Tarefa 12.3): transcreve uma fala curta e devolve o texto.
 // Diferente de /api/ingest/audio, NÃO guarda nada na memória e não registra o conteúdo.
 export const runtime = 'nodejs'
 export const maxDuration = 60
-
-/** Uma fala de até ~2 min em Opus cabe com folga; acima disso não é pergunta. */
-export const VOICE_MAX_BYTES = 4 * 1024 * 1024
 
 // Formatos que o MediaRecorder dos navegadores produz (Chrome/Firefox: webm/ogg; Safari: mp4).
 const EXT: Record<string, string> = { 'audio/webm': 'webm', 'audio/ogg': 'ogg', 'audio/mp4': 'm4a', 'audio/mpeg': 'mp3', 'audio/wav': 'wav', 'audio/x-wav': 'wav' }
